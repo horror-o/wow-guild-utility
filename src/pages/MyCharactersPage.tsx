@@ -70,11 +70,12 @@ export function MyCharactersPage() {
 
   return (
     <section className="stack">
-      <h1>My characters</h1>
-      <p className="lead">
-        Add your main and any alts you'd raid on, up to {MAX_CHARACTERS_PER_PLAYER}. Officers can see which
-        characters are yours, so you'll never be put in two raids at the same time.
-      </p>
+      <h1>
+        My characters{' '}
+        <span className="hint">
+          {characters.length}/{MAX_CHARACTERS_PER_PLAYER}
+        </span>
+      </h1>
       {message && <p className="error">{message}</p>}
 
       <ul className="character-list">
@@ -110,15 +111,11 @@ export function MyCharactersPage() {
         ))}
       </ul>
 
-      {canAddCharacter(characters.length) ? (
+      {canAddCharacter(characters.length) && (
         <div className="card">
-          <h2>{characters.length === 0 ? 'Add your main' : 'Add another character'}</h2>
+          <h2>{characters.length === 0 ? 'Add your main' : 'Add a character'}</h2>
           <CharacterForm classes={classes} existing={characters} onSave={add} />
         </div>
-      ) : (
-        <p className="hint">
-          You have {MAX_CHARACTERS_PER_PLAYER} characters, the most allowed. Remove one to add another.
-        </p>
       )}
     </section>
   )

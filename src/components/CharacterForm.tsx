@@ -72,7 +72,7 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
         {errors.class && <span className="error">{errors.class}</span>}
       </label>
       <label>
-        Spec <span className="hint">optional</span>
+        Spec
         <input value={values.spec} onChange={(e) => set('spec', e.target.value)} placeholder="e.g. Holy" />
         {errors.spec && <span className="error">{errors.spec}</span>}
       </label>
@@ -110,7 +110,7 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
           checked={values.ready_for_raids}
           onChange={(e) => set('ready_for_raids', e.target.checked)}
         />
-        Geared and ready to raid
+        Raid ready
       </label>
       {saveError && <p className="error">{saveError}</p>}
       <div className="actions">

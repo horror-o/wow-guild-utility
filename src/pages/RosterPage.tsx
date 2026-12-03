@@ -140,7 +140,7 @@ function NoteEditor({ initial, onSave }: { initial: string; onSave: (note: strin
   return (
     <div className="note">
       <label>
-        Officer note <span className="hint">only officers and the GM can see this</span>
+        Officer note (private)
         <textarea
           rows={2}
           maxLength={2000}
