@@ -62,7 +62,7 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
       <label>
         Class
         <select value={values.class} onChange={(e) => set('class', e.target.value)}>
-          <option value="">Choose…</option>
+          <option value="">Choose a class</option>
           {classes.map((c) => (
             <option key={c.name} value={c.name}>
               {c.name}

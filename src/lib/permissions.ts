@@ -1,7 +1,7 @@
 import type { AppRole } from './types'
 
-// These mirror the row level security rules in the database. The database is
-// the real gatekeeper; these only decide what the interface shows.
+// These match the row level security rules in the database. The database
+// enforces the rules; these functions only decide what the page shows.
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   member: 'Member',

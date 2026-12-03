@@ -2,17 +2,15 @@
 
 A small website for the &lt;Tree Fiddy&gt; WoW Forever guild: roster, availability, raid calendar and team builder. It is built for the GM, officers and raid leaders first, with a simpler view for members and a public read-only page for pugs.
 
-The full plan, including what comes next, is in the [raid organizer plan](https://claude.ai/artifact/VFcA61rWVEbCSX1bF85wHm).
-
 ## What works now
 
-- **Discord login.** The first sign-in creates a player with the member role.
-- **My characters.** Each Discord login can add up to 4 characters, main and alts, with class, spec, role, level and "ready to raid". The site records which characters belong to the same person.
-- **Roster** (raid leaders, officers, GM). Everyone's characters, a count of ready tanks, healers and damage at 60, and role changes. The GM can set any role. Officers can appoint raid leaders.
-- **Officer notes.** These are private notes on each player, such as "prefers to raid with Sam". Only the GM and officers can read or write them. The database enforces this, not just the page.
-- **Public page.** Anyone can open it without signing in. The raid calendar will appear here.
+- Sign in with Discord. The first sign-in creates a player with the member role.
+- My characters: each Discord login can add up to 4 characters (main and alts) with class, spec, role, level and whether they're ready to raid. The site records which characters belong to the same person.
+- Roster, for raid leaders, officers and the GM: everyone's characters, how many tanks, healers and damage are ready at 60, and role changes. The GM can set any role. Officers can make someone a raid leader.
+- Officer notes: private notes on each player, such as "prefers to raid with Sam". Only the GM and officers can read or write them, and the database blocks everyone else.
+- A public page that anyone can open without signing in. The raid calendar will go here.
 
-Next up are availability, the best-times heatmap, the raid calendar with signups and reserves, the team builder, and the officer data download.
+Still to come: availability, the best-times heatmap, the raid calendar with signups and reserves, the team builder, and the officer data download.
 
 ## Stack
 
@@ -79,13 +77,13 @@ npm run dev                  # http://localhost:5173
 
 ## How the data is protected
 
-The row level security policies in `supabase/migrations/` decide who can see and change what. The interface only hides buttons. `supabase/tests/schema_test.sql` checks the rules:
+The row level security policies in `supabase/migrations/` decide who can see and change what, so hiding a button on the page is never the only check. `supabase/tests/schema_test.sql` checks the rules:
 
 | Data | Public | Member | Raid leader | Officer / GM |
 | --- | --- | --- | --- | --- |
 | Players, characters | Read | Read; edit own (max 4 characters) | Read; edit own | Read; edit any |
-| Roles | Read | — | — | Officers set member or raid leader; the GM sets any role |
-| Officer notes | — | — | — | Read and write |
+| Roles | Read | No | No | Officers set member or raid leader; the GM sets any role |
+| Officer notes | No | No | No | Read and write |
 | Class list | Read | Read | Read | Edit |
 
 Times will be stored in UTC and shown in Adelaide time (`Australia/Adelaide`) by default, with each player's own time zone shown beside it.
