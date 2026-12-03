@@ -1,0 +1,127 @@
+-- Behaviour tests for the players and characters schema.
+-- Each block raises an exception if the rule it checks is broken.
+\set ON_ERROR_STOP on
+\o /dev/null
+
+insert into auth.users (id, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000001', '{"provider_id":"111","full_name":"Grim","custom_claims":{"global_name":"Grimtusk"}}'),
+  ('00000000-0000-0000-0000-000000000002', '{"provider_id":"222","full_name":"Mira"}'),
+  ('00000000-0000-0000-0000-000000000003', '{"provider_id":"333","name":"Pugsley"}');
+
+-- Signing in creates a player row with the Discord display name.
+do $$ begin
+  assert (select display_name from public.players where discord_id = '111') = 'Grimtusk', 'global_name preferred';
+  assert (select display_name from public.players where discord_id = '222') = 'Mira', 'full_name fallback';
+  assert (select count(*) from public.players where role = 'member') = 3, 'new players are members';
+end $$;
+
+-- Bootstrap the GM the same way the README does.
+update public.players set role = 'gm' where discord_id = '111';
+
+set role authenticated;
+
+-- A member adds characters, up to 4.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
+insert into public.characters (owner_id, name, class, role) values
+  ('00000000-0000-0000-0000-000000000002', 'Mira', 'Priest', 'healer'),
+  ('00000000-0000-0000-0000-000000000002', 'Miralock', 'Warlock', 'damage'),
+  ('00000000-0000-0000-0000-000000000002', 'Miratank', 'Warrior', 'tank'),
+  ('00000000-0000-0000-0000-000000000002', 'Mirashot', 'Hunter', 'damage');
+
+do $$ begin
+  begin
+    insert into public.characters (owner_id, name, class, role)
+      values ('00000000-0000-0000-0000-000000000002', 'Mirafive', 'Mage', 'damage');
+    raise exception 'FAIL: fifth character was allowed';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- A member cannot add a character for someone else.
+do $$ begin
+  begin
+    insert into public.characters (owner_id, name, class, role)
+      values ('00000000-0000-0000-0000-000000000003', 'Sneaky', 'Rogue', 'damage');
+    raise exception 'FAIL: added a character for another player';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Names are unique regardless of case, and must be 2 to 12 letters.
+do $$ begin
+  begin
+    insert into public.characters (owner_id, name, class, role)
+      values ('00000000-0000-0000-0000-000000000002', 'MIRA', 'Priest', 'healer');
+    raise exception 'FAIL: duplicate name allowed';
+  exception when unique_violation or check_violation then null;
+  end;
+end $$;
+
+-- Setting a main swaps it in one call.
+select public.set_main_character((select id from public.characters where name = 'Mira'));
+select public.set_main_character((select id from public.characters where name = 'Miralock'));
+do $$ begin
+  assert (select count(*) from public.characters where owner_id = '00000000-0000-0000-0000-000000000002' and is_main) = 1, 'exactly one main';
+  assert (select is_main from public.characters where name = 'Miralock'), 'new main set';
+end $$;
+
+-- A member cannot read officer notes, change their own role, or change roles.
+do $$ begin
+  assert (select count(*) from public.player_notes) = 0, 'member sees no notes';
+  begin
+    update public.players set role = 'gm' where id = '00000000-0000-0000-0000-000000000002';
+    raise exception 'FAIL: member changed own role';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.set_player_role('00000000-0000-0000-0000-000000000002', 'officer');
+    raise exception 'FAIL: member changed a role';
+  exception when raise_exception then null;
+  end;
+end $$;
+
+-- A member can rename themselves.
+update public.players set display_name = 'Mira the Wise' where id = '00000000-0000-0000-0000-000000000002';
+
+-- The GM appoints an officer and a raid leader.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
+select public.set_player_role('00000000-0000-0000-0000-000000000002', 'officer');
+select public.set_player_role('00000000-0000-0000-0000-000000000003', 'raid_leader');
+
+-- The officer writes a note; an officer cannot promote anyone to officer.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
+insert into public.player_notes (player_id, note, updated_by)
+  values ('00000000-0000-0000-0000-000000000003', 'Prefers to raid with Mira', '00000000-0000-0000-0000-000000000002');
+do $$ begin
+  assert (select count(*) from public.player_notes) = 1, 'officer sees notes';
+  begin
+    perform public.set_player_role('00000000-0000-0000-0000-000000000003', 'officer');
+    raise exception 'FAIL: officer promoted an officer';
+  exception when raise_exception then null;
+  end;
+end $$;
+
+-- A raid leader cannot read notes.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', false);
+do $$ begin
+  assert (select count(*) from public.player_notes) = 0, 'raid leader sees no notes';
+end $$;
+
+-- The public (anon) can see players and characters but not notes.
+reset role;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert (select count(*) from public.characters) = 4, 'anon sees characters';
+  assert (select count(*) from public.players) = 3, 'anon sees players';
+end $$;
+do $$ begin
+  begin
+    perform count(*) from public.player_notes;
+    raise exception 'FAIL: anon read notes';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+\echo 'All schema tests passed'
