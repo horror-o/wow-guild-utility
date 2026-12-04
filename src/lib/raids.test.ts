@@ -96,23 +96,31 @@ describe('formation', () => {
 describe('leaderChoices', () => {
   const players = [
     { id: 'gm', role: 'gm' as const },
+    { id: 'off', role: 'officer' as const },
     { id: 'rl', role: 'raid_leader' as const },
     { id: 'm', role: 'member' as const },
   ]
   const character = (name: string, owner_id: string) => ({ id: name, name, owner_id })
 
-  it('offers every character, officers and raid leaders first, each by name', () => {
+  it('offers every character, the GM and officers first, each by name', () => {
     const groups = leaderChoices(
-      [character('Zug', 'm'), character('Thorn', 'gm'), character('Alba', 'm'), character('Brisk', 'rl'), character('Nobody', 'gone')],
+      [
+        character('Zug', 'm'),
+        character('Thorn', 'gm'),
+        character('Alba', 'm'),
+        character('Brisk', 'rl'),
+        character('Corvo', 'off'),
+        character('Nobody', 'gone'),
+      ],
       players,
     )
     expect(groups.map((g) => [g.label, g.characters.map((c) => c.name)])).toEqual([
-      ['Officers and raid leaders', ['Brisk', 'Thorn']],
-      ['Members', ['Alba', 'Nobody', 'Zug']],
+      ['GM and officers', ['Corvo', 'Thorn']],
+      ['Everyone else', ['Alba', 'Brisk', 'Nobody', 'Zug']],
     ])
   })
 
   it('leaves out an empty group', () => {
-    expect(leaderChoices([character('Alba', 'm')], players).map((g) => g.label)).toEqual(['Members'])
+    expect(leaderChoices([character('Alba', 'm')], players).map((g) => g.label)).toEqual(['Everyone else'])
   })
 })

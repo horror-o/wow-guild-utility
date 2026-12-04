@@ -1,3 +1,4 @@
+import { isOfficer } from './permissions'
 import type { AppRole, Character, RaidRole, SignupWithCharacter } from './types'
 
 /** How many of each role a full team wants, by raid size. */
@@ -141,8 +142,8 @@ export interface LeaderGroup<C> {
 }
 
 /**
- * Every character can lead a raid. Officers and raid leaders usually do, so
- * their characters come first, then everyone else's, each by name.
+ * Every character can lead a raid. The GM's and officers' characters come
+ * first, then everyone else's, each by name.
  */
 export function leaderChoices<C extends Pick<Character, 'owner_id' | 'name'>>(
   characters: C[],
@@ -150,9 +151,9 @@ export function leaderChoices<C extends Pick<Character, 'owner_id' | 'name'>>(
 ): LeaderGroup<C>[] {
   const roles = new Map(players.map((p) => [p.id, p.role]))
   const byName = [...characters].sort((a, b) => a.name.localeCompare(b.name))
-  const leads = (c: C) => (roles.get(c.owner_id) ?? 'member') !== 'member'
+  const officer = (c: C) => isOfficer(roles.get(c.owner_id))
   return [
-    { label: 'Officers and raid leaders', characters: byName.filter(leads) },
-    { label: 'Members', characters: byName.filter((c) => !leads(c)) },
+    { label: 'GM and officers', characters: byName.filter(officer) },
+    { label: 'Everyone else', characters: byName.filter((c) => !officer(c)) },
   ].filter((g) => g.characters.length > 0)
 }
