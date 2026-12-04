@@ -6,6 +6,7 @@ import { BossIcon } from './Icons'
 import { Token } from './Token'
 
 const ROLE_WORDS = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
+const PAINT = { tank: 'Tanks', healer: 'Healers', damage: 'Damage' } as const
 
 interface Props {
   formation: Formation
@@ -19,7 +20,8 @@ interface Props {
 
 /** The raid laid out on a tilted table: the boss in the loch at the far end, tanks, then damage, then healers. */
 export function SandTable({ formation, selected, onSelect, leaderId, preview }: Props) {
-  const { boss, pins } = formation
+  const { boss, pins, length, bands } = formation
+  const at = (spot: Spot): CSSProperties => ({ left: `${spot.x}%`, top: `${spot.y / length}%` })
   const tanks = pins.filter((p) => p.kind === 'player' && p.role === 'tank')
   const healers = pins.filter((p) => p.kind === 'player' && p.role === 'healer')
   const chosen = pins.find((p) => pinKey(p) === selected)
@@ -31,12 +33,12 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
   if (chosen?.kind === 'player' && chosen.role === 'healer') focus = tanks.map((t) => segment(chosen, t)).join('')
 
   return (
-    <div className="table-stage">
+    <div className="table-stage" style={{ '--length': length } as CSSProperties}>
       <div className="table-mist" aria-hidden="true" />
       <div className="table-fog" aria-hidden="true" />
       <div className="table-plane">
         <div className="table-grid" aria-hidden="true" />
-        <svg className="table-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <svg className="table-lines" viewBox={`0 0 100 ${100 * length}`} preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <radialGradient id="loch-water" cx="50%" cy="20%" r="70%">
               <stop offset="0" stopColor="var(--water-1)" />
@@ -49,8 +51,10 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
             <path vectorEffect="non-scaling-stroke" d="M0 18C8 22 12 21 22 21S40 27 48 23 60 18 70 20 88 22 100 17" />
             <path vectorEffect="non-scaling-stroke" d="M0 23C9 27 14 25 23 26S40 31 49 28 62 23 71 25 89 27 100 22" />
             <path vectorEffect="non-scaling-stroke" d="M0 30C10 34 16 31 25 32S41 37 50 34 63 30 72 32 90 33 100 29" />
-            <path vectorEffect="non-scaling-stroke" d="M0 70C14 62 24 76 38 72S60 64 72 70 92 78 100 72" />
-            <path vectorEffect="non-scaling-stroke" d="M0 80C12 74 26 86 40 82S62 75 74 80 90 88 100 83" />
+            <g transform={`translate(0 ${100 * (length - 1)})`}>
+              <path vectorEffect="non-scaling-stroke" d="M0 70C14 62 24 76 38 72S60 64 72 70 92 78 100 72" />
+              <path vectorEffect="non-scaling-stroke" d="M0 80C12 74 26 86 40 82S62 75 74 80 90 88 100 83" />
+            </g>
           </g>
           <path className="swell" vectorEffect="non-scaling-stroke" d="M16 9h7M30 13h5M66 6h8M80 12h6M88 5h5" />
           {heal && <path className="heal" vectorEffect="non-scaling-stroke" d={heal} />}
@@ -59,9 +63,15 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
         </svg>
 
         <div className="table-paint" aria-hidden="true">
-          <span className="tank">Tanks</span>
-          <span className="damage">Damage</span>
-          <span className="healer">Healers</span>
+          {(['tank', 'damage', 'healer'] as const).map((role) => {
+            const band = bands[role]
+            if (!band) return null
+            return (
+              <span key={role} style={{ top: `${((band[0] + band[1]) / 2 + 3) / length}%` }}>
+                {PAINT[role]}
+              </span>
+            )
+          })}
         </div>
         <Compass />
 
@@ -158,10 +168,6 @@ function Crown() {
       <path d="M1 9l2-8 4 4 2-5 2 5 4-4 2 8z" fill="var(--gold-bright)" />
     </svg>
   )
-}
-
-function at(spot: Spot): CSSProperties {
-  return { left: `${spot.x}%`, top: `${spot.y}%` }
 }
 
 function segment(a: Spot, b: Spot): string {

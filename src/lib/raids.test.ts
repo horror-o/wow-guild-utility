@@ -91,4 +91,46 @@ describe('formation', () => {
       expect(p.x).toBeLessThanOrEqual(90)
     }
   })
+
+  const full = (size: number, perRow: number) => formation([], composition(size), perRow)
+
+  it('keeps a standard table for 10 and 20 on a wide screen and 10 on a phone', () => {
+    expect(full(10, 6).length).toBe(1)
+    expect(full(20, 6).length).toBe(1)
+    expect(full(10, 3).length).toBe(1)
+  })
+
+  it('makes the table longer instead of crowding a big team', () => {
+    for (const [size, perRow] of [[20, 3], [40, 3], [40, 6]]) {
+      const { pins, length } = full(size, perRow)
+      expect(length).toBeGreaterThan(1)
+      expect(pins).toHaveLength(size)
+      for (const p of pins) expect(p.y).toBeLessThan(100 * length)
+    }
+  })
+
+  it('never stands two people on top of each other', () => {
+    for (const size of [10, 20, 40]) {
+      for (const perRow of [3, 6]) {
+        const { pins } = full(size, perRow)
+        for (const a of pins) {
+          for (const b of pins) {
+            if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(12)
+          }
+        }
+      }
+    }
+  })
+
+  it('staggers rows of the same width', () => {
+    const rows = new Map<string, number[]>()
+    for (const p of full(20, 3).pins) {
+      if (p.kind !== 'open' || p.role !== 'damage') continue
+      const row = p.key.split('-')[1]
+      rows.set(row, [...(rows.get(row) ?? []), p.x])
+    }
+    expect(rows.size).toBe(4)
+    expect(rows.get('0')).not.toEqual(rows.get('1'))
+    expect(rows.get('0')).toEqual(rows.get('2'))
+  })
 })
