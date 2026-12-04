@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { CharacterBadge } from '../components/CharacterBadge'
+import { DOWNLOAD, Icon } from '../components/Icons'
 import { sortCharacters } from '../lib/characters'
+import { downloadGuildData } from '../lib/downloadExport'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import type { AppRole, Character, Player, PlayerNote } from '../lib/types'
@@ -13,6 +15,8 @@ export function RosterPage() {
   const [characters, setCharacters] = useState<Character[]>([])
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [downloading, setDownloading] = useState(false)
   const showNotes = canViewNotes(me?.role)
 
   const load = useCallback(async () => {
@@ -48,6 +52,20 @@ export function RosterPage() {
     if (target.id === me?.id) await refreshPlayer()
   }
 
+  async function download() {
+    setDownloading(true)
+    setError(null)
+    try {
+      const name = await downloadGuildData(me?.display_name ?? '')
+      setMessage(`Saved ${name}.`)
+    } catch (e) {
+      setMessage(null)
+      setError(`Couldn't download the data: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   async function saveNote(target: Player, note: string) {
     const { error } = await supabase
       .from('player_notes')
@@ -58,13 +76,26 @@ export function RosterPage() {
 
   return (
     <section className="stack">
-      <h1>Roster</h1>
+      <div className="page-head roster-head">
+        <h1>Roster</h1>
+        {showNotes && (
+          <button type="button" className="button small" disabled={downloading} onClick={() => void download()}>
+            <Icon path={DOWNLOAD} size={14} />
+            {downloading ? 'Downloading' : 'Download data'}
+          </button>
+        )}
+      </div>
       <p className="hint">
         {players.length} players, {characters.length} characters.
       </p>
       {message && (
         <p className="notice" role="status">
           {message}
+        </p>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
         </p>
       )}
 
