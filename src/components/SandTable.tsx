@@ -16,10 +16,12 @@ interface Props {
   leaderId: string | null
   /** Nothing is booked: the places show faded and can't be picked. */
   preview?: boolean
+  /** Places held by a placeholder of a class rather than a character, by pin key. */
+  placeholders?: ReadonlySet<string>
 }
 
 /** The raid laid out on a tilted table: the boss in the loch at the far end, tanks, then damage, then healers. */
-export function SandTable({ formation, selected, onSelect, leaderId, preview }: Props) {
+export function SandTable({ formation, selected, onSelect, leaderId, preview, placeholders }: Props) {
   const { boss, pins, length, bands } = formation
   const at = (spot: Spot): CSSProperties => ({ left: `${spot.x}%`, top: `${spot.y / length}%` })
   const tanks = pins.filter((p) => p.kind === 'player' && p.role === 'tank')
@@ -93,7 +95,10 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
           const player = pin.kind === 'player' ? pin.signup : null
           const lead = Boolean(player && leaderId && player.player_id === leaderId)
           const maybe = player?.answer === 'maybe'
-          const label = player
+          const stand = Boolean(player && placeholders?.has(key))
+          const label = stand
+            ? `Placeholder ${player!.character.class}, ${ROLE_WORDS[pin.role]}`
+            : player
             ? `${player.character.name}, ${player.character.spec ? player.character.spec + ' ' : ''}${player.character.class}${lead ? ', raid leader' : ''}${maybe ? ', maybe' : ''}`
             : `Open place, ${ROLE_WORDS[pin.role]} wanted`
           return (
@@ -102,7 +107,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
               <div className="standee">
                 <button
                   type="button"
-                  className={`pin${on ? ' selected' : ''}`}
+                  className={`pin${on ? ' selected' : ''}${stand ? ' placeholder' : ''}`}
                   data-class={player ? classKey(player.character.class) : undefined}
                   style={{ '--delay': `${(0.55 + i * 0.05).toFixed(2)}s` } as CSSProperties}
                   aria-label={label}
@@ -115,7 +120,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
                       {lead && <Crown />}
                       <span className="pin-label">{player ? firstName(player.character.name) : 'Open'}</span>
                     </span>
-                    <Token className={player?.character.class} role={pin.role} lead={lead} maybe={maybe} />
+                    <Token className={player?.character.class} role={pin.role} lead={lead} maybe={maybe} ghost={stand} />
                     <span className="pin-stake" />
                   </span>
                 </button>

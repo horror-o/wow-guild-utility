@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import { canViewRoster, ROLE_LABELS } from '../lib/permissions'
+import { canPlanRaids, canViewRoster, ROLE_LABELS } from '../lib/permissions'
 import { useTheme } from '../lib/theme'
 import { Icon, MOON, SUN, Tabard } from './Icons'
 
@@ -24,6 +24,7 @@ export function Layout() {
             {session && <NavLink to="/availability">Availability</NavLink>}
             {canViewRoster(player?.role) && <NavLink to="/roster">Roster</NavLink>}
             {canViewRoster(player?.role) && <NavLink to="/best-times">Best times</NavLink>}
+            {canPlanRaids(player?.role) && <NavLink to="/plans">Plans</NavLink>}
           </nav>
           <div className="account">
             {loading ? null : session ? (

@@ -5,6 +5,7 @@ import { isConfigured } from './lib/supabase'
 import { AvailabilityPage } from './pages/AvailabilityPage'
 import { BestTimesPage } from './pages/BestTimesPage'
 import { MyCharactersPage } from './pages/MyCharactersPage'
+import { PlansPage } from './pages/PlansPage'
 import { RaidsPage } from './pages/RaidsPage'
 import { RosterPage } from './pages/RosterPage'
 
@@ -20,6 +21,7 @@ export default function App() {
             <Route path="availability" element={<AvailabilityPage />} />
             <Route path="roster" element={<RosterPage />} />
             <Route path="best-times" element={<BestTimesPage />} />
+            <Route path="plans" element={<PlansPage />} />
             <Route path="*" element={<RaidsPage />} />
           </Route>
         </Routes>

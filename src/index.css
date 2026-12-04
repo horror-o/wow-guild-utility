@@ -1793,6 +1793,169 @@ dialog.editor::backdrop {
   color: var(--muted);
 }
 
+/* Raid plans: the raids page layout, with the plans on a shelf under the table */
+
+.token.ghost {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--cls, var(--faint)) 8%, var(--bg));
+}
+.token.ghost > svg {
+  opacity: 0.7;
+}
+.pin.placeholder .pin-label {
+  font-style: italic;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.planner .raid-card > .segmented {
+  align-self: flex-start;
+}
+.plan-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.raid-card .plan-tools {
+  padding-top: 12px;
+  border-top: 1px solid var(--bronze);
+}
+.plan-rename {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plan-rename input:not([type='checkbox']) {
+  font-family: Cinzel, Georgia, serif;
+  font-size: 1.3rem;
+  color: var(--text-strong);
+}
+.plan-rename .plan-tools {
+  padding: 0;
+  border: 0;
+}
+.raid-count + .meta {
+  display: block;
+  margin-top: 2px;
+  font-style: italic;
+}
+.plan-shelf-title {
+  font-size: 0.95rem;
+}
+.plan-shelf {
+  flex: 1 1 560px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.plan-tab {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 6px 10px 6px 8px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.plan-tab .peg {
+  grid-row: span 2;
+  width: 26px;
+  height: 26px;
+}
+.plan-tab-name {
+  font-weight: 600;
+  color: var(--gold-text);
+}
+.plan-tab .meta {
+  font-size: 0.8rem;
+}
+.plan-tab:hover .plan-tab-name {
+  color: var(--gold-bright);
+}
+.plan-tab:hover .peg {
+  border-color: var(--gold);
+}
+.plan-tab[aria-current='true'] {
+  background: var(--panel-2);
+}
+.plan-tab[aria-current='true'] .plan-tab-name {
+  color: var(--text-strong);
+}
+.plan-tab[aria-current='true'] .peg {
+  border-color: var(--gold-bright);
+  background: var(--red);
+}
+.plan-tab[aria-current='true'] .peg > span {
+  color: var(--on-red);
+}
+.bench-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.bench-head .section-label {
+  margin: 0;
+}
+.bench {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.bench .reserve {
+  grid-template-columns: auto 1fr auto;
+}
+.bench .meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.class-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.class-picker button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px 5px 6px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--cls);
+  font-size: 0.9rem;
+}
+.class-picker button:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--panel-2);
+}
+.fill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+}
+.fill-list .link-button {
+  text-decoration-color: color-mix(in srgb, var(--cls) 50%, transparent);
+}
+.plan-notes {
+  resize: vertical;
+  min-height: 120px;
+}
+.focus-card .class-picker {
+  margin-top: 4px;
+}
+
 /* Desktop: markers and the boss grow with the window, up to half as big again
    from 1440px wide. A 40 player raid keeps the smaller markers on a shorter table. */
 

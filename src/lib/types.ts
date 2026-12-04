@@ -81,3 +81,28 @@ export interface Signup {
 export interface SignupWithCharacter extends Signup {
   character: Character
 }
+
+/** A draft team the GM and officers put together ahead of time. */
+export interface RaidPlan {
+  id: string
+  name: string
+  size: number
+  tanks: number | null
+  healers: number | null
+  leader_character_id: string | null
+  notes: string
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+/** A place in a plan: a character, or a placeholder with a class and role. */
+export interface RaidPlanSlot {
+  id: string
+  plan_id: string
+  character_id: string | null
+  class: string | null
+  /** The role played in the plan, or null for the character's own. Always set for a placeholder. */
+  role: RaidRole | null
+  created_at: string
+}
