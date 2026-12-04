@@ -77,9 +77,9 @@ export function weekdayOf(day: Day): number {
   return new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay()
 }
 
-/** Raid weeks start on Wednesday, the first day after the US reset in Adelaide. */
+/** Raid weeks start on Thursday, the morning of the reset in Adelaide. */
 export function weekStart(day: Day): Day {
-  return addDays(day, -((weekdayOf(day) - 3 + 7) % 7))
+  return addDays(day, -((weekdayOf(day) - 4 + 7) % 7))
 }
 
 export function sameDay(a: Day, b: Day): boolean {

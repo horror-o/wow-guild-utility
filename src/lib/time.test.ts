@@ -35,16 +35,17 @@ describe('guild time', () => {
 })
 
 describe('raid weeks', () => {
-  it('start on Wednesday', () => {
-    expect(weekStart({ y: 2026, m: 12, d: 9 })).toEqual({ y: 2026, m: 12, d: 9 })
-    expect(weekStart({ y: 2026, m: 12, d: 15 })).toEqual({ y: 2026, m: 12, d: 9 })
-    expect(weekStart({ y: 2026, m: 12, d: 16 })).toEqual({ y: 2026, m: 12, d: 16 })
+  it('start on Thursday', () => {
+    expect(weekStart({ y: 2026, m: 12, d: 9 })).toEqual({ y: 2026, m: 12, d: 3 })
+    expect(weekStart({ y: 2026, m: 12, d: 10 })).toEqual({ y: 2026, m: 12, d: 10 })
+    expect(weekStart({ y: 2026, m: 12, d: 16 })).toEqual({ y: 2026, m: 12, d: 10 })
+    expect(weekStart({ y: 2026, m: 12, d: 17 })).toEqual({ y: 2026, m: 12, d: 17 })
   })
 
   it('cross months and years', () => {
-    expect(addDays({ y: 2026, m: 12, d: 30 }, 6)).toEqual({ y: 2027, m: 1, d: 5 })
-    expect(formatWeek({ y: 2026, m: 12, d: 30 })).toBe('30 December to 5 January')
-    expect(formatWeek({ y: 2026, m: 12, d: 9 })).toBe('9 to 15 December')
+    expect(addDays({ y: 2026, m: 12, d: 31 }, 6)).toEqual({ y: 2027, m: 1, d: 6 })
+    expect(formatWeek({ y: 2026, m: 12, d: 31 })).toBe('31 December to 6 January')
+    expect(formatWeek({ y: 2026, m: 12, d: 10 })).toBe('10 to 16 December')
   })
 
   it('only accept real days from the address bar', () => {
