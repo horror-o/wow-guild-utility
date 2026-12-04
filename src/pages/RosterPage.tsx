@@ -68,7 +68,7 @@ export function RosterPage() {
   return (
     <section className="stack">
       <h1>Roster</h1>
-      <p className="lead">
+      <p className="hint">
         {players.length} players, {characters.length} characters. Ready at 60:{' '}
         {readyByRole.map((r, i) => (
           <span key={r.value}>
@@ -89,7 +89,7 @@ export function RosterPage() {
           const owned = sortCharacters(byOwner.get(p.id) ?? [])
           const roles = assignableRoles(me?.role, p.role)
           return (
-            <article key={p.id} className="card roster-player">
+            <article key={p.id} className="panel roster-player">
               <header>
                 <h2>{p.display_name}</h2>
                 {roles.length > 0 && p.id !== me?.id ? (
@@ -105,7 +105,7 @@ export function RosterPage() {
                     ))}
                   </select>
                 ) : (
-                  <span className="badge">{ROLE_LABELS[p.role]}</span>
+                  <span className="tag">{ROLE_LABELS[p.role].toUpperCase()}</span>
                 )}
               </header>
               {owned.length === 0 ? (

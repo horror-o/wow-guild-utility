@@ -36,3 +36,13 @@ export function assignableRoles(actor: AppRole | undefined, targetRole: AppRole)
   }
   return []
 }
+
+/** Raid leaders, officers and the GM put people in teams and order the reserves. */
+export function canManageTeams(role: AppRole | undefined): boolean {
+  return canViewRoster(role)
+}
+
+/** Only the GM and officers schedule, move and cancel raids. */
+export function canManageRaids(role: AppRole | undefined): boolean {
+  return isOfficer(role)
+}

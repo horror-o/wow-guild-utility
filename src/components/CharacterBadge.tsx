@@ -1,18 +1,25 @@
 import { RAID_ROLES } from '../lib/characters'
+import { classKey } from '../lib/icons'
 import type { Character } from '../lib/types'
+import { RoleIcon } from './Icons'
+import { Token } from './Token'
 
-/** Name, class, role and level in one line, coloured by class. */
+/** Medallion, name in the class colour, then level, spec, class and role. */
 export function CharacterBadge({ character: c }: { character: Character }) {
   const role = RAID_ROLES.find((r) => r.value === c.role)?.label ?? c.role
   return (
-    <span className="character-badge" data-class={c.class.toLowerCase()}>
-      <strong className="class-colour">{c.name}</strong>
-      {c.is_main && <span className="badge">Main</span>}
+    <span className="character-badge" data-class={classKey(c.class)}>
+      <Token className={c.class} size="medium" />
+      <strong>{c.name}</strong>
       <span className="meta">
         {c.level} {c.spec ? `${c.spec} ` : ''}
-        {c.class} · {role}
+        {c.class}
       </span>
-      {c.ready_for_raids && <span className="badge good">Ready</span>}
+      <span className="meta" title={role}>
+        <RoleIcon role={c.role} size={14} /> <span className="visually-hidden">{role}</span>
+      </span>
+      {c.is_main && <span className="tag">MAIN</span>}
+      {c.ready_for_raids && <span className="tag good">RAID READY</span>}
     </span>
   )
 }

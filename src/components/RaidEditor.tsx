@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { supabase } from '../lib/supabase'
+import { dayKey, guildParts, guildTimeToDate, parseDayKey, type Day } from '../lib/time'
+import type { Raid, RaidInstance } from '../lib/types'
+import type { PlayerName } from '../lib/useRaidWeek'
+
+interface Props {
+  /** The raid to edit, or null for a new one. */
+  raid: Raid | null
+  instances: RaidInstance[]
+  leaders: PlayerName[]
+  defaultDay: Day
+  onClose: () => void
+  onSaved: (raidId: string | null) => void
+}
+
+interface Values {
+  instance: string
+  title: string
+  date: string
+  time: string
+  leader: string
+}
+
+function initialValues(raid: Raid | null, instances: RaidInstance[], day: Day): Values {
+  if (!raid) {
+    return { instance: instances[0]?.name ?? '', title: 'Team A', date: dayKey(day), time: '20:00', leader: '' }
+  }
+  const p = guildParts(new Date(raid.starts_at))
+  return {
+    instance: raid.instance,
+    title: raid.title,
+    date: dayKey(p),
+    time: `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`,
+    leader: raid.leader_id ?? '',
+  }
+}
+
+/** New raid and edit raid, in a dialog. Times are entered in Adelaide time. */
+export function RaidEditor({ raid, instances, leaders, defaultDay, onClose, onSaved }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [values, setValues] = useState(() => initialValues(raid, instances, defaultDay))
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    dialog.current?.showModal()
+  }, [])
+
+  const set = (key: keyof Values) => (e: { target: { value: string } }) =>
+    setValues((v) => ({ ...v, [key]: e.target.value }))
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    const day = parseDayKey(values.date)
+    const time = /^(\d{1,2}):(\d{2})/.exec(values.time)
+    const instance = instances.find((i) => i.name === values.instance)
+    if (!day || !time) return setError('Pick a date and time.')
+    if (!instance) return setError('Pick a raid.')
+    if (!values.title.trim()) return setError('Give the raid a name, like Team A.')
+    const row = {
+      instance: instance.name,
+      size: instance.size,
+      title: values.title.trim(),
+      starts_at: guildTimeToDate(day, Number(time[1]), Number(time[2])).toISOString(),
+      leader_id: values.leader || null,
+    }
+    setSaving(true)
+    const result = raid
+      ? await supabase.from('raids').update(row).eq('id', raid.id).select('id').single()
+      : await supabase.from('raids').insert(row).select('id').single()
+    setSaving(false)
+    if (result.error) return setError(result.error.message)
+    onSaved((result.data as { id: string } | null)?.id ?? null)
+  }
+
+  async function remove() {
+    if (!raid || !window.confirm(`Cancel ${raid.title} and remove its signups?`)) return
+    const { error: deleteError } = await supabase.from('raids').delete().eq('id', raid.id)
+    if (deleteError) return setError(deleteError.message)
+    onSaved(null)
+  }
+
+  return (
+    <dialog ref={dialog} className="editor" onClose={onClose} aria-labelledby="raid-editor-title">
+      <form onSubmit={(e) => void save(e)}>
+        <h2 id="raid-editor-title">{raid ? 'Edit raid' : 'New raid'}</h2>
+        <label>
+          Raid
+          <select value={values.instance} onChange={set('instance')}>
+            {instances.map((i) => (
+              <option key={i.name} value={i.name}>
+                {i.name} ({i.size})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Team
+          <input value={values.title} onChange={set('title')} list="team-names" maxLength={40} />
+          <datalist id="team-names">
+            <option value="Team A" />
+            <option value="Team B" />
+            <option value="Guild run" />
+          </datalist>
+        </label>
+        <div className="row">
+          <label>
+            Date
+            <input type="date" value={values.date} onChange={set('date')} required />
+          </label>
+          <label>
+            Time (Adelaide)
+            <input type="time" value={values.time} onChange={set('time')} step={900} required />
+          </label>
+        </div>
+        <label>
+          Raid leader
+          <select value={values.leader} onChange={set('leader')}>
+            <option value="">None yet</option>
+            {leaders.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.display_name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {error && <p className="error">{error}</p>}
+        <div className="actions">
+          <button type="submit" className="button" disabled={saving}>
+            {raid ? 'Save' : 'Add raid'}
+          </button>
+          <button type="button" className="button quiet" onClick={() => dialog.current?.close()}>
+            Close
+          </button>
+          {raid && (
+            <button type="button" className="link-button" style={{ marginLeft: 'auto' }} onClick={() => void remove()}>
+              Cancel raid
+            </button>
+          )}
+        </div>
+      </form>
+    </dialog>
+  )
+}

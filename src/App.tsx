@@ -2,8 +2,8 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { Layout } from './components/Layout'
 import { isConfigured } from './lib/supabase'
-import { HomePage } from './pages/HomePage'
 import { MyCharactersPage } from './pages/MyCharactersPage'
+import { RaidsPage } from './pages/RaidsPage'
 import { RosterPage } from './pages/RosterPage'
 
 export default function App() {
@@ -13,10 +13,10 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<HomePage />} />
+            <Route index element={<RaidsPage />} />
             <Route path="me" element={<MyCharactersPage />} />
             <Route path="roster" element={<RosterPage />} />
-            <Route path="*" element={<HomePage />} />
+            <Route path="*" element={<RaidsPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
@@ -26,7 +26,7 @@ export default function App() {
 
 function NotConfigured() {
   return (
-    <main className="content stack">
+    <main className="content stack" style={{ maxWidth: 640 }}>
       <h1>Almost there</h1>
       <p>
         The site can't reach its database yet. Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_KEY</code>{' '}
