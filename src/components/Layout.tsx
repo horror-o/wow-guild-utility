@@ -1,12 +1,15 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import { canPlanRaids, canViewRoster, ROLE_LABELS } from '../lib/permissions'
+import { canPlanRaids, canViewRoster, isOfficer, ROLE_LABELS } from '../lib/permissions'
+import { useNewPingCount } from '../lib/pings'
 import { useTheme } from '../lib/theme'
 import { Icon, MOON, SUN, Tabard } from './Icons'
 
 export function Layout() {
   const { session, player, signIn, signOut, loading } = useAuth()
   const [theme, toggleTheme] = useTheme()
+  const location = useLocation()
+  const newPings = useNewPingCount(player?.id, isOfficer(player?.role), location.pathname)
 
   return (
     <div className="app">
@@ -25,6 +28,17 @@ export function Layout() {
             {canViewRoster(player?.role) && <NavLink to="/roster">Roster</NavLink>}
             {canViewRoster(player?.role) && <NavLink to="/best-times">Best times</NavLink>}
             {canPlanRaids(player?.role) && <NavLink to="/plans">Plans</NavLink>}
+            {isOfficer(player?.role) && (
+              <NavLink to="/pings">
+                Pings
+                {newPings > 0 && (
+                  <span className="nav-count">
+                    {newPings}
+                    <span className="visually-hidden"> new</span>
+                  </span>
+                )}
+              </NavLink>
+            )}
           </nav>
           <div className="account">
             {loading ? null : session ? (

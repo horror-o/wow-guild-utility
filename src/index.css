@@ -1567,19 +1567,23 @@ dialog.editor::backdrop {
   --b: 1px;
 }
 .editing .wg-cell.free,
-.editing .wg-cell.maybe {
+.editing .wg-cell.maybe,
+.viewing .wg-cell.free,
+.viewing .wg-cell.maybe {
   box-shadow:
     inset 1px 0 0 var(--edge),
     inset -1px 0 0 var(--edge),
     inset 0 var(--t) 0 var(--edge),
     inset 0 calc(-1 * var(--b)) 0 var(--edge);
 }
-.editing .wg-cell.free {
+.editing .wg-cell.free,
+.viewing .wg-cell.free {
   --edge: var(--gold);
   border-top-color: color-mix(in srgb, var(--red-edge) 55%, transparent);
   background: var(--red);
 }
-.editing .wg-cell.maybe {
+.editing .wg-cell.maybe,
+.viewing .wg-cell.maybe {
   --edge: var(--maybe);
   border-top-color: transparent;
   background: repeating-linear-gradient(
@@ -2309,4 +2313,165 @@ dialog.editor::backdrop {
 .roster-head {
   align-items: center;
   justify-content: space-between;
+}
+
+/* Pings: officers see who changed their availability */
+
+.nav-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--red);
+  box-shadow: 0 0 0 1px var(--gold), 0 1px 3px #0008;
+  color: var(--on-red);
+  font: 600 0.68rem/1 Cinzel, Georgia, serif;
+  vertical-align: 2px;
+}
+.pings {
+  display: grid;
+  grid-template-columns: minmax(0, 500px) minmax(0, 1fr);
+  grid-template-areas:
+    'head head'
+    'ledger week';
+  gap: 22px 40px;
+  align-items: start;
+}
+.pings > h1 {
+  grid-area: head;
+}
+.ledger {
+  grid-area: ledger;
+}
+.ping-week {
+  grid-area: week;
+  position: sticky;
+  top: 20px;
+}
+.ledger-day + .ledger-day {
+  margin-top: 22px;
+}
+.ledger-day > h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: 0.95rem;
+  color: var(--gold-text);
+}
+.ledger-day > h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--bronze), transparent);
+}
+.ledger-entry > button {
+  display: grid;
+  grid-template-columns: 10px 4.6rem 22px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px 7px 6px;
+  border: 0;
+  border-bottom: 1px dotted var(--line-strong);
+  background: none;
+  text-align: left;
+}
+.ledger-entry > button:hover {
+  background: var(--panel);
+}
+.ledger-entry.open > button {
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--bronze);
+}
+.ledger-entry time {
+  font-variant-numeric: tabular-nums;
+  font-style: italic;
+  color: var(--faint);
+}
+.ledger-entry strong {
+  font-weight: 600;
+  text-shadow: var(--name-shadow);
+}
+.ledger-entry .meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger-mark {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+}
+.ledger-entry.new .ledger-mark {
+  background: var(--gold-bright);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--gold-bright) 60%, transparent);
+}
+.ledger-entry.new time {
+  color: var(--gold-text);
+  font-style: normal;
+}
+.token-gap {
+  width: 22px;
+}
+.ping-player {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ping-player header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+.ping-player h2 {
+  font-size: 1.3rem;
+}
+.ping-player .meta .maybe-key {
+  margin-left: 12px;
+}
+.week-grid.viewing .wg-cell {
+  cursor: default;
+}
+.week-grid.viewing .wg-cell:hover {
+  box-shadow: none;
+}
+.week-grid.viewing .wg-cell.free:hover,
+.week-grid.viewing .wg-cell.maybe:hover {
+  box-shadow:
+    inset 1px 0 0 var(--edge),
+    inset -1px 0 0 var(--edge),
+    inset 0 var(--t) 0 var(--edge),
+    inset 0 calc(-1 * var(--b)) 0 var(--edge);
+}
+
+@media (max-width: 860px) {
+  .pings {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'ledger';
+  }
+  .ledger-entry .ping-player {
+    padding: 14px 0 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ledger-entry > button {
+    grid-template-columns: 8px 4.2rem 22px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ledger-entry .meta {
+    grid-column: 4;
+    margin-top: -6px;
+  }
+  .ping-week .week-grid,
+  .ledger-entry .week-grid {
+    --row: 15px;
+  }
 }

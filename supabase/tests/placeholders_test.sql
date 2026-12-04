@@ -4,28 +4,28 @@
 \o /dev/null
 
 insert into auth.users (id, raw_user_meta_data) values
-  ('00000000-0000-0000-0000-000000000041', '{"provider_id":"1041","full_name":"Ph Officer"}'),
-  ('00000000-0000-0000-0000-000000000042', '{"provider_id":"1042","full_name":"Ph Leader"}'),
-  ('00000000-0000-0000-0000-000000000043', '{"provider_id":"1043","full_name":"Ph Member"}'),
-  ('00000000-0000-0000-0000-000000000044', '{"provider_id":"1044","full_name":"Ph Other"}'),
-  ('00000000-0000-0000-0000-000000000045', '{"provider_id":"1045","full_name":"Ph Late"}');
+  ('00000000-0000-0000-0000-000000000061', '{"provider_id":"1061","full_name":"Ph Officer"}'),
+  ('00000000-0000-0000-0000-000000000062', '{"provider_id":"1062","full_name":"Ph Leader"}'),
+  ('00000000-0000-0000-0000-000000000063', '{"provider_id":"1063","full_name":"Ph Member"}'),
+  ('00000000-0000-0000-0000-000000000064', '{"provider_id":"1064","full_name":"Ph Other"}'),
+  ('00000000-0000-0000-0000-000000000065', '{"provider_id":"1065","full_name":"Ph Late"}');
 
-update public.players set role = 'officer' where discord_id = '1041';
-update public.players set role = 'raid_leader' where discord_id = '1042';
+update public.players set role = 'officer' where discord_id = '1061';
+update public.players set role = 'raid_leader' where discord_id = '1062';
 
 insert into public.characters (id, owner_id, name, class, role) values
-  ('00000000-0000-0000-0000-0000000004c1', '00000000-0000-0000-0000-000000000043', 'Moss Root', 'Druid', 'tank'),
-  ('00000000-0000-0000-0000-0000000004c2', '00000000-0000-0000-0000-000000000044', 'Pale Wick', 'Priest', 'damage'),
-  ('00000000-0000-0000-0000-0000000004c3', '00000000-0000-0000-0000-000000000045', 'Late Lark', 'Mage', 'damage'),
-  ('00000000-0000-0000-0000-0000000004c4', '00000000-0000-0000-0000-000000000042', 'Lead Fist', 'Warrior', 'tank');
+  ('00000000-0000-0000-0000-0000000004c1', '00000000-0000-0000-0000-000000000063', 'Moss Root', 'Druid', 'tank'),
+  ('00000000-0000-0000-0000-0000000004c2', '00000000-0000-0000-0000-000000000064', 'Pale Wick', 'Priest', 'damage'),
+  ('00000000-0000-0000-0000-0000000004c3', '00000000-0000-0000-0000-000000000065', 'Late Lark', 'Mage', 'damage'),
+  ('00000000-0000-0000-0000-0000000004c4', '00000000-0000-0000-0000-000000000062', 'Lead Fist', 'Warrior', 'tank');
 
 set role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000041', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000061', false);
 insert into public.raids (id, instance, title, starts_at, size) values
   ('00000000-0000-0000-0000-0000000004a1', 'Barrow Deeps', 'Ph Raid', '2027-01-07 09:30+00', 5);
 
 -- Members can't add placeholders. Leaders can.
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000043', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000063', false);
 do $$ begin
   begin
     insert into public.raid_placeholders (raid_id, class, role) values ('00000000-0000-0000-0000-0000000004a1', 'Rogue', 'damage');
@@ -34,7 +34,7 @@ do $$ begin
   end;
 end $$;
 
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000042', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000062', false);
 insert into public.raid_placeholders (id, raid_id, class, role) values
   ('00000000-0000-0000-0000-0000000004d1', '00000000-0000-0000-0000-0000000004a1', 'Priest', 'healer'),
   ('00000000-0000-0000-0000-0000000004d2', '00000000-0000-0000-0000-0000000004a1', 'Rogue', 'damage'),
@@ -42,15 +42,15 @@ insert into public.raid_placeholders (id, raid_id, class, role) values
   ('00000000-0000-0000-0000-0000000004d4', '00000000-0000-0000-0000-0000000004a1', 'Mage', 'damage');
 
 -- Members sign up as usual.
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000044', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000064', false);
 insert into public.raid_signups (id, raid_id, character_id, player_id) values
-  ('00000000-0000-0000-0000-0000000004e2', '00000000-0000-0000-0000-0000000004a1', '00000000-0000-0000-0000-0000000004c2', '00000000-0000-0000-0000-000000000044');
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000043', false);
+  ('00000000-0000-0000-0000-0000000004e2', '00000000-0000-0000-0000-0000000004a1', '00000000-0000-0000-0000-0000000004c2', '00000000-0000-0000-0000-000000000064');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000063', false);
 insert into public.raid_signups (id, raid_id, character_id, player_id) values
-  ('00000000-0000-0000-0000-0000000004e1', '00000000-0000-0000-0000-0000000004a1', '00000000-0000-0000-0000-0000000004c1', '00000000-0000-0000-0000-000000000043');
+  ('00000000-0000-0000-0000-0000000004e1', '00000000-0000-0000-0000-0000000004a1', '00000000-0000-0000-0000-0000000004c1', '00000000-0000-0000-0000-000000000063');
 
 -- Placeholders count towards the size.
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000042', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000062', false);
 select public.place_signup('00000000-0000-0000-0000-0000000004e1', 'team');
 do $$ begin
   begin
@@ -75,7 +75,7 @@ do $$ begin
 end $$;
 
 -- Members can't swap.
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000043', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000063', false);
 do $$ begin
   begin
     perform public.fill_placeholder('00000000-0000-0000-0000-0000000004d2', '00000000-0000-0000-0000-0000000004e1');
@@ -85,7 +85,7 @@ do $$ begin
 end $$;
 
 -- Using a plan for a raid. Only officers, and only a plan of the same size.
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000041', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000061', false);
 insert into public.raid_plans (id, name, size, tanks, healers, leader_character_id) values
   ('00000000-0000-0000-0000-0000000004b1', 'Ph Plan', 5, 1, 1, '00000000-0000-0000-0000-0000000004c4'),
   ('00000000-0000-0000-0000-0000000004b2', 'Ph Big', 10, null, null, null);
@@ -95,7 +95,7 @@ insert into public.raid_plan_slots (plan_id, character_id, class, role) values
   ('00000000-0000-0000-0000-0000000004b1', '00000000-0000-0000-0000-0000000004c4', null, null),
   ('00000000-0000-0000-0000-0000000004b1', null, 'Shaman', 'damage');
 
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000042', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000062', false);
 do $$ begin
   begin
     perform public.apply_plan_to_raid('00000000-0000-0000-0000-0000000004b1', '00000000-0000-0000-0000-0000000004a1');
@@ -104,7 +104,7 @@ do $$ begin
   end;
 end $$;
 
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000041', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000061', false);
 do $$ begin
   begin
     perform public.apply_plan_to_raid('00000000-0000-0000-0000-0000000004b2', '00000000-0000-0000-0000-0000000004a1');
@@ -132,9 +132,9 @@ do $$ begin
 end $$;
 
 -- Someone pencilled in who signs up takes their place.
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000045', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000065', false);
 insert into public.raid_signups (id, raid_id, character_id, player_id) values
-  ('00000000-0000-0000-0000-0000000004e3', '00000000-0000-0000-0000-0000000004a1', '00000000-0000-0000-0000-0000000004c3', '00000000-0000-0000-0000-000000000045');
+  ('00000000-0000-0000-0000-0000000004e3', '00000000-0000-0000-0000-0000000004a1', '00000000-0000-0000-0000-0000000004c3', '00000000-0000-0000-0000-000000000065');
 do $$ begin
   assert (select placement from public.raid_signups where id = '00000000-0000-0000-0000-0000000004e3') = 'team',
     'pencilled player joined the team';
@@ -147,9 +147,9 @@ end $$;
 
 -- Someone pencilled in who can't make it leaves the place open for the class.
 set role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000042', false);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000062', false);
 insert into public.raid_signups (raid_id, character_id, player_id, answer) values
-  ('00000000-0000-0000-0000-0000000004a1', '00000000-0000-0000-0000-0000000004c4', '00000000-0000-0000-0000-000000000042', 'absent');
+  ('00000000-0000-0000-0000-0000000004a1', '00000000-0000-0000-0000-0000000004c4', '00000000-0000-0000-0000-000000000062', 'absent');
 reset role;
 do $$ begin
   assert exists (select 1 from public.raid_placeholders where class = 'Warrior' and character_id is null
