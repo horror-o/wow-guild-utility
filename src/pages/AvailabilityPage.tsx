@@ -2,13 +2,11 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { WeekGrid } from '../components/WeekGrid'
+import { markLook, weekSlots } from '../components/weekMarks'
 import {
   WEEK_ORDER,
-  fromKey,
-  gridHours,
   rowsIn,
   slotKey,
-  slotRange,
   weekFromRows,
   weekToRows,
   type Level,
@@ -165,29 +163,8 @@ export function AvailabilityPage() {
     save()
   }
 
-  // The guild's raid hours in this device's time, stretched to show anything already marked outside them.
-  const raidHours = gridHours(TIME_ZONE, weekStart(localToday(now)))
-  let first = raidHours.first
-  let last = raidHours.last
-  for (const k of week.keys()) {
-    const { slot } = fromKey(k, raidHours.dayStart)
-    first = Math.min(first, slot - (slot % 2))
-    last = Math.max(last, slot | 1)
-  }
-  const slots = slotRange(first, last)
-
-  const look = (weekday: number, slot: number) => {
-    const level = week.get(slotKey(weekday, slot))
-    if (!level) return { pressed: false }
-    const above = slot > slots[0] ? week.get(slotKey(weekday, slot - 1)) : undefined
-    const below = slot < last ? week.get(slotKey(weekday, slot + 1)) : undefined
-    const edges = [level, above === level ? '' : 'top', below === level ? '' : 'bottom']
-    return {
-      className: edges.filter(Boolean).join(' '),
-      pressed: true,
-      state: level === 'free' ? 'free' : 'free if needed',
-    }
-  }
+  const slots = weekSlots(week, now)
+  const look = markLook(week, slots)
 
   return (
     <div className="when">
