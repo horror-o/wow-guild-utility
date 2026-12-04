@@ -17,7 +17,7 @@ interface Props {
   preview?: boolean
 }
 
-/** The raid laid out on a tilted table: boss at the far end, tanks, then damage, then healers. */
+/** The raid laid out on a tilted table: the boss in the loch at the far end, tanks, then damage, then healers. */
 export function SandTable({ formation, selected, onSelect, leaderId, preview }: Props) {
   const { boss, pins } = formation
   const tanks = pins.filter((p) => p.kind === 'player' && p.role === 'tank')
@@ -32,25 +32,43 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
 
   return (
     <div className="table-stage">
+      <div className="table-mist" aria-hidden="true" />
       <div className="table-fog" aria-hidden="true" />
       <div className="table-plane">
         <div className="table-grid" aria-hidden="true" />
         <svg className="table-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="loch-water" cx="50%" cy="20%" r="70%">
+              <stop offset="0" stopColor="var(--water-1)" />
+              <stop offset="0.6" stopColor="var(--water-2)" />
+              <stop offset="1" stopColor="var(--water-3)" />
+            </radialGradient>
+          </defs>
+          <path className="loch" d={LOCH} />
           <g className="contours">
-            <path vectorEffect="non-scaling-stroke" d="M36 8C40 1 60 1 64 8S60 18 50 18 32 15 36 8Z" />
-            <path vectorEffect="non-scaling-stroke" d="M28 9C33-3 68-3 72 9S66 27 50 27 22 21 28 9Z" />
-            <path vectorEffect="non-scaling-stroke" d="M18 12C24-6 78-6 83 12S74 38 50 37 12 30 18 12Z" />
+            <path vectorEffect="non-scaling-stroke" d="M0 18C8 22 12 21 22 21S40 27 48 23 60 18 70 20 88 22 100 17" />
+            <path vectorEffect="non-scaling-stroke" d="M0 23C9 27 14 25 23 26S40 31 49 28 62 23 71 25 89 27 100 22" />
+            <path vectorEffect="non-scaling-stroke" d="M0 30C10 34 16 31 25 32S41 37 50 34 63 30 72 32 90 33 100 29" />
             <path vectorEffect="non-scaling-stroke" d="M0 70C14 62 24 76 38 72S60 64 72 70 92 78 100 72" />
             <path vectorEffect="non-scaling-stroke" d="M0 80C12 74 26 86 40 82S62 75 74 80 90 88 100 83" />
           </g>
+          <path className="swell" vectorEffect="non-scaling-stroke" d="M16 9h7M30 13h5M66 6h8M80 12h6M88 5h5" />
           {heal && <path className="heal" vectorEffect="non-scaling-stroke" d={heal} />}
           {threat && <path className="threat" vectorEffect="non-scaling-stroke" d={threat} />}
           {focus && <path className="focus" vectorEffect="non-scaling-stroke" d={focus} />}
         </svg>
 
+        <div className="table-paint" aria-hidden="true">
+          <span className="tank">Tanks</span>
+          <span className="damage">Damage</span>
+          <span className="healer">Healers</span>
+        </div>
+        <Compass />
+
         {pins.length > 0 && (
           <div className="table-spot" style={at(boss)}>
-            <span className="table-shadow" aria-hidden="true" />
+            <span className="ripple" aria-hidden="true" />
+            <span className="ripple late" aria-hidden="true" />
             <div className="standee">
               <div className="boss-seal" role="img" aria-label="Boss">
                 <BossIcon />
@@ -114,6 +132,23 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
         </div>
       )}
     </div>
+  )
+}
+
+/** The far end of the table is the loch, where the boss waits. */
+const LOCH = 'M0 0H100V17C88 22 80 15 70 20S56 27 48 23 32 15 22 21 8 22 0 18Z'
+
+function Compass() {
+  return (
+    <svg className="table-compass" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="44" />
+      <circle cx="60" cy="60" r="38" strokeDasharray="2 4" />
+      <path className="star" d="M60 10L67 53 110 60 67 67 60 110 53 67 10 60 53 53Z" />
+      <path className="north" d="M60 10L67 53H53Z" />
+      <text x="60" y="7" textAnchor="middle">
+        N
+      </text>
+    </svg>
   )
 }
 
