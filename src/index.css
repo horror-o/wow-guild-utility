@@ -2268,3 +2268,7 @@ dialog.editor::backdrop {
     transition: none !important;
   }
 }
+.roster-head {
+  align-items: center;
+  justify-content: space-between;
+}

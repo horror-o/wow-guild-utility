@@ -15,11 +15,12 @@ A small website for the &lt;Tree Fiddy&gt; WoW Forever guild: roster, availabili
 - Officers and the GM schedule raids, change or cancel them, and pick the raid leader. Any character on the site can lead, so a member can take a Team B raid or cover an absence.
 - Availability: members paint the half hours they can usually raid in a normal week, as free or free if needed. Drag across days to fill a block in one go. The grid covers the guild's raid hours, 9 am to 2 am Adelaide time, shown in each person's own time, so someone in Perth sees 6 am to midnight.
 - Best times, for raid leaders, officers and the GM: a heatmap of who is free each half hour, which can show only tanks, healers or damage. It ranks the best start times for a 10 or 20 player raid of 2 to 4 hours, marks the times a full team can stay for the whole raid, and lists who is free and who hasn't filled in their week. Only raid leaders and above can see other people's availability.
+- Data download, for officers and the GM: one JSON file from the Roster page with every player, their characters and the roles their class can play, officer notes, availability in Adelaide time, the best start times, and raids from the last four weeks onward with their signups. It is laid out so Claude can read it and suggest balanced teams. Keep it among the officers, since it holds the private notes.
 - Raid plans, for the GM and officers: draft 10, 20 or 40 player teams on the same table as the raids, from anyone's characters. Gaps can be held by a placeholder of a class, such as a Priest healer, and swapped for a real character later. Plans have their own mix of roles, a leader and notes, can be copied, and nobody else can see them.
 - Anyone can see the raids and teams without signing in.
 - Dark and light themes.
 
-Still to come: the officer data download and import.
+Still to come: importing a team draft back into the site.
 
 ## Stack
 
