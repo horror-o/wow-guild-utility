@@ -69,7 +69,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
           <div className="table-spot" style={at(boss)}>
             <span className="ripple" aria-hidden="true" />
             <span className="ripple late" aria-hidden="true" />
-            <div className="standee">
+            <div className="standee boss">
               <div className="boss-seal" role="img" aria-label="Boss">
                 <BossIcon />
               </div>

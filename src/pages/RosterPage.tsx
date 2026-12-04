@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { CharacterBadge } from '../components/CharacterBadge'
-import { RAID_ROLES, sortCharacters } from '../lib/characters'
+import { sortCharacters } from '../lib/characters'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import type { AppRole, Character, Player, PlayerNote } from '../lib/types'
@@ -38,15 +38,6 @@ export function RosterPage() {
     return map
   }, [characters])
 
-  const readyByRole = useMemo(
-    () =>
-      RAID_ROLES.map((r) => ({
-        ...r,
-        count: characters.filter((c) => c.role === r.value && c.level === 60 && c.ready_for_raids).length,
-      })),
-    [characters],
-  )
-
   if (loading) return null
   if (!canViewRoster(me?.role)) return <Navigate to="/" replace />
 
@@ -69,14 +60,7 @@ export function RosterPage() {
     <section className="stack">
       <h1>Roster</h1>
       <p className="hint">
-        {players.length} players, {characters.length} characters. Ready at 60:{' '}
-        {readyByRole.map((r, i) => (
-          <span key={r.value}>
-            {i > 0 && ', '}
-            {r.count} {r.label.toLowerCase()}
-          </span>
-        ))}
-        .
+        {players.length} players, {characters.length} characters.
       </p>
       {message && (
         <p className="notice" role="status">

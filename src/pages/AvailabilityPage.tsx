@@ -3,11 +3,9 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { WeekGrid } from '../components/WeekGrid'
 import {
-  EARLIEST_SLOT,
-  LAST_SLOT,
   WEEK_ORDER,
-  firstSlot,
   fromKey,
+  gridHours,
   rowsIn,
   slotKey,
   slotRange,
@@ -73,7 +71,6 @@ export function AvailabilityPage() {
   const [week, setWeek] = useState<Week>(new Map())
   const [loaded, setLoaded] = useState(false)
   const [brush, setBrush] = useState<Brush>('free')
-  const [mornings, setMornings] = useState(false)
   const [status, setStatus] = useState<{ saving: boolean; error: string | null; saved: boolean }>({
     saving: false,
     error: null,
@@ -168,13 +165,22 @@ export function AvailabilityPage() {
     save()
   }
 
-  const slots = slotRange(mornings ? EARLIEST_SLOT : firstSlot([...week.keys()].map((k) => fromKey(k).slot)))
+  // The guild's raid hours in this device's time, stretched to show anything already marked outside them.
+  const raidHours = gridHours(TIME_ZONE, weekStart(localToday(now)))
+  let first = raidHours.first
+  let last = raidHours.last
+  for (const k of week.keys()) {
+    const { slot } = fromKey(k, raidHours.dayStart)
+    first = Math.min(first, slot - (slot % 2))
+    last = Math.max(last, slot | 1)
+  }
+  const slots = slotRange(first, last)
 
   const look = (weekday: number, slot: number) => {
     const level = week.get(slotKey(weekday, slot))
     if (!level) return { pressed: false }
     const above = slot > slots[0] ? week.get(slotKey(weekday, slot - 1)) : undefined
-    const below = slot < LAST_SLOT ? week.get(slotKey(weekday, slot + 1)) : undefined
+    const below = slot < last ? week.get(slotKey(weekday, slot + 1)) : undefined
     const edges = [level, above === level ? '' : 'top', below === level ? '' : 'bottom']
     return {
       className: edges.filter(Boolean).join(' '),
@@ -218,16 +224,13 @@ export function AvailabilityPage() {
             )}
           </p>
         </div>
-        <div className="when-links">
-          <button type="button" className="link-button" aria-pressed={mornings} onClick={() => setMornings(!mornings)}>
-            {mornings ? 'Hide mornings' : 'Show mornings'}
-          </button>
-          {week.size > 0 && (
+        {week.size > 0 && (
+          <div className="when-links">
             <button type="button" className="link-button" onClick={clearAll}>
               Clear my week
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       <WeekGrid

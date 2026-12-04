@@ -5,9 +5,8 @@ import {
   canFill,
   convertSlots,
   crowd,
-  firstSlot,
   fromKey,
-  heatRange,
+  gridHours,
   guildWeek,
   roleCounts,
   rowsIn,
@@ -177,11 +176,12 @@ describe('bestStarts', () => {
     expect(start).toMatchObject({ team: false, teamIfNeeded: true })
   })
 
-  it('stays inside the evening', () => {
+  it('stays inside the evening, which ends at 2 am', () => {
     const index = guildWeek(rows(ten, 4, 46, 52))
     const starts = bestStarts(index, ten, 10, 6)
     expect(starts).toHaveLength(1)
     expect(starts[0].slot).toBe(46)
+    expect(windowLabel(4, 46, 6)).toBe('Thursday 11 pm to 2 am')
   })
 })
 
@@ -232,10 +232,19 @@ describe('time zones', () => {
     ])
   })
 
-  it('opens the grid early enough for every slot', () => {
-    expect(firstSlot([40, 44])).toBe(24)
-    expect(firstSlot([40, 15])).toBe(14)
-    expect(firstSlot([2])).toBe(4)
+  it('shows the guild raid hours in each zone', () => {
+    // 9 am to 2 am in Adelaide.
+    expect(gridHours(ADL, WEEK)).toEqual({ first: 18, last: 51, dayStart: 4 })
+    // 6:30 am to 11:30 pm in Perth, widened to whole hours.
+    expect(gridHours('Australia/Perth', WEEK)).toEqual({ first: 12, last: 47, dayStart: 0 })
+    // 8:30 am to 1:30 am in Brisbane, which has no daylight saving.
+    expect(gridHours('Australia/Brisbane', WEEK)).toEqual({ first: 16, last: 51, dayStart: 4 })
+    // 2:30 pm to 7:30 am in Los Angeles.
+    expect(gridHours('America/Los_Angeles', WEEK)).toEqual({ first: 28, last: 63, dayStart: 16 })
+    // 12:30 pm to 5:30 am in Honolulu.
+    expect(gridHours('Pacific/Honolulu', WEEK)).toEqual({ first: 24, last: 59, dayStart: 12 })
+    // In Moscow 9 am Adelaide is 1:30 am, so the hours sit after midnight on the evening before.
+    expect(gridHours('Europe/Moscow', WEEK)).toEqual({ first: 50, last: 85, dayStart: 38 })
   })
 })
 
@@ -247,7 +256,7 @@ describe('raid nights across midnight', () => {
     // Ten people free 8 to 11 pm Thursday in Adelaide is 1:30 to 4:30 am Thursday in Los Angeles.
     const local = rowsIn(rows(ten, 4, 40, 46), LA, WEEK)
     const index = guildWeek(local)
-    const range = heatRange(index.keys())
+    const range = gridHours(LA, WEEK)
     const [best] = bestStarts(index, ten, 10, 6, range)
     expect(best).toMatchObject({ team: true })
     expect(best.free).toHaveLength(10)
@@ -260,9 +269,4 @@ describe('raid nights across midnight', () => {
     expect(windowLabel(4, 46, 6)).toBe('Thursday 11 pm to 2 am')
   })
 
-  it('starts the heatmap before the guild evening', () => {
-    expect(heatRange([])).toEqual({ first: 24, last: 51 })
-    // Free 8 pm to 2 am: from two hours before to an hour after, 6 pm to 3 am.
-    expect(heatRange(guildWeek(rows(ten, 4, 40, 52)).keys())).toEqual({ first: 36, last: 53 })
-  })
 })

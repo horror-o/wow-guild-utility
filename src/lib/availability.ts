@@ -19,11 +19,9 @@ export interface AvailabilityRow {
   updated_at: string
 }
 
-/** Noon, where the grid starts unless someone is free earlier. */
-export const FIRST_SLOT = 24
-/** 2 am. Anything earlier belongs to the evening before. */
-export const EARLIEST_SLOT = 4
-/** Half past one in the morning, the last slot ending at 2 am. */
+/** The guild's raid hours start at 9 am Adelaide time. */
+export const FIRST_SLOT = 18
+/** And end at 2 am, this being the half hour from 1:30. */
 export const LAST_SLOT = 51
 const DAY = 48
 const WEEK = 7 * DAY
@@ -35,41 +33,28 @@ export function slotRange(first = FIRST_SLOT, last = LAST_SLOT): number[] {
 
 export const SLOTS = slotRange()
 
-/** Where the grid starts: noon, or the hour of the earliest slot in use. */
-export function firstSlot(used: Iterable<number>): number {
-  let first = FIRST_SLOT
-  for (const slot of used) first = Math.min(first, slot)
-  return Math.max(EARLIEST_SLOT, first - (first % 2))
+export interface GridHours {
+  first: number
+  last: number
+  /** Where each column's day begins. Anything earlier belongs to the evening before. */
+  dayStart: number
 }
 
 /**
- * The rows for the heatmap: each day starts after the longest stretch when
- * nobody is free, so a raid night is never split across two columns, then
- * runs from two hours before the first person is free to an hour after the
- * last. `used` holds slot keys.
+ * The guild's raid hours, 9 am to 2 am in Adelaide, moved into another zone
+ * and widened to whole hours. A Perth player gets 6 am to midnight. Daylight
+ * saving is taken from the week starting on `week`.
  */
-export function heatRange(used: Iterable<number>): { first: number; last: number } {
-  const clock = new Set<number>()
-  for (const key of used) clock.add(key % DAY)
-  if (clock.size === 0) return { first: FIRST_SLOT, last: LAST_SLOT }
-  let gap = 0
-  let after = EARLIEST_SLOT
-  for (const u of clock) {
-    let n = 0
-    while (n < DAY && !clock.has((u - 1 - n + 2 * DAY) % DAY)) n++
-    if (n > gap) {
-      gap = n
-      after = u
-    }
-  }
-  if (gap === 0) return { first: EARLIEST_SLOT, last: EARLIEST_SLOT + DAY - 1 }
-  let first = (after - Math.min(4, gap) + DAY) % DAY
-  first -= first % 2
-  let span = 0
-  for (const c of clock) span = Math.max(span, (c - first + DAY) % DAY)
-  let last = Math.min(first + DAY - 1, first + span + 2)
-  if ((last - first) % 2 === 0) last = Math.min(first + DAY - 1, last + 1)
-  return { first, last }
+export function gridHours(zone: string, week: Day): GridHours {
+  const start = localTimeToDate(week, FIRST_SLOT / 2, 0, GUILD_TIME_ZONE)
+  const end = localTimeToDate(week, (LAST_SLOT + 1) / 2, 0, GUILD_TIME_ZONE)
+  const p = localParts(start, zone)
+  const startMin = p.h * 60 + p.mi
+  const endMin = startMin + (end.getTime() - start.getTime()) / 60000
+  const first = Math.floor(startMin / 60) * 2
+  const last = Math.ceil(endMin / 60) * 2 - 1
+  const dayStart = (last + 1) % DAY
+  return first < dayStart ? { first: first + DAY, last: last + DAY, dayStart } : { first, last, dayStart }
 }
 
 /** Raid weeks run Thursday to Wednesday. 0 is Sunday. */
@@ -87,7 +72,7 @@ export function slotKey(weekday: number, slot: number): number {
 }
 
 /** The day and slot of a key, with early mornings on the evening before. */
-export function fromKey(key: number, dayStart = EARLIEST_SLOT): { weekday: number; slot: number } {
+export function fromKey(key: number, dayStart = (LAST_SLOT + 1) % DAY): { weekday: number; slot: number } {
   const weekday = Math.floor(key / DAY)
   const slot = key % DAY
   return slot < dayStart ? { weekday: (weekday + 6) % 7, slot: slot + DAY } : { weekday, slot }
