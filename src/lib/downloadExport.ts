@@ -1,0 +1,56 @@
+import { buildExport, exportFileName, exportFrom } from './exportData'
+import type { AvailabilityRow } from './availability'
+import { supabase } from './supabase'
+import { GUILD_TIME_ZONE, localTimeToDate } from './time'
+import type { Character, Player, PlayerNote, Raid, RaidInstance, Signup } from './types'
+
+/**
+ * Loads everything for the officer data download and saves it as a JSON file.
+ * The database only hands officer notes and availability to people allowed to
+ * see them, so the file never holds more than the person downloading can read.
+ */
+export async function downloadGuildData(exportedBy: string): Promise<string> {
+  const now = new Date()
+  const from = localTimeToDate(exportFrom(now), 0, 0, GUILD_TIME_ZONE).toISOString()
+  const [players, characters, notes, availability, raids, instances] = await Promise.all([
+    supabase.from('players').select('*'),
+    supabase.from('characters').select('*'),
+    supabase.from('player_notes').select('*'),
+    supabase.from('availability').select('*'),
+    supabase.from('raids').select('*').gte('starts_at', from).order('starts_at'),
+    supabase.from('raid_instances').select('*'),
+  ])
+  const failed = [players, characters, notes, availability, raids, instances].find((r) => r.error)
+  if (failed?.error) throw new Error(failed.error.message)
+
+  const raidIds = ((raids.data ?? []) as Raid[]).map((r) => r.id)
+  let signups: Signup[] = []
+  if (raidIds.length > 0) {
+    const s = await supabase.from('raid_signups').select('*').in('raid_id', raidIds)
+    if (s.error) throw new Error(s.error.message)
+    signups = (s.data ?? []) as Signup[]
+  }
+
+  const data = buildExport({
+    now,
+    exportedBy,
+    players: (players.data ?? []) as Player[],
+    characters: (characters.data ?? []) as Character[],
+    notes: (notes.data ?? []) as PlayerNote[],
+    availability: (availability.data ?? []) as AvailabilityRow[],
+    raids: (raids.data ?? []) as Raid[],
+    signups,
+    instances: (instances.data ?? []) as RaidInstance[],
+  })
+
+  const name = exportFileName(now)
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return name
+}
