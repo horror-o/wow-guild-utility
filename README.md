@@ -6,7 +6,7 @@ A small website for the &lt;Tree Fiddy&gt; WoW Forever guild: roster, availabili
 
 - Sign in with Discord. The first sign-in creates a player with the member role.
 - My characters: each Discord login can add up to 4 characters (main and alts) with a first and last name, class, spec, role and whether they're ready to raid. Only the roles the class and spec can fill can be picked. The site records which characters belong to the same person.
-- Roster, for raid leaders, officers and the GM: everyone's characters, how many tanks, healers and damage are ready at 60, and role changes. The GM and officers can set any role.
+- Roster, for raid leaders, officers and the GM: everyone's characters and role changes. The GM and officers can set any role.
 - Officer notes: private notes on each player, such as "prefers to raid with Sam". Only the GM and officers can read or write them, and the database blocks everyone else.
 - Raids: the week from Thursday to Wednesday, with each raid laid out on a tilted table. The boss sits at the far end, then tanks, damage and healers, with empty places for the rest of the team, shown even before a raid is booked. A countdown runs to the start time.
 - Signups: members pick a character and say coming, maybe or can't make it. New signups join the reserves in signup order.
