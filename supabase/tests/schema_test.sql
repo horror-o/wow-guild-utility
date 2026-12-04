@@ -23,15 +23,15 @@ set role authenticated;
 -- A member adds characters, up to 4.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
 insert into public.characters (owner_id, name, class, role) values
-  ('00000000-0000-0000-0000-000000000002', 'Mira', 'Priest', 'healer'),
-  ('00000000-0000-0000-0000-000000000002', 'Miralock', 'Warlock', 'damage'),
-  ('00000000-0000-0000-0000-000000000002', 'Miratank', 'Warrior', 'tank'),
-  ('00000000-0000-0000-0000-000000000002', 'Mirashot', 'Hunter', 'damage');
+  ('00000000-0000-0000-0000-000000000002', 'Mira Dawn', 'Priest', 'healer'),
+  ('00000000-0000-0000-0000-000000000002', 'Miralock Dawn', 'Warlock', 'damage'),
+  ('00000000-0000-0000-0000-000000000002', 'Miratank Dawn', 'Warrior', 'tank'),
+  ('00000000-0000-0000-0000-000000000002', 'Mirashot Dawn', 'Hunter', 'damage');
 
 do $$ begin
   begin
     insert into public.characters (owner_id, name, class, role)
-      values ('00000000-0000-0000-0000-000000000002', 'Mirafive', 'Mage', 'damage');
+      values ('00000000-0000-0000-0000-000000000002', 'Mirafive Dawn', 'Mage', 'damage');
     raise exception 'FAIL: fifth character was allowed';
   exception when check_violation then null;
   end;
@@ -41,7 +41,7 @@ end $$;
 do $$ begin
   begin
     insert into public.characters (owner_id, name, class, role)
-      values ('00000000-0000-0000-0000-000000000003', 'Sneaky', 'Rogue', 'damage');
+      values ('00000000-0000-0000-0000-000000000003', 'Sneaky Shade', 'Rogue', 'damage');
     raise exception 'FAIL: added a character for another player';
   exception when insufficient_privilege then null;
   end;
@@ -51,18 +51,18 @@ end $$;
 do $$ begin
   begin
     insert into public.characters (owner_id, name, class, role)
-      values ('00000000-0000-0000-0000-000000000002', 'MIRA', 'Priest', 'healer');
+      values ('00000000-0000-0000-0000-000000000002', 'MIRA DAWN', 'Priest', 'healer');
     raise exception 'FAIL: duplicate name allowed';
   exception when unique_violation or check_violation then null;
   end;
 end $$;
 
 -- Setting a main swaps it in one call.
-select public.set_main_character((select id from public.characters where name = 'Mira'));
-select public.set_main_character((select id from public.characters where name = 'Miralock'));
+select public.set_main_character((select id from public.characters where name = 'Mira Dawn'));
+select public.set_main_character((select id from public.characters where name = 'Miralock Dawn'));
 do $$ begin
   assert (select count(*) from public.characters where owner_id = '00000000-0000-0000-0000-000000000002' and is_main) = 1, 'exactly one main';
-  assert (select is_main from public.characters where name = 'Miralock'), 'new main set';
+  assert (select is_main from public.characters where name = 'Miralock Dawn'), 'new main set';
 end $$;
 
 -- A member cannot read officer notes, change their own role, or change roles.
@@ -105,6 +105,16 @@ end $$;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', false);
 do $$ begin
   assert (select count(*) from public.player_notes) = 0, 'raid leader sees no notes';
+end $$;
+
+-- Names need a first name and a surname. Paladins are playable.
+do $$ begin
+  begin
+    insert into public.characters (owner_id, name, class, role)
+      values ('00000000-0000-0000-0000-000000000003', 'Thornby', 'Paladin', 'tank');
+    raise exception 'FAIL: one-part name allowed';
+  exception when check_violation then null;
+  end;
 end $$;
 
 -- The public (anon) can see players and characters but not notes.

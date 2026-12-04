@@ -11,6 +11,7 @@ export const CLASS_ICONS: Record<string, string> = {
   Priest: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   Druid: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14zM5 19l8-8',
   Shaman: 'M13 2L5 14h6l-1 8 8-12h-6l1-8z',
+  Paladin: 'M12 3l7 2.8V11c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V5.8L12 3zM12 7.5v9M8.5 11h7',
 }
 
 /** For a class added later in the wow_classes table. */
