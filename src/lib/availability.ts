@@ -21,10 +21,10 @@ export interface AvailabilityRow {
 
 /** Noon, where the grid starts unless someone is free earlier. */
 export const FIRST_SLOT = 24
-/** 2 am. Anything earlier belongs to the evening before. */
-export const EARLIEST_SLOT = 4
-/** Half past one in the morning, the last slot ending at 2 am. */
-export const LAST_SLOT = 51
+/** 3 am. Anything earlier belongs to the evening before. */
+export const EARLIEST_SLOT = 6
+/** Half past two in the morning, the last slot ending at 3 am. */
+export const LAST_SLOT = 53
 const DAY = 48
 const WEEK = 7 * DAY
 

@@ -177,11 +177,12 @@ describe('bestStarts', () => {
     expect(start).toMatchObject({ team: false, teamIfNeeded: true })
   })
 
-  it('stays inside the evening', () => {
-    const index = guildWeek(rows(ten, 4, 46, 52))
+  it('stays inside the evening, which ends at 3 am', () => {
+    const index = guildWeek(rows(ten, 4, 48, 54))
     const starts = bestStarts(index, ten, 10, 6)
     expect(starts).toHaveLength(1)
-    expect(starts[0].slot).toBe(46)
+    expect(starts[0].slot).toBe(48)
+    expect(windowLabel(4, 48, 6)).toBe('Friday 12 am to 3 am')
   })
 })
 
@@ -235,7 +236,7 @@ describe('time zones', () => {
   it('opens the grid early enough for every slot', () => {
     expect(firstSlot([40, 44])).toBe(24)
     expect(firstSlot([40, 15])).toBe(14)
-    expect(firstSlot([2])).toBe(4)
+    expect(firstSlot([2])).toBe(6)
   })
 })
 
@@ -261,7 +262,7 @@ describe('raid nights across midnight', () => {
   })
 
   it('starts the heatmap before the guild evening', () => {
-    expect(heatRange([])).toEqual({ first: 24, last: 51 })
+    expect(heatRange([])).toEqual({ first: 24, last: 53 })
     // Free 8 pm to 2 am: from two hours before to an hour after, 6 pm to 3 am.
     expect(heatRange(guildWeek(rows(ten, 4, 40, 52)).keys())).toEqual({ first: 36, last: 53 })
   })

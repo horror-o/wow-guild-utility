@@ -17,7 +17,7 @@ interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   /** A raid window drawn over the grid. */
   window?: { weekday: number; slot: number; length: number } | null
   today?: number
-  /** The half hours down the side, noon to 2 am unless told otherwise. */
+  /** The half hours down the side, noon to 3 am unless told otherwise. */
   slots?: number[]
   gridRef?: Ref<HTMLDivElement>
 }
