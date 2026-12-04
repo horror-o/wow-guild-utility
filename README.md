@@ -6,7 +6,7 @@ A small website for the &lt;Tree Fiddy&gt; WoW Forever guild: roster, availabili
 
 - Sign in with Discord. The first sign-in creates a player with the member role.
 - My characters: each Discord login can add up to 4 characters (main and alts) with a first and last name, class, spec, role and whether they're ready to raid. Only the roles the class and spec can fill can be picked. The site records which characters belong to the same person.
-- Roster, for raid leaders, officers and the GM: everyone's characters, how many tanks, healers and damage are ready at 60, and role changes. The GM can set any role. Officers can make someone a raid leader.
+- Roster, for raid leaders, officers and the GM: everyone's characters, how many tanks, healers and damage are ready at 60, and role changes. The GM and officers can set any role.
 - Officer notes: private notes on each player, such as "prefers to raid with Sam". Only the GM and officers can read or write them, and the database blocks everyone else.
 - Raids: the week from Thursday to Wednesday, with each raid laid out on a tilted table. The boss sits at the far end, then tanks, damage and healers, with empty places for the rest of the team, shown even before a raid is booked. A countdown runs to the start time.
 - Signups: members pick a character and say coming, maybe or can't make it. New signups join the reserves in signup order.
@@ -55,15 +55,17 @@ You do this once. It takes about 20 minutes.
 2. Add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`.
 3. Deploy. Every push to `main` then deploys automatically, and every pull request gets a preview link.
 
-### 5. Make yourself the GM
+### 5. Make yourself an officer
 
 Sign in on the site once with Discord. Then run this in the Supabase SQL Editor, using your Discord display name:
 
 ```sql
-update public.players set role = 'gm' where display_name = 'your discord name';
+update public.players set role = 'officer' where display_name = 'your discord name';
 ```
 
-After that, you can hand out officer and raid leader roles from the Roster page.
+Use `'gm'` instead for the guild master. The GM and officers have the same rights on the site.
+
+After that, you can hand out roles from the Roster page.
 
 ## Running it locally
 

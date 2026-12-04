@@ -87,7 +87,7 @@ export function RosterPage() {
       <div className="roster">
         {players.map((p) => {
           const owned = sortCharacters(byOwner.get(p.id) ?? [])
-          const roles = assignableRoles(me?.role, p.role)
+          const roles = assignableRoles(me?.role)
           return (
             <article key={p.id} className="panel roster-player">
               <header>

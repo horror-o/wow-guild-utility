@@ -24,17 +24,9 @@ export function canViewNotes(role: AppRole | undefined): boolean {
   return isOfficer(role)
 }
 
-/**
- * Which roles `actor` may give to someone who currently has `targetRole`.
- * The GM can set anything; officers can only move people between member and
- * raid leader.
- */
-export function assignableRoles(actor: AppRole | undefined, targetRole: AppRole): AppRole[] {
-  if (actor === 'gm') return ['member', 'raid_leader', 'officer', 'gm']
-  if (actor === 'officer' && (targetRole === 'member' || targetRole === 'raid_leader')) {
-    return ['member', 'raid_leader']
-  }
-  return []
+/** Which roles `actor` may hand out. The GM and officers can set any role. */
+export function assignableRoles(actor: AppRole | undefined): AppRole[] {
+  return isOfficer(actor) ? ['member', 'raid_leader', 'officer', 'gm'] : []
 }
 
 /** Raid leaders, officers and the GM put people in teams and order the reserves. */

@@ -88,17 +88,15 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001
 select public.set_player_role('00000000-0000-0000-0000-000000000002', 'officer');
 select public.set_player_role('00000000-0000-0000-0000-000000000003', 'raid_leader');
 
--- The officer writes a note; an officer cannot promote anyone to officer.
+-- The officer writes a note, and can hand out any role like the GM.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
 insert into public.player_notes (player_id, note, updated_by)
   values ('00000000-0000-0000-0000-000000000003', 'Prefers to raid with Mira', '00000000-0000-0000-0000-000000000002');
+select public.set_player_role('00000000-0000-0000-0000-000000000003', 'officer');
+select public.set_player_role('00000000-0000-0000-0000-000000000003', 'raid_leader');
 do $$ begin
   assert (select count(*) from public.player_notes) = 1, 'officer sees notes';
-  begin
-    perform public.set_player_role('00000000-0000-0000-0000-000000000003', 'officer');
-    raise exception 'FAIL: officer promoted an officer';
-  exception when raise_exception then null;
-  end;
+  assert (select role from public.players where id = '00000000-0000-0000-0000-000000000003') = 'raid_leader', 'officer changed roles';
 end $$;
 
 -- A raid leader cannot read notes.
