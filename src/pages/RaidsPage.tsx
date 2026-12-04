@@ -31,6 +31,7 @@ import {
   countdown,
   dayKey,
   formatRaidTime,
+  zoneLabel,
   formatShortTime,
   formatWeek,
   localParts,
@@ -179,7 +180,7 @@ export function RaidsPage() {
               <p className="raid-when">
                 {formatRaidTime(new Date(raid.starts_at))}
                 <span className="meta">
-                  Your local time
+                  Your local time, {zoneLabel(new Date(raid.starts_at))}
                   {leaderName ? `, led by ${leaderName}` : ''}
                 </span>
               </p>

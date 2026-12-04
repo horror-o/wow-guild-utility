@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
-import { dayKey, localParts, localTimeToDate, parseDayKey, type Day } from '../lib/time'
+import { dayKey, localParts, localTimeToDate, parseDayKey, zoneLabel, type Day } from '../lib/time'
 import { leaderChoices } from '../lib/raids'
 import type { Raid, RaidInstance } from '../lib/types'
 import type { CharacterName, PlayerName } from '../lib/useRaidWeek'
@@ -41,6 +41,13 @@ function initialValues(raid: Raid | null, instances: RaidInstance[], day: Day): 
 }
 
 /** New raid and edit raid, in a dialog. Times are entered in the viewer's time. */
+/** The zone for the date and time being picked, so daylight saving shows right. */
+function zoneShown(date: string, time: string): string {
+  const day = parseDayKey(date)
+  const clock = /^(\d{1,2}):(\d{2})/.exec(time)
+  return zoneLabel(day ? localTimeToDate(day, clock ? Number(clock[1]) : 20, clock ? Number(clock[2]) : 0) : new Date())
+}
+
 export function RaidEditor({ raid, instances, characters, players, defaultDay, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [values, setValues] = useState(() => initialValues(raid, instances, defaultDay))
@@ -117,7 +124,7 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
             <input type="date" value={values.date} onChange={set('date')} required />
           </label>
           <label>
-            Local time
+            Local time, {zoneShown(values.date, values.time)}
             <input type="time" value={values.time} onChange={set('time')} step={900} required />
           </label>
         </div>
