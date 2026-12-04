@@ -37,3 +37,39 @@ export interface PlayerNote {
   updated_by: string | null
   updated_at: string
 }
+
+export type SignupAnswer = 'coming' | 'maybe' | 'absent'
+export type SignupPlacement = 'team' | 'reserve'
+
+export interface RaidInstance {
+  name: string
+  size: number
+  sort_order: number
+}
+
+export interface Raid {
+  id: string
+  instance: string
+  title: string
+  starts_at: string
+  size: number
+  leader_id: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export interface Signup {
+  id: string
+  raid_id: string
+  character_id: string
+  player_id: string
+  answer: SignupAnswer
+  placement: SignupPlacement
+  reserve_order: number
+  created_at: string
+}
+
+/** A signup with its character, as loaded with `select('*, character:characters(*)')`. */
+export interface SignupWithCharacter extends Signup {
+  character: Character
+}

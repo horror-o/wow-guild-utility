@@ -15,4 +15,5 @@ trap '"$PG_BIN/pg_ctl" -D "$DATA" -m immediate stop >/dev/null 2>&1 || true; rm 
 PSQL=(psql -h "$DATA" -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q)
 "${PSQL[@]}" -f supabase/tests/auth_stub.sql
 for f in supabase/migrations/*.sql; do "${PSQL[@]}" -f "$f"; done
-"${PSQL[@]}" -f supabase/tests/schema_test.sql
+# schema_test.sql counts every player, so it runs before the others add theirs.
+for f in supabase/tests/schema_test.sql supabase/tests/raids_test.sql; do "${PSQL[@]}" -f "$f"; done

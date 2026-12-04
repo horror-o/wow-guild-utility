@@ -1,0 +1,65 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import { addDays, guildTimeToDate, type Day } from './time'
+import type { AppRole, Raid, RaidInstance, SignupWithCharacter } from './types'
+
+export interface PlayerName {
+  id: string
+  display_name: string
+  role: AppRole
+}
+
+export interface RaidWeek {
+  raids: Raid[]
+  signups: SignupWithCharacter[]
+  players: PlayerName[]
+  instances: RaidInstance[]
+  loading: boolean
+  error: string | null
+  reload: () => Promise<void>
+}
+
+/** Raids starting in the week from `start` (guild time), with their signups. */
+export function useRaidWeek(start: Day): RaidWeek {
+  const [raids, setRaids] = useState<Raid[]>([])
+  const [signups, setSignups] = useState<SignupWithCharacter[]>([])
+  const [players, setPlayers] = useState<PlayerName[]>([])
+  const [instances, setInstances] = useState<RaidInstance[]>([])
+  const [loadedFrom, setLoadedFrom] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const from = guildTimeToDate(start, 0, 0).toISOString()
+  const to = guildTimeToDate(addDays(start, 7), 0, 0).toISOString()
+
+  const reload = useCallback(async () => {
+    const [r, p, i] = await Promise.all([
+      supabase.from('raids').select('*').gte('starts_at', from).lt('starts_at', to).order('starts_at'),
+      supabase.from('players').select('id, display_name, role').order('display_name'),
+      supabase.from('raid_instances').select('*').order('sort_order'),
+    ])
+    const loadedRaids = (r.data ?? []) as Raid[]
+    let loadedSignups: SignupWithCharacter[] = []
+    if (loadedRaids.length > 0) {
+      const s = await supabase
+        .from('raid_signups')
+        .select('*, character:characters(*)')
+        .in(
+          'raid_id',
+          loadedRaids.map((raid) => raid.id),
+        )
+      loadedSignups = (s.data ?? []) as SignupWithCharacter[]
+      if (s.error) setError(s.error.message)
+    }
+    setError(r.error?.message ?? null)
+    setRaids(loadedRaids)
+    setSignups(loadedSignups)
+    setPlayers((p.data ?? []) as PlayerName[])
+    setInstances((i.data ?? []) as RaidInstance[])
+    setLoadedFrom(from)
+  }, [from, to])
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  return { raids, signups, players, instances, loading: loadedFrom !== from, error, reload }
+}

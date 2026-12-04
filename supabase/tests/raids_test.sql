@@ -1,0 +1,172 @@
+-- Behaviour tests for raids, signups and reserves.
+-- Each block raises an exception if the rule it checks is broken.
+\set ON_ERROR_STOP on
+\o /dev/null
+
+insert into auth.users (id, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000011', '{"provider_id":"1011","full_name":"Officer"}'),
+  ('00000000-0000-0000-0000-000000000012', '{"provider_id":"1012","full_name":"Leader"}'),
+  ('00000000-0000-0000-0000-000000000013', '{"provider_id":"1013","full_name":"Member"}'),
+  ('00000000-0000-0000-0000-000000000014', '{"provider_id":"1014","full_name":"Other"}');
+
+update public.players set role = 'officer' where discord_id = '1011';
+update public.players set role = 'raid_leader' where discord_id = '1012';
+
+insert into public.characters (id, owner_id, name, class, role) values
+  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000013', 'Bramble', 'Druid', 'tank'),
+  ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-000000000013', 'Bramblet', 'Mage', 'damage'),
+  ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-000000000014', 'Hexa', 'Warlock', 'damage'),
+  ('00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-000000000012', 'Ledge', 'Warrior', 'tank');
+
+set role authenticated;
+
+-- Only officers schedule raids.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000012', false);
+do $$ begin
+  begin
+    insert into public.raids (instance, title, starts_at, size) values ('Barrow Deeps', 'Team A', now(), 10);
+    raise exception 'FAIL: raid leader added a raid';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000011', false);
+insert into public.raids (id, instance, title, starts_at, size, leader_id) values
+  ('00000000-0000-0000-0000-0000000000a1', 'Barrow Deeps', 'Team A', '2026-12-11 09:30+00', 10, '00000000-0000-0000-0000-000000000012'),
+  ('00000000-0000-0000-0000-0000000000a2', 'Barrow Deeps', 'Team B', '2026-12-11 11:00+00', 10, null),
+  ('00000000-0000-0000-0000-0000000000a3', 'Barrow Deeps', 'Tiny', '2026-12-14 09:00+00', 5, null);
+
+-- A member signs up their own character. It lands on the reserves even if they ask for the team.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
+insert into public.raid_signups (raid_id, character_id, player_id, placement) values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000014', 'team');
+do $$ begin
+  assert (select player_id from public.raid_signups where character_id = '00000000-0000-0000-0000-0000000000c1')
+    = '00000000-0000-0000-0000-000000000013', 'player is the character owner';
+  assert (select placement from public.raid_signups where character_id = '00000000-0000-0000-0000-0000000000c1')
+    = 'reserve', 'members cannot place themselves';
+end $$;
+
+-- One character per person per raid.
+do $$ begin
+  begin
+    insert into public.raid_signups (raid_id, character_id, player_id)
+      values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-000000000013');
+    raise exception 'FAIL: two characters in one raid';
+  exception when unique_violation then null;
+  end;
+end $$;
+
+-- A member cannot sign up someone else's character.
+do $$ begin
+  begin
+    insert into public.raid_signups (raid_id, character_id, player_id)
+      values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-000000000013');
+    raise exception 'FAIL: signed up another player''s character';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- A member can switch character and answer, but not their placement or order.
+update public.raid_signups set character_id = '00000000-0000-0000-0000-0000000000c2', answer = 'maybe'
+  where raid_id = '00000000-0000-0000-0000-0000000000a1' and player_id = '00000000-0000-0000-0000-000000000013';
+do $$ begin
+  begin
+    update public.raid_signups set placement = 'team' where player_id = '00000000-0000-0000-0000-000000000013';
+    raise exception 'FAIL: member changed placement';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.place_signup((select id from public.raid_signups where player_id = '00000000-0000-0000-0000-000000000013' limit 1), 'team');
+    raise exception 'FAIL: member placed themselves';
+  exception when raise_exception then null;
+  end;
+end $$;
+
+-- Others sign up after; reserves keep signup order.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000014', false);
+insert into public.raid_signups (raid_id, character_id, player_id) values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-000000000014'),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-000000000014');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000012', false);
+insert into public.raid_signups (raid_id, character_id, player_id) values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-000000000012');
+do $$ begin
+  assert (select array_agg(c.name order by s.reserve_order) from public.raid_signups s join public.characters c on c.id = s.character_id
+          where s.raid_id = '00000000-0000-0000-0000-0000000000a1') = array['Bramblet', 'Hexa', 'Ledge'], 'signup order';
+end $$;
+
+-- The raid leader puts people in the team and reorders the reserves.
+select public.place_signup(id, 'team') from public.raid_signups
+  where raid_id = '00000000-0000-0000-0000-0000000000a1' and character_id = '00000000-0000-0000-0000-0000000000c3';
+select public.set_reserve_order('00000000-0000-0000-0000-0000000000a1', array[
+  (select id from public.raid_signups where character_id = '00000000-0000-0000-0000-0000000000c4' and raid_id = '00000000-0000-0000-0000-0000000000a1')]);
+do $$ begin
+  assert (select placement from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a1'
+          and character_id = '00000000-0000-0000-0000-0000000000c3') = 'team', 'placed in team';
+  assert (select array_agg(c.name order by s.reserve_order) from public.raid_signups s join public.characters c on c.id = s.character_id
+          where s.raid_id = '00000000-0000-0000-0000-0000000000a1' and s.placement = 'reserve') = array['Ledge', 'Bramblet'], 'reordered reserves';
+end $$;
+
+-- Nobody is in two teams at the same time, even on another character.
+do $$ begin
+  begin
+    perform public.place_signup((select id from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a2'
+      and player_id = '00000000-0000-0000-0000-000000000014'), 'team');
+    raise exception 'FAIL: same person in two teams at once';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- Saying "can't make it" takes you out of the team.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000014', false);
+update public.raid_signups set answer = 'absent'
+  where raid_id = '00000000-0000-0000-0000-0000000000a1' and player_id = '00000000-0000-0000-0000-000000000014';
+do $$ begin
+  assert (select placement from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a1'
+          and player_id = '00000000-0000-0000-0000-000000000014') = 'reserve', 'absent leaves the team';
+end $$;
+
+-- A team never goes over the raid size.
+reset role;
+insert into auth.users (id, raw_user_meta_data)
+  select ('00000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, jsonb_build_object('provider_id', 'size' || n, 'full_name', 'P' || n)
+  from generate_series(1, 6) n;
+insert into public.characters (owner_id, name, class, role)
+  select ('00000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, 'Size' || chr(96 + n), 'Rogue', 'damage'
+  from generate_series(1, 6) n;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000012', false);
+insert into public.raid_signups (raid_id, character_id, player_id)
+  select '00000000-0000-0000-0000-0000000000a3', c.id, c.owner_id from public.characters c where c.name like 'Size%';
+do $$
+declare s record;
+begin
+  for s in select id from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a3' order by reserve_order limit 5 loop
+    perform public.place_signup(s.id, 'team');
+  end loop;
+  begin
+    perform public.place_signup((select id from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a3'
+      and placement = 'reserve'), 'team');
+    raise exception 'FAIL: team went over the raid size';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- The public sees raids and signups but cannot sign up.
+reset role;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert (select count(*) from public.raids) = 3, 'anon sees raids';
+  assert (select count(*) from public.raid_signups) > 0, 'anon sees signups';
+  begin
+    insert into public.raid_signups (raid_id, character_id, player_id)
+      values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-000000000014');
+    raise exception 'FAIL: anon signed up';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+\echo 'All raid tests passed'

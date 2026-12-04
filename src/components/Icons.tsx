@@ -1,0 +1,60 @@
+import { BOSS_ICON, ROLE_ICONS, classIcon } from '../lib/icons'
+import type { RaidRole } from '../lib/types'
+
+interface IconProps {
+  path: string
+  size?: number
+  className?: string
+}
+
+/** A stroke icon in the current text colour. Decorative unless wrapped in something labelled. */
+export function Icon({ path, size = 20, className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={path} />
+    </svg>
+  )
+}
+
+export function ClassIcon({ name, size }: { name: string; size?: number }) {
+  return <Icon path={classIcon(name)} size={size} />
+}
+
+export function RoleIcon({ role, size = 16 }: { role: RaidRole; size?: number }) {
+  return <Icon path={ROLE_ICONS[role]} size={size} />
+}
+
+export function BossIcon({ size = 30 }: { size?: number }) {
+  return <Icon path={BOSS_ICON} size={size} />
+}
+
+/** The guild tabard: the tree on deep red with gold trim. */
+export function Tabard({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={(size * 40) / 34} viewBox="0 0 34 40" aria-hidden="true">
+      <path d="M2 2h30v20c0 9-7 14-15 16C9 36 2 31 2 22V2z" fill="#7a1612" stroke="#c9a24a" strokeWidth="2.2" />
+      <path d="M17 31V20" stroke="#d9b45a" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="17" cy="13" r="6" fill="#d9b45a" />
+      <circle cx="11.5" cy="16" r="4" fill="#d9b45a" />
+      <circle cx="22.5" cy="16" r="4" fill="#d9b45a" />
+    </svg>
+  )
+}
+
+export const ARROW_LEFT = 'M15 5l-7 7 7 7'
+export const ARROW_RIGHT = 'M9 5l7 7-7 7'
+export const ARROW_UP = 'M5 15l7-7 7 7'
+export const ARROW_DOWN = 'M5 9l7 7 7-7'
+export const MOON = 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z'
+export const SUN = 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5'

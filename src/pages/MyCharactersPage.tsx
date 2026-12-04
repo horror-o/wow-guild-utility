@@ -80,7 +80,7 @@ export function MyCharactersPage() {
 
       <ul className="character-list">
         {characters.map((c) => (
-          <li key={c.id} className="card">
+          <li key={c.id} className="panel">
             {editing === c.id ? (
               <CharacterForm
                 classes={classes}
@@ -112,7 +112,7 @@ export function MyCharactersPage() {
       </ul>
 
       {canAddCharacter(characters.length) && (
-        <div className="card">
+        <div className="panel">
           <h2>{characters.length === 0 ? 'Add your main' : 'Add a character'}</h2>
           <CharacterForm classes={classes} existing={characters} onSave={add} />
         </div>

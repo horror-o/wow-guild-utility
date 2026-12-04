@@ -8,9 +8,14 @@ A small website for the &lt;Tree Fiddy&gt; WoW Forever guild: roster, availabili
 - My characters: each Discord login can add up to 4 characters (main and alts) with class, spec, role, level and whether they're ready to raid. The site records which characters belong to the same person.
 - Roster, for raid leaders, officers and the GM: everyone's characters, how many tanks, healers and damage are ready at 60, and role changes. The GM can set any role. Officers can make someone a raid leader.
 - Officer notes: private notes on each player, such as "prefers to raid with Sam". Only the GM and officers can read or write them, and the database blocks everyone else.
-- A public page that anyone can open without signing in. The raid calendar will go here.
+- Raids: the week from Wednesday to Tuesday, with each raid laid out on a tilted table. The boss sits at the far end, then tanks, damage and healers, with open places shown for missing roles. A countdown runs to the start time.
+- Signups: members pick a character and say coming, maybe or can't make it. New signups join the reserves in signup order.
+- Teams: raid leaders, officers and the GM move people between the team and the reserves and reorder the reserves. The database stops a team going over the raid size and stops one person being in two teams for raids that start within 4 hours of each other.
+- Officers and the GM schedule raids, set the raid leader, and change or cancel raids.
+- Anyone can see the raids and teams without signing in.
+- Dark and light themes.
 
-Still to come: availability, the best-times heatmap, the raid calendar with signups and reserves, the team builder, and the officer data download.
+Still to come: availability, the best-times heatmap, and the officer data download and import.
 
 ## Stack
 
@@ -28,6 +33,7 @@ You do this once. It takes about 20 minutes.
 
 1. Create a new project at [supabase.com/dashboard](https://supabase.com/dashboard). Pick a region close to most of the guild. Sydney suits South Australia.
 2. Open **SQL Editor**. Paste in each file from `supabase/migrations/` in order and run it.
+   Later, when an update adds a new file to that folder, run just the new file the same way.
 3. Go to **Project Settings > API**. Copy the **Project URL** and the **publishable key** (or the legacy **anon** key). Never use the secret or `service_role` key in this app.
 
 ### 2. Create the Discord application
@@ -77,13 +83,15 @@ npm run dev                  # http://localhost:5173
 
 ## How the data is protected
 
-The row level security policies in `supabase/migrations/` decide who can see and change what, so hiding a button on the page is never the only check. `supabase/tests/schema_test.sql` checks the rules:
+The row level security policies in `supabase/migrations/` decide who can see and change what, so hiding a button on the page is never the only check. `supabase/tests/` checks the rules:
 
 | Data | Public | Member | Raid leader | Officer / GM |
 | --- | --- | --- | --- | --- |
 | Players, characters | Read | Read; edit own (max 4 characters) | Read; edit own | Read; edit any |
 | Roles | Read | No | No | Officers set member or raid leader; the GM sets any role |
 | Officer notes | No | No | No | Read and write |
-| Class list | Read | Read | Read | Edit |
+| Class list, raid list | Read | Read | Read | Edit |
+| Raids | Read | Read | Read | Add, edit, cancel |
+| Signups | Read | Sign up own characters, change own answer, withdraw | Also place people in the team and reorder reserves | Same as raid leader |
 
-Times will be stored in UTC and shown in Adelaide time (`Australia/Adelaide`) by default, with each player's own time zone shown beside it.
+Raid times are stored in UTC and shown in Adelaide time (`Australia/Adelaide`).

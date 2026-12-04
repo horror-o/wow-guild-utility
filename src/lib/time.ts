@@ -1,0 +1,152 @@
+// Raid times are stored in UTC and shown in Adelaide time, where most of the
+// guild lives. These helpers work on plain calendar days so a raid lands on
+// the right day whatever time zone the browser is in.
+
+export const GUILD_TIME_ZONE = 'Australia/Adelaide'
+
+/** A calendar day in guild time. Month is 1 to 12. */
+export interface Day {
+  y: number
+  m: number
+  d: number
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+
+const partsFormat = new Intl.DateTimeFormat('en-AU', {
+  timeZone: GUILD_TIME_ZONE,
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  hourCycle: 'h23',
+})
+
+/** The guild-time calendar day and clock time of an instant. */
+export function guildParts(date: Date): Day & { h: number; mi: number } {
+  const parts = Object.fromEntries(partsFormat.formatToParts(date).map((p) => [p.type, p.value]))
+  return {
+    y: Number(parts.year),
+    m: Number(parts.month),
+    d: Number(parts.day),
+    h: Number(parts.hour) % 24,
+    mi: Number(parts.minute),
+  }
+}
+
+function offsetMs(instant: number): number {
+  const p = guildParts(new Date(instant))
+  return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi) - Math.floor(instant / 60000) * 60000
+}
+
+/** The instant a guild-time clock shows `h:mi` on `day`, daylight saving included. */
+export function guildTimeToDate(day: Day, h: number, mi: number): Date {
+  const wall = Date.UTC(day.y, day.m - 1, day.d, h, mi)
+  let utc = wall - offsetMs(wall)
+  utc = wall - offsetMs(utc)
+  return new Date(utc)
+}
+
+export function guildToday(now = new Date()): Day {
+  const { y, m, d } = guildParts(now)
+  return { y, m, d }
+}
+
+export function addDays(day: Day, n: number): Day {
+  const t = new Date(Date.UTC(day.y, day.m - 1, day.d + n))
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }
+}
+
+/** 0 is Sunday. */
+export function weekdayOf(day: Day): number {
+  return new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay()
+}
+
+/** Raid weeks start on Wednesday, the first day after the US reset in Adelaide. */
+export function weekStart(day: Day): Day {
+  return addDays(day, -((weekdayOf(day) - 3 + 7) % 7))
+}
+
+export function sameDay(a: Day, b: Day): boolean {
+  return a.y === b.y && a.m === b.m && a.d === b.d
+}
+
+export function dayKey(day: Day): string {
+  return `${day.y}-${String(day.m).padStart(2, '0')}-${String(day.d).padStart(2, '0')}`
+}
+
+export function parseDayKey(key: string | null | undefined): Day | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key ?? '')
+  if (!match) return null
+  const day = { y: Number(match[1]), m: Number(match[2]), d: Number(match[3]) }
+  return sameDay(addDays(day, 0), day) ? day : null
+}
+
+export function weekdayName(day: Day): string {
+  return WEEKDAYS[weekdayOf(day)]
+}
+
+export function monthName(m: number): string {
+  return MONTHS[m - 1]
+}
+
+/** "8:00 pm" */
+export function formatClock(h: number, mi: number): string {
+  return `${h % 12 || 12}:${String(mi).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`
+}
+
+/** "Thursday 11 December, 8:00 pm" in guild time. */
+export function formatRaidTime(date: Date): string {
+  const p = guildParts(date)
+  return `${weekdayName(p)} ${p.d} ${monthName(p.m)}, ${formatClock(p.h, p.mi)}`
+}
+
+/** "8 pm" or "7:30 pm" in guild time, for tight spaces. */
+export function formatShortTime(date: Date): string {
+  const { h, mi } = guildParts(date)
+  return mi === 0 ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}` : formatClock(h, mi)
+}
+
+/** "10 to 16 December" or "29 December to 4 January". */
+export function formatWeek(start: Day): string {
+  const end = addDays(start, 6)
+  return start.m === end.m
+    ? `${start.d} to ${end.d} ${monthName(end.m)}`
+    : `${start.d} ${monthName(start.m)} to ${end.d} ${monthName(end.m)}`
+}
+
+/** How long a raid is shown as under way after it starts. */
+export const RAID_LENGTH_MS = 4 * 60 * 60 * 1000
+
+export type Countdown =
+  | { state: 'upcoming'; days: number; hours: number; minutes: number }
+  | { state: 'live' }
+  | { state: 'over' }
+
+export function countdown(startsAt: Date, now: Date): Countdown {
+  const ms = startsAt.getTime() - now.getTime()
+  if (ms <= -RAID_LENGTH_MS) return { state: 'over' }
+  if (ms <= 0) return { state: 'live' }
+  const minutes = Math.ceil(ms / 60000)
+  return {
+    state: 'upcoming',
+    days: Math.floor(minutes / 1440),
+    hours: Math.floor(minutes / 60) % 24,
+    minutes: minutes % 60,
+  }
+}
