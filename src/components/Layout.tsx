@@ -21,7 +21,9 @@ export function Layout() {
               Raids
             </NavLink>
             {session && <NavLink to="/me">My characters</NavLink>}
+            {session && <NavLink to="/availability">Availability</NavLink>}
             {canViewRoster(player?.role) && <NavLink to="/roster">Roster</NavLink>}
+            {canViewRoster(player?.role) && <NavLink to="/best-times">Best times</NavLink>}
           </nav>
           <div className="account">
             {loading ? null : session ? (

@@ -2,6 +2,8 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { Layout } from './components/Layout'
 import { isConfigured } from './lib/supabase'
+import { AvailabilityPage } from './pages/AvailabilityPage'
+import { BestTimesPage } from './pages/BestTimesPage'
 import { MyCharactersPage } from './pages/MyCharactersPage'
 import { RaidsPage } from './pages/RaidsPage'
 import { RosterPage } from './pages/RosterPage'
@@ -15,7 +17,9 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<RaidsPage />} />
             <Route path="me" element={<MyCharactersPage />} />
+            <Route path="availability" element={<AvailabilityPage />} />
             <Route path="roster" element={<RosterPage />} />
+            <Route path="best-times" element={<BestTimesPage />} />
             <Route path="*" element={<RaidsPage />} />
           </Route>
         </Routes>
