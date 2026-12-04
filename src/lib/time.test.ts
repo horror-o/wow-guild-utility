@@ -6,46 +6,61 @@ import {
   formatShortTime,
   formatWeek,
   landingWeek,
-  guildParts,
-  guildTimeToDate,
+  localParts,
+  localTimeToDate,
   parseDayKey,
   weekStart,
+  zoneName,
 } from './time'
 
-describe('guild time', () => {
+const ADL = 'Australia/Adelaide'
+
+describe('time zones', () => {
   it('turns Adelaide summer time into UTC', () => {
     // Adelaide is UTC+10:30 in December.
-    expect(guildTimeToDate({ y: 2026, m: 12, d: 11 }, 20, 0).toISOString()).toBe('2026-12-11T09:30:00.000Z')
+    expect(localTimeToDate({ y: 2026, m: 12, d: 11 }, 20, 0, ADL).toISOString()).toBe('2026-12-11T09:30:00.000Z')
   })
 
   it('turns Adelaide winter time into UTC', () => {
     // And UTC+9:30 in June.
-    expect(guildTimeToDate({ y: 2027, m: 6, d: 3 }, 19, 30).toISOString()).toBe('2027-06-03T10:00:00.000Z')
+    expect(localTimeToDate({ y: 2027, m: 6, d: 3 }, 19, 30, ADL).toISOString()).toBe('2027-06-03T10:00:00.000Z')
   })
 
   it('reads an instant back as Adelaide time', () => {
-    expect(guildParts(new Date('2026-12-14T09:00:00Z'))).toEqual({ y: 2026, m: 12, d: 14, h: 19, mi: 30 })
+    expect(localParts(new Date('2026-12-14T09:00:00Z'), ADL)).toEqual({ y: 2026, m: 12, d: 14, h: 19, mi: 30 })
+  })
+
+  it('shows the same raid in another zone', () => {
+    const at = new Date('2026-12-11T09:30:00Z')
+    expect(formatRaidTime(at, 'Australia/Perth')).toBe('Friday 11 December, 5:30 pm')
+    expect(formatRaidTime(at, 'America/Los_Angeles')).toBe('Friday 11 December, 1:30 am')
+    expect(localTimeToDate({ y: 2026, m: 12, d: 11 }, 1, 30, 'America/Los_Angeles').toISOString()).toBe(at.toISOString())
+  })
+
+  it('names zones by their city', () => {
+    expect(zoneName(ADL)).toBe('Adelaide')
+    expect(zoneName('America/Los_Angeles')).toBe('Los Angeles')
   })
 
   it('formats raid times', () => {
     const at = new Date('2026-12-11T09:30:00Z')
-    expect(formatRaidTime(at)).toBe('Friday 11 December, 8:00 pm')
-    expect(formatShortTime(at)).toBe('8 pm')
-    expect(formatShortTime(new Date('2026-12-14T09:00:00Z'))).toBe('7:30 pm')
+    expect(formatRaidTime(at, ADL)).toBe('Friday 11 December, 8:00 pm')
+    expect(formatShortTime(at, ADL)).toBe('8 pm')
+    expect(formatShortTime(new Date('2026-12-14T09:00:00Z'), ADL)).toBe('7:30 pm')
   })
 })
 
 describe('raid weeks', () => {
   it('open on the next raid when it is within two weeks', () => {
     const now = new Date('2026-12-04T01:30:00Z') // Friday 4 December in Adelaide
-    expect(landingWeek(new Date('2026-12-10T06:30:00Z'), now)).toEqual({ y: 2026, m: 12, d: 10 })
-    expect(landingWeek(new Date('2026-12-17T09:30:00Z'), now)).toEqual({ y: 2026, m: 12, d: 17 })
+    expect(landingWeek(new Date('2026-12-10T06:30:00Z'), now, ADL)).toEqual({ y: 2026, m: 12, d: 10 })
+    expect(landingWeek(new Date('2026-12-17T09:30:00Z'), now, ADL)).toEqual({ y: 2026, m: 12, d: 17 })
   })
 
   it('stay on this week when the next raid is further off or there is none', () => {
     const now = new Date('2026-12-04T01:30:00Z')
-    expect(landingWeek(new Date('2026-12-20T09:30:00Z'), now)).toEqual({ y: 2026, m: 12, d: 3 })
-    expect(landingWeek(null, now)).toEqual({ y: 2026, m: 12, d: 3 })
+    expect(landingWeek(new Date('2026-12-20T09:30:00Z'), now, ADL)).toEqual({ y: 2026, m: 12, d: 3 })
+    expect(landingWeek(null, now, ADL)).toEqual({ y: 2026, m: 12, d: 3 })
   })
 
   it('start on Thursday', () => {

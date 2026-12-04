@@ -3,9 +3,14 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { WeekGrid } from '../components/WeekGrid'
 import {
+  EARLIEST_SLOT,
   LAST_SLOT,
   WEEK_ORDER,
+  firstSlot,
+  fromKey,
+  rowsIn,
   slotKey,
+  slotRange,
   weekFromRows,
   weekToRows,
   type Level,
@@ -14,7 +19,7 @@ import {
 import { describeSaveError } from '../lib/characters'
 import { useNow } from '../lib/hooks'
 import { supabase } from '../lib/supabase'
-import { guildToday, weekdayOf } from '../lib/time'
+import { TIME_ZONE, localToday, weekStart, weekdayOf } from '../lib/time'
 
 type Brush = Level | 'clear'
 
@@ -32,15 +37,15 @@ interface Stroke {
 }
 
 /** Every cell in the box between two cells, across days in raid week order. */
-function box(a: { weekday: number; slot: number }, b: { weekday: number; slot: number }): string[] {
+function box(a: { weekday: number; slot: number }, b: { weekday: number; slot: number }): number[] {
   const [c1, c2] = [WEEK_ORDER.indexOf(a.weekday), WEEK_ORDER.indexOf(b.weekday)].sort((x, y) => x - y)
   const [s1, s2] = [a.slot, b.slot].sort((x, y) => x - y)
-  const keys: string[] = []
+  const keys: number[] = []
   for (let c = c1; c <= c2; c++) for (let s = s1; s <= s2; s++) keys.push(slotKey(WEEK_ORDER[c], s))
   return keys
 }
 
-function paint(base: Week, keys: string[], level: Level | null): Week {
+function paint(base: Week, keys: number[], level: Level | null): Week {
   const next = new Map(base)
   for (const key of keys) {
     if (level) next.set(key, level)
@@ -68,6 +73,7 @@ export function AvailabilityPage() {
   const [week, setWeek] = useState<Week>(new Map())
   const [loaded, setLoaded] = useState(false)
   const [brush, setBrush] = useState<Brush>('free')
+  const [mornings, setMornings] = useState(false)
   const [status, setStatus] = useState<{ saving: boolean; error: string | null; saved: boolean }>({
     saving: false,
     error: null,
@@ -81,10 +87,12 @@ export function AvailabilityPage() {
     if (!me) return
     void supabase
       .from('availability')
-      .select('weekday, slot, level')
+      .select('player_id, weekday, slot, level, time_zone')
       .eq('player_id', me)
       .then(({ data, error }) => {
-        const loadedWeek = weekFromRows((data ?? []) as { weekday: number; slot: number; level: Level }[])
+        // Saved in the zone they were entered in, shown in this device's.
+        const rows = (data ?? []) as { player_id: string; weekday: number; slot: number; level: Level; time_zone: string }[]
+        const loadedWeek = weekFromRows(rowsIn(rows, TIME_ZONE, weekStart(localToday())))
         latest.current = loadedWeek
         setWeek(loadedWeek)
         setLoaded(true)
@@ -95,7 +103,7 @@ export function AvailabilityPage() {
   const save = useCallback(() => {
     setStatus({ saving: true, error: null, saved: false })
     queue.current = queue.current.then(async () => {
-      const { error } = await supabase.rpc('set_availability', { slots: weekToRows(latest.current) })
+      const { error } = await supabase.rpc('set_availability', { slots: weekToRows(latest.current), zone: TIME_ZONE })
       setStatus({ saving: false, error: error ? describeSaveError(error) : null, saved: !error })
     })
   }, [])
@@ -124,7 +132,7 @@ export function AvailabilityPage() {
   if (loading) return null
   if (!session) return <Navigate to="/" replace />
 
-  function levelFor(key: string): Level | null {
+  function levelFor(key: number): Level | null {
     if (brush === 'clear') return null
     // Painting over the same mark rubs it out, so a tap toggles.
     return latest.current.get(key) === brush ? null : brush
@@ -160,10 +168,12 @@ export function AvailabilityPage() {
     save()
   }
 
+  const slots = slotRange(mornings ? EARLIEST_SLOT : firstSlot([...week.keys()].map((k) => fromKey(k).slot)))
+
   const look = (weekday: number, slot: number) => {
     const level = week.get(slotKey(weekday, slot))
     if (!level) return { pressed: false }
-    const above = slot > 0 ? week.get(slotKey(weekday, slot - 1)) : undefined
+    const above = slot > slots[0] ? week.get(slotKey(weekday, slot - 1)) : undefined
     const below = slot < LAST_SLOT ? week.get(slotKey(weekday, slot + 1)) : undefined
     const edges = [level, above === level ? '' : 'top', below === level ? '' : 'bottom']
     return {
@@ -208,18 +218,24 @@ export function AvailabilityPage() {
             )}
           </p>
         </div>
-        {week.size > 0 && (
-          <button type="button" className="link-button clear-all" onClick={clearAll}>
-            Clear my week
+        <div className="when-links">
+          <button type="button" className="link-button" aria-pressed={mornings} onClick={() => setMornings(!mornings)}>
+            {mornings ? 'Hide mornings' : 'Show mornings'}
           </button>
-        )}
+          {week.size > 0 && (
+            <button type="button" className="link-button" onClick={clearAll}>
+              Clear my week
+            </button>
+          )}
+        </div>
       </section>
 
       <WeekGrid
         className={`editing${loaded ? '' : ' waiting'}`}
         look={look}
         onCell={key}
-        today={weekdayOf(guildToday(now))}
+        slots={slots}
+        today={weekdayOf(localToday(now))}
         onPointerDown={start}
         onPointerMove={move}
         aria-label="Your usual raid week"

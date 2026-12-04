@@ -1308,7 +1308,6 @@ dialog.editor::backdrop {
   position: relative;
   display: grid;
   grid-template-columns: 4.4rem repeat(7, minmax(0, 1fr));
-  grid-template-rows: auto repeat(28, var(--row));
   border: 1px solid var(--line-strong);
   background: var(--panel);
   user-select: none;
@@ -1318,6 +1317,8 @@ dialog.editor::backdrop {
   align-self: end;
   padding: 0 8px 7px;
   font-size: 0.75rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
   font-style: italic;
   color: var(--faint);
 }
@@ -1448,8 +1449,10 @@ dialog.editor::backdrop {
   font-style: italic;
   color: var(--faint);
 }
-.clear-all {
-  align-self: flex-start;
+.when-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
   font-size: 0.9rem;
 }
 .week-grid.editing .wg-cell {
@@ -1776,7 +1779,7 @@ dialog.editor::backdrop {
     min-width: 3.5em;
     min-height: 0;
   }
-  .clear-all {
+  .when-links {
     order: 2;
   }
   .best {

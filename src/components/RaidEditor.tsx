@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
-import { dayKey, guildParts, guildTimeToDate, parseDayKey, type Day } from '../lib/time'
+import { dayKey, localParts, localTimeToDate, parseDayKey, zoneName, type Day } from '../lib/time'
 import type { Raid, RaidInstance } from '../lib/types'
 import type { PlayerName } from '../lib/useRaidWeek'
 
@@ -27,7 +27,7 @@ function initialValues(raid: Raid | null, instances: RaidInstance[], day: Day): 
   if (!raid) {
     return { instance: instances[0]?.name ?? '', title: 'Team A', date: dayKey(day), time: '20:00', leader: '' }
   }
-  const p = guildParts(new Date(raid.starts_at))
+  const p = localParts(new Date(raid.starts_at))
   return {
     instance: raid.instance,
     title: raid.title,
@@ -37,7 +37,7 @@ function initialValues(raid: Raid | null, instances: RaidInstance[], day: Day): 
   }
 }
 
-/** New raid and edit raid, in a dialog. Times are entered in Adelaide time. */
+/** New raid and edit raid, in a dialog. Times are entered in the viewer's time. */
 export function RaidEditor({ raid, instances, leaders, defaultDay, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [values, setValues] = useState(() => initialValues(raid, instances, defaultDay))
@@ -63,7 +63,7 @@ export function RaidEditor({ raid, instances, leaders, defaultDay, onClose, onSa
       instance: instance.name,
       size: instance.size,
       title: values.title.trim(),
-      starts_at: guildTimeToDate(day, Number(time[1]), Number(time[2])).toISOString(),
+      starts_at: localTimeToDate(day, Number(time[1]), Number(time[2])).toISOString(),
       leader_id: values.leader || null,
     }
     setSaving(true)
@@ -112,7 +112,7 @@ export function RaidEditor({ raid, instances, leaders, defaultDay, onClose, onSa
             <input type="date" value={values.date} onChange={set('date')} required />
           </label>
           <label>
-            Time (Adelaide)
+            Time ({zoneName()})
             <input type="time" value={values.time} onChange={set('time')} step={900} required />
           </label>
         </div>

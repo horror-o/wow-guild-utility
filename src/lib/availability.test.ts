@@ -3,9 +3,14 @@ import {
   bestStarts,
   buildPeople,
   canFill,
+  convertSlots,
   crowd,
+  firstSlot,
+  fromKey,
+  heatRange,
   guildWeek,
   roleCounts,
+  rowsIn,
   slotClock,
   slotKey,
   slotLabel,
@@ -17,6 +22,10 @@ import {
   type Person,
 } from './availability'
 import type { Character, RaidRole } from './types'
+
+const ADL = 'Australia/Adelaide'
+/** The raid week of 10 December 2026, when Adelaide is on summer time and Los Angeles is not. */
+const WEEK = { y: 2026, m: 12, d: 10 }
 
 function person(id: string, ...roles: RaidRole[]): Person {
   return { id, name: id, main: null, roles: new Set(roles) }
@@ -32,7 +41,7 @@ function team(tanks: number, healers: number, damage: number): Person[] {
 
 function rows(people: Person[], weekday: number, from: number, to: number, level: Level = 'free'): AvailabilityRow[] {
   return people.flatMap((p) =>
-    Array.from({ length: to - from }, (_, i) => ({ player_id: p.id, weekday, slot: from + i, level, updated_at: '' })),
+    Array.from({ length: to - from }, (_, i) => ({ player_id: p.id, weekday, slot: from + i, level, time_zone: ADL, updated_at: '' })),
   )
 }
 
@@ -58,10 +67,12 @@ describe('a week', () => {
       { weekday: 6, slot: 49, level: 'maybe' },
     ])
     expect(week.get(slotKey(6, 49))).toBe('maybe')
+    // Half past midnight after Saturday is early Sunday.
     expect(weekToRows(week)).toEqual([
       { weekday: 4, slot: 40, level: 'free' },
-      { weekday: 6, slot: 49, level: 'maybe' },
+      { weekday: 0, slot: 1, level: 'maybe' },
     ])
+    expect(slotKey(6, 49)).toBe(slotKey(0, 1))
   })
 })
 
@@ -121,7 +132,7 @@ describe('crowd', () => {
     const [a, b, c] = [person('a'), person('b'), person('c')]
     const index = guildWeek([
       ...rows([a, b, c], 4, 40, 46),
-      { player_id: 'b', weekday: 4, slot: 42, level: 'maybe', updated_at: '' },
+      { player_id: 'b', weekday: 4, slot: 42, level: 'maybe' as const, time_zone: ADL, updated_at: '' },
     ])
     // c leaves an hour early.
     index.get(slotKey(4, 45))?.delete('c')
@@ -171,5 +182,87 @@ describe('bestStarts', () => {
     const starts = bestStarts(index, ten, 10, 6)
     expect(starts).toHaveLength(1)
     expect(starts[0].slot).toBe(46)
+  })
+})
+
+describe('time zones', () => {
+  it('moves a Perth evening into Adelaide time', () => {
+    // Perth is two and a half hours behind Adelaide in December.
+    const [s] = convertSlots([{ weekday: 4, slot: 38, level: 'free' as const }], 'Australia/Perth', ADL, WEEK)
+    expect(s).toMatchObject({ weekday: 4, slot: 43 })
+  })
+
+  it('moves a late night into the next morning', () => {
+    // 11 pm Thursday in Perth is 1:30 am Friday in Adelaide.
+    const [s] = convertSlots([{ weekday: 4, slot: 46, level: 'free' as const }], 'Australia/Perth', ADL, WEEK)
+    expect(s).toMatchObject({ weekday: 5, slot: 3 })
+    expect(fromKey(slotKey(s.weekday, s.slot))).toEqual({ weekday: 4, slot: 51 })
+  })
+
+  it('crosses the date line both ways', () => {
+    // 8 pm Thursday in Adelaide is 1:30 am Thursday in Los Angeles.
+    const there = convertSlots([{ weekday: 4, slot: 40, level: 'maybe' as const }], ADL, 'America/Los_Angeles', WEEK)
+    expect(there).toEqual([{ weekday: 4, slot: 3, level: 'maybe' }])
+    const back = convertSlots(there, 'America/Los_Angeles', ADL, WEEK)
+    expect(back).toEqual([{ weekday: 4, slot: 40, level: 'maybe' }])
+  })
+
+  it('reads slots saved past midnight', () => {
+    // 1 am after Thursday, saved as slot 50, is 1 am Friday.
+    const [s] = convertSlots([{ weekday: 4, slot: 50, level: 'free' as const }], ADL, 'Australia/Perth', WEEK)
+    expect(s).toMatchObject({ weekday: 4, slot: 45 })
+  })
+
+  it('follows daylight saving in the week asked for', () => {
+    // In June Adelaide is UTC+9:30, so Perth is only one and a half hours behind.
+    const [s] = convertSlots([{ weekday: 4, slot: 38, level: 'free' as const }], 'Australia/Perth', ADL, { y: 2027, m: 6, d: 3 })
+    expect(s).toMatchObject({ weekday: 4, slot: 41 })
+  })
+
+  it('moves everyone into the viewer zone, treating old rows as Adelaide time', () => {
+    const rows = [
+      { player_id: 'a', weekday: 4, slot: 40, level: 'free' as const, time_zone: ADL },
+      { player_id: 'b', weekday: 4, slot: 35, level: 'free' as const, time_zone: 'Australia/Perth' },
+      { player_id: 'c', weekday: 4, slot: 40, level: 'free' as const, time_zone: '' },
+    ]
+    expect(rowsIn(rows, ADL, WEEK).map((r) => [r.player_id, r.weekday, r.slot])).toEqual([
+      ['a', 4, 40],
+      ['b', 4, 40],
+      ['c', 4, 40],
+    ])
+  })
+
+  it('opens the grid early enough for every slot', () => {
+    expect(firstSlot([40, 44])).toBe(24)
+    expect(firstSlot([40, 15])).toBe(14)
+    expect(firstSlot([2])).toBe(4)
+  })
+})
+
+describe('raid nights across midnight', () => {
+  const LA = 'America/Los_Angeles'
+  const ten = team(2, 3, 5)
+
+  it('keeps a whole raid night in one column for a viewer far away', () => {
+    // Ten people free 8 to 11 pm Thursday in Adelaide is 1:30 to 4:30 am Thursday in Los Angeles.
+    const local = rowsIn(rows(ten, 4, 40, 46), LA, WEEK)
+    const index = guildWeek(local)
+    const range = heatRange(index.keys())
+    const [best] = bestStarts(index, ten, 10, 6, range)
+    expect(best).toMatchObject({ team: true })
+    expect(best.free).toHaveLength(10)
+    expect(windowLabel(best.weekday, best.slot, 6)).toBe('Thursday 1:30 am to 4:30 am')
+  })
+
+  it('counts a window that runs past midnight', () => {
+    const index = guildWeek(rows(ten, 4, 44, 52))
+    expect(crowd(index, ten, 4, 46, 6).free).toHaveLength(10)
+    expect(windowLabel(4, 46, 6)).toBe('Thursday 11 pm to 2 am')
+  })
+
+  it('starts the heatmap before the guild evening', () => {
+    expect(heatRange([])).toEqual({ first: 24, last: 51 })
+    // Free 8 pm to 2 am: from two hours before to an hour after, 6 pm to 3 am.
+    expect(heatRange(guildWeek(rows(ten, 4, 40, 52)).keys())).toEqual({ first: 36, last: 53 })
   })
 })

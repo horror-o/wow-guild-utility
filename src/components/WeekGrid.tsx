@@ -1,5 +1,6 @@
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react'
-import { DAY_LONG, DAY_SHORT, FIRST_SLOT, SLOTS, WEEK_ORDER, slotClock, slotLabel } from '../lib/availability'
+import { DAY_LONG, DAY_SHORT, SLOTS, WEEK_ORDER, slotClock, slotLabel } from '../lib/availability'
+import { zoneName } from '../lib/time'
 
 export interface CellLook {
   className?: string
@@ -16,17 +17,23 @@ interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   /** A raid window drawn over the grid. */
   window?: { weekday: number; slot: number; length: number } | null
   today?: number
+  /** The half hours down the side, noon to 2 am unless told otherwise. */
+  slots?: number[]
   gridRef?: Ref<HTMLDivElement>
 }
 
-const row = (slot: number) => slot - FIRST_SLOT + 2
-
-/** Thursday to Wednesday across, noon to 2 am down, in half hours. */
-export function WeekGrid({ look, onCell, window, today, gridRef, className, ...rest }: Props) {
+/** Thursday to Wednesday across, half hours down, in the viewer's time. */
+export function WeekGrid({ look, onCell, window, today, slots = SLOTS, gridRef, className, style, ...rest }: Props) {
+  const row = (slot: number) => slot - slots[0] + 2
   return (
-    <div ref={gridRef} className={`week-grid ${className ?? ''}`} {...rest}>
+    <div
+      ref={gridRef}
+      className={`week-grid ${className ?? ''}`}
+      style={{ gridTemplateRows: `auto repeat(${slots.length}, var(--row))`, ...style }}
+      {...rest}
+    >
       <div className="wg-corner" style={{ gridColumn: 1, gridRow: 1 }}>
-        Adelaide
+        {zoneName()}
       </div>
       {WEEK_ORDER.map((weekday, i) => (
         <div
@@ -38,7 +45,7 @@ export function WeekGrid({ look, onCell, window, today, gridRef, className, ...r
           {DAY_SHORT[weekday]}
         </div>
       ))}
-      {SLOTS.filter((s) => s % 2 === 0).map((slot) => (
+      {slots.filter((s) => s % 2 === 0).map((slot) => (
         <div
           key={slot}
           className={`wg-hour${slot === 48 ? ' midnight' : ''}`}
@@ -49,7 +56,7 @@ export function WeekGrid({ look, onCell, window, today, gridRef, className, ...r
         </div>
       ))}
       {WEEK_ORDER.map((weekday, i) =>
-        SLOTS.map((slot) => {
+        slots.map((slot) => {
           const cell = look(weekday, slot)
           const edges = ['wg-cell', slot % 2 === 0 ? 'on-hour' : '', slot === 48 ? 'midnight' : '', cell.className ?? '']
           return (

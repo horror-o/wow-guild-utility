@@ -20,13 +20,14 @@ import {
   formatRaidTime,
   formatShortTime,
   formatWeek,
-  guildParts,
-  guildToday,
+  localParts,
+  localToday,
   landingWeek,
   parseDayKey,
   sameDay,
   weekStart,
   weekdayName,
+  zoneName,
 } from '../lib/time'
 import type { Character, Raid, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
 import { useNextRaidStart } from '../lib/useNextRaid'
@@ -45,7 +46,7 @@ export function RaidsPage() {
   const now = useNow()
   const narrow = useMediaQuery('(max-width: 640px)')
   const [params, setParams] = useSearchParams()
-  const today = guildToday(now)
+  const today = localToday(now)
   // A week in the address wins. Otherwise open on the next raid if it is soon, so nobody lands on an empty week.
   const asked = parseDayKey(params.get('week'))
   const nextRaid = useNextRaidStart(!asked)
@@ -149,7 +150,7 @@ export function RaidsPage() {
               <p className="raid-when">
                 {formatRaidTime(new Date(raid.starts_at))}
                 <span className="meta">
-                  Adelaide time
+                  {zoneName()} time
                   {leader ? `, led by ${leader.display_name}` : ''}
                 </span>
               </p>
@@ -216,7 +217,7 @@ export function RaidsPage() {
           </div>
           <ol className="route-days">
             {days.map((day) => {
-              const onDay = raids.filter((r) => sameDay(guildParts(new Date(r.starts_at)), day))
+              const onDay = raids.filter((r) => sameDay(localParts(new Date(r.starts_at)), day))
               const classes = [
                 'route-day',
                 sameDay(day, today) ? 'today' : '',
@@ -397,7 +398,7 @@ export function RaidsPage() {
           raid={editing === 'new' ? null : editing}
           instances={instances}
           leaders={leaders}
-          defaultDay={raid ? guildParts(new Date(raid.starts_at)) : today}
+          defaultDay={raid ? localParts(new Date(raid.starts_at)) : today}
           onClose={() => setEditing(null)}
           onSaved={(saved) => {
             setEditing(null)
