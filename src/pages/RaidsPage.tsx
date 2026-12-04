@@ -52,7 +52,7 @@ export function RaidsPage() {
   const nextRaid = useNextRaidStart(!asked)
   const landing = asked ? weekStart(asked) : nextRaid === undefined ? null : landingWeek(nextRaid, now)
   const week = landing ?? weekStart(today)
-  const { raids, signups, players, instances, loading, error, reload } = useRaidWeek(landing)
+  const { raids, signups, players, characters, instances, loading, error, reload } = useRaidWeek(landing)
 
   const raid = raids.find((r) => r.id === params.get('raid')) ?? defaultRaid(raids, now)
   // Selection and messages belong to one raid and clear when another is shown.
@@ -89,7 +89,10 @@ export function RaidsPage() {
   const table = formation(team, summary?.open ?? composition(10), narrow ? 3 : 6)
   const chosen = table.pins.find((p) => pinKey(p) === selected)
   const mine = raidSignups.find((s) => s.player_id === me)
-  const leader = players.find((p) => p.id === raid?.leader_id)
+  // The leading character's name. The person's name is only for raids saved before leaders were characters.
+  const leaderName =
+    characters.find((c) => c.id === raid?.leader_character_id)?.name ??
+    players.find((p) => p.id === raid?.leader_id)?.display_name
 
   async function run(work: () => PromiseLike<{ error: { code?: string; message: string } | null }>) {
     setBusy(true)
@@ -125,7 +128,6 @@ export function RaidsPage() {
   }
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
-  const leaders = players.filter((p) => p.role !== 'member')
 
   return (
     <div className="raids">
@@ -151,7 +153,7 @@ export function RaidsPage() {
                 {formatRaidTime(new Date(raid.starts_at))}
                 <span className="meta">
                   {zoneName()} time
-                  {leader ? `, led by ${leader.display_name}` : ''}
+                  {leaderName ? `, led by ${leaderName}` : ''}
                 </span>
               </p>
               <div>
@@ -397,7 +399,8 @@ export function RaidsPage() {
         <RaidEditor
           raid={editing === 'new' ? null : editing}
           instances={instances}
-          leaders={leaders}
+          characters={characters}
+          players={players}
           defaultDay={raid ? localParts(new Date(raid.starts_at)) : today}
           onClose={() => setEditing(null)}
           onSaved={(saved) => {

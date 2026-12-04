@@ -53,6 +53,9 @@ export interface Raid {
   title: string
   starts_at: string
   size: number
+  /** The character leading the raid. Any character on the site can lead. */
+  leader_character_id: string | null
+  /** The person who owns the leading character. Set by the database. */
   leader_id: string | null
   created_by: string | null
   created_at: string
