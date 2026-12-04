@@ -22,12 +22,14 @@ import {
   formatWeek,
   guildParts,
   guildToday,
+  landingWeek,
   parseDayKey,
   sameDay,
   weekStart,
   weekdayName,
 } from '../lib/time'
 import type { Character, Raid, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
+import { useNextRaidStart } from '../lib/useNextRaid'
 import { useRaidWeek } from '../lib/useRaidWeek'
 
 const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
@@ -44,9 +46,12 @@ export function RaidsPage() {
   const narrow = useMediaQuery('(max-width: 640px)')
   const [params, setParams] = useSearchParams()
   const today = guildToday(now)
-  const weekKey = dayKey(weekStart(parseDayKey(params.get('week')) ?? today))
-  const week = parseDayKey(weekKey)!
-  const { raids, signups, players, instances, loading, error, reload } = useRaidWeek(week)
+  // A week in the address wins. Otherwise open on the next raid if it is soon, so nobody lands on an empty week.
+  const asked = parseDayKey(params.get('week'))
+  const nextRaid = useNextRaidStart(!asked)
+  const landing = asked ? weekStart(asked) : nextRaid === undefined ? null : landingWeek(nextRaid, now)
+  const week = landing ?? weekStart(today)
+  const { raids, signups, players, instances, loading, error, reload } = useRaidWeek(landing)
 
   const raid = raids.find((r) => r.id === params.get('raid')) ?? defaultRaid(raids, now)
   // Selection and messages belong to one raid and clear when another is shown.
@@ -385,16 +390,17 @@ export function RaidsPage() {
           leaders={leaders}
           defaultDay={raid ? guildParts(new Date(raid.starts_at)) : today}
           onClose={() => setEditing(null)}
-          onSaved={(id) => {
+          onSaved={(saved) => {
             setEditing(null)
-            void reload().then(() => {
-              if (id) {
-                const p = new URLSearchParams(params)
-                p.delete('week')
-                p.set('raid', id)
-                setParams(p, { replace: true })
-              }
-            })
+            // Show the raid's week, or stay on this one after a cancel.
+            const target = saved ? weekStart(saved.day) : week
+            const p = new URLSearchParams(params)
+            p.set('week', dayKey(target))
+            if (saved) p.set('raid', saved.id)
+            else p.delete('raid')
+            setParams(p, { replace: true })
+            // A new week loads by itself; the same week needs a reload.
+            if (sameDay(target, week)) void reload()
           }}
         />
       )}
