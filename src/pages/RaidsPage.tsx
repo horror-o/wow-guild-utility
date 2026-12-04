@@ -10,7 +10,19 @@ import { describeSaveError, sortCharacters } from '../lib/characters'
 import { useMediaQuery, useNow } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { canManageRaids, canManageTeams } from '../lib/permissions'
-import { composition, firstReserveFor, formation, pinKey, reserveList, teamSummary } from '../lib/raids'
+import {
+  classRoles,
+  composition,
+  firstReserveFor,
+  firstReserveWhoCould,
+  formation,
+  pinKey,
+  playedRole,
+  raidComposition,
+  reserveList,
+  stepComposition,
+  teamSummary,
+} from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import {
   RAID_LENGTH_MS,
@@ -29,12 +41,13 @@ import {
   weekdayName,
   zoneName,
 } from '../lib/time'
-import type { Character, Raid, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
+import type { Character, Raid, RaidRole, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
 import { useNextRaidStart } from '../lib/useNextRaid'
 import { useRaidWeek } from '../lib/useRaidWeek'
 
 const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
 const ROLE_WANTED = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
+const ROLE_PLURAL = { tank: 'tanks', healer: 'healers', damage: 'damage' } as const
 
 /** The next raid that hasn't finished, or the last one of the week. */
 function defaultRaid(raids: Raid[], now: Date): Raid | undefined {
@@ -84,10 +97,12 @@ export function RaidsPage() {
   const team = raidSignups.filter((s) => s.placement === 'team')
   const reserves = reserveList(raidSignups)
   const absent = raidSignups.filter((s) => s.answer === 'absent')
-  const summary = raid ? teamSummary(raid.size, team, Boolean(raid.leader_id)) : null
+  const summary = raid ? teamSummary(raid.size, team, Boolean(raid.leader_id), raidComposition(raid)) : null
   // With nothing booked, the table still shows the places of a 10 player team.
   const table = formation(team, summary?.open ?? composition(10), narrow ? 3 : 6)
   const chosen = table.pins.find((p) => pinKey(p) === selected)
+  // Leaders can switch the selected player to any role their class can play.
+  const roleChoices = leads && chosen?.kind === 'player' ? classRoles(chosen.signup.character.class) : []
   const mine = raidSignups.find((s) => s.player_id === me)
   // The leading character's name. The person's name is only for raids saved before leaders were characters.
   const leaderName =
@@ -120,6 +135,19 @@ export function RaidsPage() {
     )
   const place = (s: SignupWithCharacter, placement: SignupPlacement) =>
     run(() => supabase.rpc('place_signup', { signup_id: s.id, new_placement: placement }))
+  // The role someone plays in this raid. Their character's own role clears it.
+  const roleCall = (s: SignupWithCharacter, role: RaidRole) =>
+    supabase.rpc('set_signup_role', { signup_id: s.id, new_role: role === s.character.role ? null : role })
+  const setRole = (s: SignupWithCharacter, role: RaidRole) => run(() => roleCall(s, role))
+  const placeAs = (s: SignupWithCharacter, role: RaidRole) =>
+    run(async () => {
+      const switched = await roleCall(s, role)
+      return switched.error ? switched : supabase.rpc('place_signup', { signup_id: s.id, new_placement: 'team' })
+    })
+  const setMix = (mix: { tanks: number; healers: number } | null) =>
+    run(() =>
+      supabase.rpc('set_raid_roles', { raid: raid!.id, new_tanks: mix?.tanks ?? null, new_healers: mix?.healers ?? null }),
+    )
   const move = (index: number, by: number) => {
     const ids = reserves.map((s) => s.id)
     const [item] = ids.splice(index, 1)
@@ -168,6 +196,14 @@ export function RaidsPage() {
                   </ul>
                 )}
               </div>
+              {leads && (
+                <RoleMix
+                  want={summary.want}
+                  custom={raid.tanks != null}
+                  busy={busy}
+                  onChange={(mix) => void setMix(mix)}
+                />
+              )}
               <Countdown startsAt={new Date(raid.starts_at)} now={now} />
               {countdown(new Date(raid.starts_at), now).state !== 'over' && (
                 <SignupBox
@@ -297,8 +333,27 @@ export function RaidsPage() {
                     <dl className="facts">
                       <dt>Role</dt>
                       <dd>
-                        {ROLE_LABEL[chosen.role]}
-                        {chosen.signup.player_id === raid.leader_id ? ', raid leader' : ''}
+                        {roleChoices.length > 1 ? (
+                          <div className="segmented small" role="group" aria-label="Role in this raid">
+                            {roleChoices.map((r) => (
+                              <button
+                                key={r}
+                                type="button"
+                                aria-pressed={chosen.role === r}
+                                disabled={busy}
+                                onClick={() => chosen.role !== r && void setRole(chosen.signup, r)}
+                              >
+                                <RoleIcon role={r} size={14} />
+                                {ROLE_LABEL[r]}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          ROLE_LABEL[chosen.role]
+                        )}
+                        {chosen.signup.player_id === raid.leader_id && (
+                          roleChoices.length > 1 ? <span className="role-note">Raid leader</span> : ', raid leader'
+                        )}
                       </dd>
                       <dt>Signup</dt>
                       <dd style={{ color: chosen.signup.answer === 'maybe' ? 'var(--maybe)' : 'var(--good)' }}>
@@ -323,9 +378,11 @@ export function RaidsPage() {
                   <OpenPlace
                     role={chosen.role}
                     next={firstReserveFor(chosen.role, reserves)}
+                    could={firstReserveWhoCould(chosen.role, reserves)}
                     canPlace={leads}
                     busy={busy}
                     onPlace={(s) => void place(s, 'team').then(() => setSelected(null))}
+                    onPlaceAs={(s) => void placeAs(s, chosen.role).then(() => setSelected(null))}
                   />
                 )}
               </section>
@@ -346,8 +403,8 @@ export function RaidsPage() {
                       <span className="name">
                         <strong>{s.character.name}</strong>{' '}
                         <span className="meta">
-                          <RoleIcon role={s.character.role} size={13} />{' '}
-                          <span className="visually-hidden">{ROLE_LABEL[s.character.role]}</span>
+                          <RoleIcon role={playedRole(s)} size={13} />{' '}
+                          <span className="visually-hidden">{ROLE_LABEL[playedRole(s)]}</span>
                         </span>
                         {s.answer === 'maybe' && <em> maybe</em>}
                       </span>
@@ -468,15 +525,20 @@ function Countdown({ startsAt, now }: { startsAt: Date; now: Date }) {
 function OpenPlace({
   role,
   next,
+  could,
   canPlace,
   busy,
   onPlace,
+  onPlaceAs,
 }: {
-  role: 'tank' | 'healer' | 'damage'
+  role: RaidRole
   next: SignupWithCharacter | undefined
+  /** A reserve whose class could switch to the role, when nobody plays it. */
+  could: SignupWithCharacter | undefined
   canPlace: boolean
   busy: boolean
   onPlace: (s: SignupWithCharacter) => void
+  onPlaceAs: (s: SignupWithCharacter) => void
 }) {
   return (
     <>
@@ -506,6 +568,78 @@ function OpenPlace({
           Add {next.character.name}
         </button>
       )}
+      {canPlace && !next && could && (
+        <button
+          type="button"
+          className="button quiet small"
+          style={{ alignSelf: 'flex-start' }}
+          disabled={busy}
+          onClick={() => onPlaceAs(could)}
+        >
+          Add {could.character.name} as {ROLE_WANTED[role]}
+        </button>
+      )}
     </>
+  )
+}
+
+/** Tanks and healers wanted in this raid, for leaders. Damage fills the rest. */
+function RoleMix({
+  want,
+  custom,
+  busy,
+  onChange,
+}: {
+  want: Record<RaidRole, number>
+  custom: boolean
+  busy: boolean
+  onChange: (mix: { tanks: number; healers: number } | null) => void
+}) {
+  return (
+    <div className="role-mix" role="group" aria-label="Roles wanted">
+      {(['tank', 'healer'] as const).map((role) => {
+        const fewer = stepComposition(want, role, -1)
+        const more = stepComposition(want, role, 1)
+        return (
+          <span key={role} className="role-mix-part">
+            <RoleIcon role={role} size={15} />
+            <button
+              type="button"
+              className="step"
+              aria-label={`Fewer ${ROLE_PLURAL[role]}`}
+              disabled={busy || !fewer}
+              onClick={() => fewer && onChange(fewer)}
+            >
+              −
+            </button>
+            <span className="n">
+              {want[role]}
+              <span className="visually-hidden"> {ROLE_PLURAL[role]}</span>
+            </span>
+            <button
+              type="button"
+              className="step"
+              aria-label={`More ${ROLE_PLURAL[role]}`}
+              disabled={busy || !more}
+              onClick={() => more && onChange(more)}
+            >
+              +
+            </button>
+          </span>
+        )
+      })}
+      <span className="role-mix-part">
+        <RoleIcon role="damage" size={15} />
+        <span className="n">
+          {want.damage}
+          <span className="visually-hidden"> damage</span>
+        </span>
+      </span>
+      {custom && (
+        <button type="button" className="link-button" disabled={busy} onClick={() => onChange(null)}>
+          Reset
+        </button>
+      )}
+    </div>
   )
 }

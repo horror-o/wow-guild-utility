@@ -68,6 +68,8 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
       title: values.title.trim(),
       starts_at: localTimeToDate(day, Number(time[1]), Number(time[2])).toISOString(),
       leader_character_id: values.leader || null,
+      // A raid of another size goes back to the usual mix of roles.
+      ...(raid && raid.size !== instance.size ? { tanks: null, healers: null } : {}),
     }
     setSaving(true)
     const result = raid
