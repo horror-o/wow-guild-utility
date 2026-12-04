@@ -757,6 +757,7 @@ legend {
     0 0 0 8px var(--bronze);
   animation: lay-table 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* No opacity here or on any element between the table and the pins: it flattens the 3D and the pins lie down. */
 @keyframes lay-table {
   from {
     transform: rotateX(0deg);
@@ -860,6 +861,7 @@ legend {
   flex-direction: column;
   align-items: center;
 }
+/* Hover changes colour rather than lifting the pin: a transform transition inside the table flattens the pins in Chromium. */
 .pin:hover .pin-name {
   color: var(--text-strong);
 }
