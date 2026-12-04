@@ -157,7 +157,7 @@ export function RaidsPage() {
                 </span>
               </p>
               <div>
-                <span className="raid-count" style={{ color: summary.issues.length ? 'var(--warn)' : 'var(--good)' }}>
+                <span className="raid-count">
                   {summary.placed} of {summary.size}
                 </span>
                 {summary.issues.length > 0 && (
