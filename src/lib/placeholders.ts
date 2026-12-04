@@ -1,3 +1,4 @@
+import { rolesOf } from './characters'
 import { classRoles } from './raids'
 import type { Character, RaidPlaceholder, RaidRole, SignupWithCharacter } from './types'
 
@@ -29,6 +30,7 @@ export function placeholderEntry(
       class: p.class,
       spec: null,
       role: p.role,
+      roles: classRoles(p.class),
       level: 60,
       is_main: false,
       ready_for_raids: false,
@@ -49,12 +51,12 @@ export function raidPlaceholderEntries(placeholders: RaidPlaceholder[], characte
   )
 }
 
-/** Reserves who could take a placeholder's place: its class first, then anyone who can play the role. */
+/** Reserves who could take a placeholder's place: its class first, then anyone else who picked the role. */
 export function swapCandidates(
   placeholder: { class: string; role: RaidRole },
   reserves: SignupWithCharacter[],
 ): SignupWithCharacter[] {
-  const can = reserves.filter((s) => s.answer !== 'absent' && classRoles(s.character.class).includes(placeholder.role))
+  const can = reserves.filter((s) => s.answer !== 'absent' && rolesOf(s.character).includes(placeholder.role))
   return [
     ...can.filter((s) => s.character.class === placeholder.class),
     ...can.filter((s) => s.character.class !== placeholder.class),

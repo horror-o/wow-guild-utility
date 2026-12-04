@@ -25,6 +25,7 @@ import {
   playedRole,
   raidComposition,
   reserveList,
+  switchRoles,
   teamSummary,
 } from '../lib/raids'
 import { supabase } from '../lib/supabase'
@@ -110,8 +111,8 @@ export function RaidsPage() {
   // With nothing booked, the table still shows the places of a 10 player team.
   const table = formation(lineUp, summary?.open ?? composition(10), narrow ? 3 : 6)
   const chosen = table.pins.find((p) => pinKey(p) === selected)
-  // Leaders can switch the selected player to any role their class can play.
-  const roleChoices = leads && chosen?.kind === 'player' ? classRoles(chosen.signup.character.class) : []
+  // Leaders can switch the selected player to any role they picked for the character.
+  const roleChoices = leads && chosen?.kind === 'player' ? switchRoles(chosen.signup) : []
   const mine = raidSignups.find((s) => s.player_id === me)
   // The leading character's name. The person's name is only for raids saved before leaders were characters.
   const leaderName =

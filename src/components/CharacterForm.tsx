@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import {
   RAID_ROLES,
+  classRoles,
   normaliseName,
   rolesFor,
+  rolesOf,
   specsFor,
+  tidyRoles,
   validateCharacter,
   type CharacterErrors,
   type CharacterInput,
 } from '../lib/characters'
-import type { Character, WowClass } from '../lib/types'
+import type { Character, RaidRole, WowClass } from '../lib/types'
 
 interface Props {
   classes: WowClass[]
@@ -18,7 +21,7 @@ interface Props {
   onCancel?: () => void
 }
 
-const blank: CharacterInput = { name: '', class: '', spec: '', role: 'damage', ready_for_raids: false }
+const blank: CharacterInput = { name: '', class: '', spec: '', role: 'damage', roles: ['damage'], ready_for_raids: false }
 
 export function CharacterForm({ classes, existing, initial, onSave, onCancel }: Props) {
   const [values, setValues] = useState<CharacterInput>(
@@ -28,6 +31,7 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
           class: initial.class,
           spec: initial.spec ?? '',
           role: initial.role,
+          roles: rolesOf(initial),
           ready_for_raids: initial.ready_for_raids,
         }
       : blank,
@@ -45,11 +49,22 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
   if (values.spec && specs.length > 0 && !specNames.includes(values.spec)) specNames.push(values.spec)
 
   const allowedRoles = rolesFor(values.class, values.spec)
+  const otherRoles = values.class ? RAID_ROLES.filter((r) => r.value !== values.role && classRoles(values.class).includes(r.value)) : []
 
-  /** Keeps the role one the class and spec can fill. */
+  /** Keeps the main role one the class and spec can fill, and the others ones the class can. */
   function fitRole(v: CharacterInput): CharacterInput {
-    const roles = rolesFor(v.class, v.spec)
-    return roles.includes(v.role) ? v : { ...v, role: roles[0] }
+    const allowed = rolesFor(v.class, v.spec)
+    const role = allowed.includes(v.role) ? v.role : allowed[0]
+    return { ...v, role, roles: tidyRoles(v.class, role, v.roles) }
+  }
+
+  /** A new main role keeps the old one as another role they play. */
+  function chooseMain(role: RaidRole) {
+    setValues((v) => fitRole({ ...v, role, roles: [...v.roles, v.role] }))
+  }
+
+  function toggleRole(role: RaidRole, on: boolean) {
+    setValues((v) => fitRole({ ...v, roles: on ? [...v.roles, role] : v.roles.filter((r) => r !== role) }))
   }
 
   function chooseClass(name: string) {
@@ -62,7 +77,12 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    const input = { ...values, name: normaliseName(values.name), spec: values.spec.trim() }
+    const input = {
+      ...values,
+      name: normaliseName(values.name),
+      spec: values.spec.trim(),
+      roles: tidyRoles(values.class, values.role, values.roles),
+    }
     const found = validateCharacter(input, existing, initial?.id)
     setErrors(found)
     if (Object.keys(found).length > 0) return
@@ -116,7 +136,7 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
         {errors.spec && <span className="error">{errors.spec}</span>}
       </label>
       <fieldset>
-        <legend>Raid role</legend>
+        <legend>Main role</legend>
         <div className="segmented">
           {RAID_ROLES.map((r) => (
             <label key={r.value}>
@@ -126,7 +146,7 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
                 value={r.value}
                 checked={values.role === r.value}
                 disabled={!allowedRoles.includes(r.value)}
-                onChange={() => set('role', r.value)}
+                onChange={() => chooseMain(r.value)}
               />
               {r.label}
             </label>
@@ -134,6 +154,26 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
         </div>
         {errors.role && <span className="error">{errors.role}</span>}
       </fieldset>
+      {otherRoles.length > 0 && (
+        <fieldset>
+          <legend>Also plays</legend>
+          <div className="segmented">
+            {otherRoles.map((r) => (
+              <label key={r.value}>
+                <input
+                  type="checkbox"
+                  name="roles"
+                  value={r.value}
+                  checked={values.roles.includes(r.value)}
+                  onChange={(e) => toggleRole(r.value, e.target.checked)}
+                />
+                {r.label}
+              </label>
+            ))}
+          </div>
+          {errors.roles && <span className="error">{errors.roles}</span>}
+        </fieldset>
+      )}
       <label className="checkbox">
         <input
           type="checkbox"

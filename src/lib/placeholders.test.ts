@@ -10,6 +10,7 @@ function reserve(id: string, cls: string, role: RaidRole, answer: SignupWithChar
     class: cls,
     spec: null,
     role,
+    roles: [role],
     level: 60,
     is_main: true,
     ready_for_raids: true,
@@ -46,8 +47,13 @@ describe('raidPlaceholderEntries', () => {
 })
 
 describe('swapCandidates', () => {
-  it('offers the same class first, then anyone who can play the role', () => {
-    const list = [reserve('druid', 'Druid', 'tank'), reserve('mage', 'Mage', 'damage'), reserve('priest', 'Priest', 'damage')]
+  it('offers the same class first, then anyone who picked the role', () => {
+    const druid = reserve('druid', 'Druid', 'tank')
+    druid.character.roles = ['tank', 'healer']
+    const priest = reserve('priest', 'Priest', 'damage')
+    priest.character.roles = ['damage', 'healer']
+    const shadow = reserve('shadow', 'Priest', 'damage')
+    const list = [druid, reserve('mage', 'Mage', 'damage'), shadow, priest]
     expect(swapCandidates({ class: 'Priest', role: 'healer' }, list).map((s) => s.id)).toEqual(['priest', 'druid'])
   })
 

@@ -10,8 +10,8 @@ function player(id: string, name: string, role: Player['role'] = 'member'): Play
   return { id, discord_id: null, display_name: name, avatar_url: null, role, timezone: 'Australia/Adelaide', created_at: '' }
 }
 
-function character(id: string, owner: string, name: string, cls: string, role: Character['role'], main = true): Character {
-  return { id, owner_id: owner, name, class: cls, spec: null, role, level: 60, is_main: main, ready_for_raids: true, created_at: '' }
+function character(id: string, owner: string, name: string, cls: string, role: Character['role'], main = true, roles = [role]): Character {
+  return { id, owner_id: owner, name, class: cls, spec: null, role, roles, level: 60, is_main: main, ready_for_raids: true, created_at: '' }
 }
 
 function evening(player_id: string, weekday: number, from: number, to: number, time_zone = 'Australia/Adelaide'): AvailabilityRow[] {
@@ -33,7 +33,7 @@ function input(extra: Partial<ExportInput> = {}): ExportInput {
     characters: [
       character('c1', 'p1', 'Grom Hammer', 'Warrior', 'tank'),
       character('c2', 'p1', 'Zug Zug', 'Priest', 'healer', false),
-      character('c3', 'p2', 'Vol Jin', 'Druid', 'damage'),
+      character('c3', 'p2', 'Vol Jin', 'Druid', 'damage', true, ['healer', 'damage']),
     ],
     notes: [{ player_id: 'p2', note: 'raids with Sam', updated_by: 'p1', updated_at: '' }],
     availability: [],
@@ -107,9 +107,11 @@ describe('buildExport', () => {
     expect(sam.site_role).toBe('officer')
     expect(sam.officer_note).toBeNull()
     expect(sam.characters.map((c) => c.name)).toEqual(['Grom Hammer', 'Zug Zug'])
-    expect(sam.characters[0].can_play).toEqual(['tank', 'damage'])
+    expect(sam.characters[0].can_play).toEqual(['tank'])
+    expect(sam.characters[0].class_can_play).toEqual(['tank', 'damage'])
     expect(data.players[0].officer_note).toBe('raids with Sam')
-    expect(data.players[0].characters[0].can_play).toEqual(['tank', 'healer', 'damage'])
+    expect(data.players[0].characters[0].can_play).toEqual(['damage', 'healer'])
+    expect(data.players[0].characters[0].class_can_play).toEqual(['tank', 'healer', 'damage'])
     expect(data.raid_instances.map((i) => i.name)).toEqual(['Barrow Deeps', 'Hyjal Summit'])
     expect(data.usual_mix['10']).toEqual({ tank: 2, healer: 3, damage: 5 })
   })

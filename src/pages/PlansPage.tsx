@@ -7,7 +7,7 @@ import { RoleMix } from '../components/RoleMix'
 import { SandTable } from '../components/SandTable'
 import { Token } from '../components/Token'
 import { WaxSeal } from '../components/WaxSeal'
-import { describeSaveError } from '../lib/characters'
+import { describeSaveError, rolesOf } from '../lib/characters'
 import { useMediaQuery } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { canPlanRaids } from '../lib/permissions'
@@ -22,7 +22,7 @@ import {
   planTeam,
   storedRole,
 } from '../lib/plans'
-import { classRoles, composition, formation, pinKey, playedRole, raidComposition } from '../lib/raids'
+import { classRoles, composition, formation, pinKey, playedRole, raidComposition, switchRoles } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import { RAID_LENGTH_MS, dayKey, formatShortTime, localToday, monthName, weekStart, weekdayName } from '../lib/time'
 import type { Character, Raid, RaidPlan, RaidRole, SignupWithCharacter } from '../lib/types'
@@ -121,9 +121,9 @@ function Planner() {
         .update({ role: isPlaceholder(s) ? role : storedRole(s.character, role) })
         .eq('id', s.id),
     )
-  // A placeholder handed to a real character keeps its role where the character's class can play it.
+  // A placeholder handed to a real character keeps its role where the character plays it.
   const fill = (s: SignupWithCharacter, c: Character) => {
-    const role = classRoles(c.class).includes(playedRole(s)) ? playedRole(s) : c.role
+    const role = rolesOf(c).includes(playedRole(s)) ? playedRole(s) : c.role
     return run(() =>
       supabase
         .from('raid_plan_slots')
@@ -553,7 +553,7 @@ function Chosen({
   onRemove: () => void
 }) {
   const c = entry.character
-  const roles = classRoles(c.class)
+  const roles = placeholder ? classRoles(c.class) : switchRoles(entry)
   return (
     <>
       <div className="focus-who" data-class={classKey(c.class)}>

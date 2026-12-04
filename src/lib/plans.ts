@@ -1,4 +1,4 @@
-import { RAID_ROLES } from './characters'
+import { RAID_ROLES, rolesOf } from './characters'
 import { isPlaceholder, placeholderEntry } from './placeholders'
 import { classRoles, teamSummary, type TeamSummary } from './raids'
 import type { Character, RaidPlan, RaidPlanSlot, RaidRole, SignupWithCharacter } from './types'
@@ -56,9 +56,9 @@ export function planSummary(
 }
 
 export interface Candidates {
-  /** Characters whose own role is the one wanted. */
+  /** Characters whose main role is the one wanted. */
   plays: Character[]
-  /** Characters whose class could switch to it. */
+  /** Characters who also play it. */
   could: Character[]
 }
 
@@ -79,7 +79,7 @@ export function candidates(characters: Character[], team: SignupWithCharacter[],
   if (!role) return { plays: free, could: [] }
   return {
     plays: free.filter((c) => c.role === role),
-    could: free.filter((c) => c.role !== role && classRoles(c.class).includes(role)),
+    could: free.filter((c) => c.role !== role && rolesOf(c).includes(role)),
   }
 }
 
