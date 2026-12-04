@@ -84,40 +84,71 @@ export function pinKey(pin: Pin): string {
 export interface Formation {
   boss: Spot
   pins: Pin[]
+  /**
+   * The table's length against a standard one. Spots are in percent of a
+   * standard table, so on a longer table `y` runs past 100.
+   */
+  length: number
+  /** The first and last row of each role, for the painted labels. */
+  bands: Partial<Record<RaidRole, [number, number]>>
 }
 
-/** Each role's band down the table, in percent: tanks nearest the boss, healers at the back. */
-const BANDS: Record<RaidRole, [number, number]> = {
-  tank: [25, 31],
-  damage: [48, 64],
-  healer: [82, 92],
-}
+/** Where the first and last rows sit on a standard table. */
+const FRONT = 30
+const BACK = 89
+/** Rows of one role are never closer than this. */
+const MIN_ROW = 12
+/** The gap between roles, in rows. */
+const ROLE_GAP = 1.6
 
 /**
- * Lays the team out on the table. Rows hold at most `perRow` people, spread
- * across the middle of the table and curved so the ends lean towards the boss.
- * Positions are percentages of the table.
+ * Lays the team out on the table: tanks nearest the boss, healers at the back.
+ * Rows hold at most `perRow` people, spread across the middle and curved so
+ * the ends lean towards the boss. Rows of the same width are staggered so
+ * nobody stands right behind someone else. A team with more rows than fit
+ * gets a longer table rather than crowding.
  */
 export function formation(
   team: SignupWithCharacter[],
   open: Record<RaidRole, number>,
   perRow: number,
 ): Formation {
-  const pins: Pin[] = []
+  const groups: { role: RaidRole; rows: (SignupWithCharacter | null)[][] }[] = []
   for (const role of ROLE_ORDER) {
     const people = team
       .filter((s) => s.character.role === role)
       .sort((a, b) => a.character.class.localeCompare(b.character.class) || a.character.name.localeCompare(b.character.name))
     const slots: (SignupWithCharacter | null)[] = [...people, ...Array<null>(open[role]).fill(null)]
     if (slots.length === 0) continue
-    const rows = Math.ceil(slots.length / perRow)
-    const [top, bottom] = BANDS[role]
-    for (let r = 0; r < rows; r++) {
-      const row = slots.slice(Math.round((r * slots.length) / rows), Math.round(((r + 1) * slots.length) / rows))
-      const y = rows === 1 ? (top + bottom) / 2 + 2 : top + ((bottom - top) * r) / (rows - 1)
-      const step = row.length > 1 ? Math.min(row.length <= 3 ? (perRow <= 3 ? 32 : 24) : 18, 76 / (row.length - 1)) : 0
+    const count = Math.ceil(slots.length / perRow)
+    const rows = Array.from({ length: count }, (_, r) =>
+      slots.slice(Math.round((r * slots.length) / count), Math.round(((r + 1) * slots.length) / count)),
+    )
+    groups.push({ role, rows })
+  }
+
+  const units = groups.reduce((n, g) => n + g.rows.length - 1, 0) + Math.max(0, groups.length - 1) * ROLE_GAP
+  const pitch = units > 0 ? Math.max(MIN_ROW, (BACK - FRONT) / units) : 0
+  const length = Math.max(1, (FRONT + units * pitch + 100 - BACK) / 100)
+
+  const pins: Pin[] = []
+  const bands: Formation['bands'] = {}
+  let y = units > 0 ? FRONT : (FRONT + BACK) / 2
+  groups.forEach(({ role, rows }, g) => {
+    if (g > 0) y += pitch * ROLE_GAP
+    const first = y
+    const widest = Math.max(...rows.map((row) => row.length))
+    const staggered = rows.some((row, r) => r > 0 && row.length === rows[r - 1].length)
+    const step = widest > 1 ? Math.min(widest <= 3 ? (perRow <= 3 ? 32 : 24) : 18, 76 / (widest - (staggered ? 0.5 : 1))) : 0
+    let run = 0
+    rows.forEach((row, r) => {
+      if (r > 0) y += pitch
+      // Rows of different widths fall between each other on their own. A run of equal rows swings left and right.
+      run = r > 0 && row.length === rows[r - 1].length ? run + 1 : 0
+      const inRun = run > 0 || row.length === rows[r + 1]?.length
+      const shift = inRun ? (run % 2 === 0 ? -step / 4 : step / 4) : 0
       row.forEach((slot, i) => {
-        const x = 50 + (i - (row.length - 1) / 2) * step
+        const x = 50 + shift + (i - (row.length - 1) / 2) * step
         const lean = 6 * ((x - 50) / 38) ** 2
         const spot = { x: round(x), y: round(y - lean) }
         pins.push(
@@ -126,9 +157,10 @@ export function formation(
             : { kind: 'open', role, key: `${role}-${r}-${i}`, ...spot },
         )
       })
-    }
-  }
-  return { boss: { x: 50, y: 9 }, pins }
+    })
+    bands[role] = [round(first), round(y)]
+  })
+  return { boss: { x: 50, y: 9 }, pins, length: round(length), bands }
 }
 
 function round(n: number): number {
