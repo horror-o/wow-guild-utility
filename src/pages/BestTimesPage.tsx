@@ -11,7 +11,7 @@ import {
   canFill,
   crowd,
   guildWeek,
-  heatRange,
+  gridHours,
   roleCounts,
   rowsIn,
   slotRange,
@@ -25,7 +25,7 @@ import { classKey } from '../lib/icons'
 import { canViewRoster } from '../lib/permissions'
 import { composition } from '../lib/raids'
 import { supabase } from '../lib/supabase'
-import { TIME_ZONE, localToday, weekStart, weekdayOf } from '../lib/time'
+import { TIME_ZONE, dayKey, localToday, parseDayKey, weekStart, weekdayOf } from '../lib/time'
 import type { Character, Player, RaidRole } from '../lib/types'
 
 type View = 'all' | RaidRole
@@ -92,9 +92,12 @@ export function BestTimesPage() {
 
   const people = useMemo(() => buildPeople(players, characters), [players, characters])
   // Everyone entered their week in their own zone. Show it all in this device's.
-  const local = useMemo(() => rowsIn(rows, TIME_ZONE, weekStart(localToday())), [rows])
+  const weekKey = dayKey(weekStart(localToday(now)))
+  const week = useMemo(() => parseDayKey(weekKey) ?? weekStart(localToday()), [weekKey])
+  const local = useMemo(() => rowsIn(rows, TIME_ZONE, week), [rows, week])
   const index = useMemo(() => guildWeek(local), [local])
-  const range = useMemo(() => heatRange(index.keys()), [index])
+  // The guild's raid hours, noon to 3 am in Adelaide, in this device's time.
+  const range = useMemo(() => gridHours(TIME_ZONE, week), [week])
   const slots = useMemo(() => slotRange(range.first, range.last), [range])
   const responded = useMemo(() => new Set(rows.map((r) => r.player_id)), [rows])
   const missing = people.filter((p) => !responded.has(p.id))
