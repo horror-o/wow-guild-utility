@@ -19,10 +19,10 @@ export interface AvailabilityRow {
   updated_at: string
 }
 
-/** The guild's raid hours start at noon Adelaide time. */
-export const FIRST_SLOT = 24
-/** And end at 3 am, this being the half hour from 2:30. */
-export const LAST_SLOT = 53
+/** The guild's raid hours start at 9 am Adelaide time. */
+export const FIRST_SLOT = 18
+/** And end at 2 am, this being the half hour from 1:30. */
+export const LAST_SLOT = 51
 const DAY = 48
 const WEEK = 7 * DAY
 
@@ -41,8 +41,8 @@ export interface GridHours {
 }
 
 /**
- * The guild's raid hours, noon to 3 am in Adelaide, moved into another zone
- * and widened to whole hours. A Perth player gets 9 am to 1 am. Daylight
+ * The guild's raid hours, 9 am to 2 am in Adelaide, moved into another zone
+ * and widened to whole hours. A Perth player gets 6 am to midnight. Daylight
  * saving is taken from the week starting on `week`.
  */
 export function gridHours(zone: string, week: Day): GridHours {

@@ -96,7 +96,7 @@ export function BestTimesPage() {
   const week = useMemo(() => parseDayKey(weekKey) ?? weekStart(localToday()), [weekKey])
   const local = useMemo(() => rowsIn(rows, TIME_ZONE, week), [rows, week])
   const index = useMemo(() => guildWeek(local), [local])
-  // The guild's raid hours, noon to 3 am in Adelaide, in this device's time.
+  // The guild's raid hours, 9 am to 2 am in Adelaide, in this device's time.
   const range = useMemo(() => gridHours(TIME_ZONE, week), [week])
   const slots = useMemo(() => slotRange(range.first, range.last), [range])
   const responded = useMemo(() => new Set(rows.map((r) => r.player_id)), [rows])

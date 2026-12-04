@@ -176,12 +176,12 @@ describe('bestStarts', () => {
     expect(start).toMatchObject({ team: false, teamIfNeeded: true })
   })
 
-  it('stays inside the evening, which ends at 3 am', () => {
-    const index = guildWeek(rows(ten, 4, 48, 54))
+  it('stays inside the evening, which ends at 2 am', () => {
+    const index = guildWeek(rows(ten, 4, 46, 52))
     const starts = bestStarts(index, ten, 10, 6)
     expect(starts).toHaveLength(1)
-    expect(starts[0].slot).toBe(48)
-    expect(windowLabel(4, 48, 6)).toBe('Friday 12 am to 3 am')
+    expect(starts[0].slot).toBe(46)
+    expect(windowLabel(4, 46, 6)).toBe('Thursday 11 pm to 2 am')
   })
 })
 
@@ -233,18 +233,18 @@ describe('time zones', () => {
   })
 
   it('shows the guild raid hours in each zone', () => {
-    // Noon to 3 am in Adelaide.
-    expect(gridHours(ADL, WEEK)).toEqual({ first: 24, last: 53, dayStart: 6 })
-    // 9:30 am to 12:30 am in Perth, widened to whole hours.
-    expect(gridHours('Australia/Perth', WEEK)).toEqual({ first: 18, last: 49, dayStart: 2 })
-    // 11:30 am to 2:30 am in Brisbane, which has no daylight saving.
-    expect(gridHours('Australia/Brisbane', WEEK)).toEqual({ first: 22, last: 53, dayStart: 6 })
-    // 5:30 pm to 8:30 am in Los Angeles.
-    expect(gridHours('America/Los_Angeles', WEEK)).toEqual({ first: 34, last: 65, dayStart: 18 })
-    // 3:30 pm to 6:30 am in Honolulu.
-    expect(gridHours('Pacific/Honolulu', WEEK)).toEqual({ first: 30, last: 61, dayStart: 14 })
-    // In the Azores noon Adelaide is 12:30 am, so the hours sit after midnight on the evening before.
-    expect(gridHours('Atlantic/Azores', WEEK)).toEqual({ first: 48, last: 79, dayStart: 32 })
+    // 9 am to 2 am in Adelaide.
+    expect(gridHours(ADL, WEEK)).toEqual({ first: 18, last: 51, dayStart: 4 })
+    // 6:30 am to 11:30 pm in Perth, widened to whole hours.
+    expect(gridHours('Australia/Perth', WEEK)).toEqual({ first: 12, last: 47, dayStart: 0 })
+    // 8:30 am to 1:30 am in Brisbane, which has no daylight saving.
+    expect(gridHours('Australia/Brisbane', WEEK)).toEqual({ first: 16, last: 51, dayStart: 4 })
+    // 2:30 pm to 7:30 am in Los Angeles.
+    expect(gridHours('America/Los_Angeles', WEEK)).toEqual({ first: 28, last: 63, dayStart: 16 })
+    // 12:30 pm to 5:30 am in Honolulu.
+    expect(gridHours('Pacific/Honolulu', WEEK)).toEqual({ first: 24, last: 59, dayStart: 12 })
+    // In Moscow 9 am Adelaide is 1:30 am, so the hours sit after midnight on the evening before.
+    expect(gridHours('Europe/Moscow', WEEK)).toEqual({ first: 50, last: 85, dayStart: 38 })
   })
 })
 
