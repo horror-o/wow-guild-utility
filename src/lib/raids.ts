@@ -1,5 +1,6 @@
+import { rolesFor } from './characters'
 import { isOfficer } from './permissions'
-import type { AppRole, Character, RaidRole, SignupWithCharacter } from './types'
+import type { AppRole, Character, Raid, RaidRole, SignupWithCharacter } from './types'
 
 /** How many of each role a full team wants, by raid size. */
 export function composition(size: number): Record<RaidRole, number> {
@@ -15,6 +16,33 @@ export function composition(size: number): Record<RaidRole, number> {
 }
 
 export const ROLE_ORDER: RaidRole[] = ['tank', 'damage', 'healer']
+
+/** The mix of roles a raid wants: what a leader set, or the usual one for its size. */
+export function raidComposition(raid: Pick<Raid, 'size' | 'tanks' | 'healers'>): Record<RaidRole, number> {
+  if (raid.tanks == null || raid.healers == null) return composition(raid.size)
+  return { tank: raid.tanks, healer: raid.healers, damage: Math.max(0, raid.size - raid.tanks - raid.healers) }
+}
+
+/** One more or one fewer tank or healer, with damage taking up the difference. Null when it doesn't fit. */
+export function stepComposition(
+  want: Record<RaidRole, number>,
+  role: 'tank' | 'healer',
+  by: 1 | -1,
+): { tanks: number; healers: number } | null {
+  const next = { ...want, [role]: want[role] + by, damage: want.damage - by }
+  if (next[role] < 0 || next.damage < 0) return null
+  return { tanks: next.tank, healers: next.healer }
+}
+
+/** The role someone plays in a raid: what a leader set, or their character's own. */
+export function playedRole(s: { role: RaidRole | null; character: Pick<Character, 'role'> }): RaidRole {
+  return s.role ?? s.character.role
+}
+
+/** The roles a character's class can play, whatever spec they have now. */
+export function classRoles(className: string): RaidRole[] {
+  return rolesFor(className, '')
+}
 
 const ROLE_NOUNS: Record<RaidRole, [string, string]> = {
   tank: ['a tank', 'tanks'],
@@ -32,10 +60,14 @@ export interface TeamSummary {
   issues: string[]
 }
 
-export function teamSummary(size: number, team: SignupWithCharacter[], hasLeader: boolean): TeamSummary {
-  const want = composition(size)
+export function teamSummary(
+  size: number,
+  team: SignupWithCharacter[],
+  hasLeader: boolean,
+  want: Record<RaidRole, number> = composition(size),
+): TeamSummary {
   const have: Record<RaidRole, number> = { tank: 0, healer: 0, damage: 0 }
-  for (const s of team) have[s.character.role] += 1
+  for (const s of team) have[playedRole(s)] += 1
   let left = Math.max(0, size - team.length)
   const open: Record<RaidRole, number> = { tank: 0, healer: 0, damage: 0 }
   for (const role of ['tank', 'healer', 'damage'] as RaidRole[]) {
@@ -63,8 +95,14 @@ export function reserveList(signups: SignupWithCharacter[]): SignupWithCharacter
 
 /** The first reserve who plays `role`, for an open place. */
 export function firstReserveFor(role: RaidRole, reserves: SignupWithCharacter[]): SignupWithCharacter | undefined {
-  return reserves.find((s) => s.character.role === role && s.answer === 'coming')
-    ?? reserves.find((s) => s.character.role === role)
+  return reserves.find((s) => playedRole(s) === role && s.answer === 'coming')
+    ?? reserves.find((s) => playedRole(s) === role)
+}
+
+/** The first reserve whose class could switch to `role`, when nobody plays it. */
+export function firstReserveWhoCould(role: RaidRole, reserves: SignupWithCharacter[]): SignupWithCharacter | undefined {
+  const could = (s: SignupWithCharacter) => playedRole(s) !== role && classRoles(s.character.class).includes(role)
+  return reserves.find((s) => could(s) && s.answer === 'coming') ?? reserves.find(could)
 }
 
 // The sand table ----------------------------------------------------------------
@@ -117,7 +155,7 @@ export function formation(
   const groups: { role: RaidRole; rows: (SignupWithCharacter | null)[][] }[] = []
   for (const role of ROLE_ORDER) {
     const people = team
-      .filter((s) => s.character.role === role)
+      .filter((s) => playedRole(s) === role)
       .sort((a, b) => a.character.class.localeCompare(b.character.class) || a.character.name.localeCompare(b.character.name))
     const slots: (SignupWithCharacter | null)[] = [...people, ...Array<null>(open[role]).fill(null)]
     if (slots.length === 0) continue

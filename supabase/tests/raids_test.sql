@@ -164,6 +164,58 @@ begin
   end;
 end $$;
 
+-- Raid leaders change the mix of roles for a raid and the role someone plays in it.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000012', false);
+select public.set_raid_roles('00000000-0000-0000-0000-0000000000a1', 3, 2);
+select public.set_signup_role((select id from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a1'
+  and player_id = '00000000-0000-0000-0000-000000000013'), 'healer');
+do $$ begin
+  assert (select tanks = 3 and healers = 2 from public.raids where id = '00000000-0000-0000-0000-0000000000a1'), 'mix set';
+  assert (select role from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a1'
+          and player_id = '00000000-0000-0000-0000-000000000013') = 'healer', 'role set';
+  begin
+    perform public.set_raid_roles('00000000-0000-0000-0000-0000000000a1', 6, 5);
+    raise exception 'FAIL: more roles than places' using errcode = 'assert_failure';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- Members can't change roles, even on their own signup. A new character plays its own role.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
+do $$ begin
+  begin
+    perform public.set_raid_roles('00000000-0000-0000-0000-0000000000a1', 1, 1);
+    raise exception 'FAIL: member changed the mix' using errcode = 'assert_failure';
+  exception when raise_exception then null;
+  end;
+  begin
+    perform public.set_signup_role((select id from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a1'
+      and player_id = '00000000-0000-0000-0000-000000000013'), 'tank');
+    raise exception 'FAIL: member changed a role' using errcode = 'assert_failure';
+  exception when raise_exception then null;
+  end;
+  begin
+    update public.raid_signups set role = 'tank' where player_id = '00000000-0000-0000-0000-000000000013';
+    raise exception 'FAIL: member wrote a role' using errcode = 'assert_failure';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+update public.raid_signups
+  set character_id = case when character_id = '00000000-0000-0000-0000-0000000000c1'
+    then '00000000-0000-0000-0000-0000000000c2'::uuid else '00000000-0000-0000-0000-0000000000c1'::uuid end
+  where raid_id = '00000000-0000-0000-0000-0000000000a1' and player_id = '00000000-0000-0000-0000-000000000013';
+do $$ begin
+  assert (select role is null from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a1'
+          and player_id = '00000000-0000-0000-0000-000000000013'), 'new character plays its own role';
+end $$;
+
+-- Both empty is the usual mix again.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000012', false);
+select public.set_raid_roles('00000000-0000-0000-0000-0000000000a1', null, null);
+do $$ begin
+  assert (select tanks is null and healers is null from public.raids where id = '00000000-0000-0000-0000-0000000000a1'), 'usual mix';
+end $$;
+
 -- A raid whose leading character is deleted has no leader.
 reset role;
 insert into public.characters (id, owner_id, name, class, role) values

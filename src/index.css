@@ -643,6 +643,49 @@ legend {
   line-height: 1.1;
   color: var(--text-strong);
 }
+/* Tanks and healers wanted, for leaders. Damage fills the rest. */
+.role-mix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--muted);
+}
+.role-mix-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.role-mix .n {
+  min-width: 1.3em;
+  font-family: Cinzel, Georgia, serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-align: center;
+  color: var(--text-strong);
+}
+.role-mix .step {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+}
+.role-mix .step:hover:not(:disabled) {
+  color: var(--text-strong);
+  border-color: var(--gold);
+}
+.role-mix .step:disabled {
+  opacity: 0.35;
+}
+.role-mix .link-button {
+  font-size: 0.9rem;
+}
 .issues {
   margin: 4px 0 0;
   padding: 0;
@@ -1193,6 +1236,18 @@ legend {
 }
 .facts dd {
   margin: 0;
+}
+.segmented.small {
+  display: inline-flex;
+}
+.segmented.small > button {
+  padding: 4px 9px;
+  font-size: 0.88rem;
+}
+.facts dd > .segmented + .role-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
 }
 .reserves {
   margin: 0;

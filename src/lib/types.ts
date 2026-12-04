@@ -53,6 +53,9 @@ export interface Raid {
   title: string
   starts_at: string
   size: number
+  /** Tanks and healers wanted, or null for the usual mix. Damage fills the rest. */
+  tanks: number | null
+  healers: number | null
   /** The character leading the raid. Any character on the site can lead. */
   leader_character_id: string | null
   /** The person who owns the leading character. Set by the database. */
@@ -68,6 +71,8 @@ export interface Signup {
   player_id: string
   answer: SignupAnswer
   placement: SignupPlacement
+  /** The role played in this raid, or null for the character's own. */
+  role: RaidRole | null
   reserve_order: number
   created_at: string
 }

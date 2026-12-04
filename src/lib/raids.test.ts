@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { composition, firstReserveFor, formation, leaderChoices, reserveList, teamSummary } from './raids'
+import {
+  composition,
+  firstReserveFor,
+  firstReserveWhoCould,
+  formation,
+  leaderChoices,
+  raidComposition,
+  reserveList,
+  stepComposition,
+  teamSummary,
+} from './raids'
 import type { Character, RaidRole, SignupWithCharacter } from './types'
 
 let n = 0
@@ -24,6 +34,7 @@ function signup(role: RaidRole, extra: Partial<SignupWithCharacter> = {}): Signu
     player_id: character.owner_id,
     answer: 'coming',
     placement: 'team',
+    role: null,
     reserve_order: n,
     created_at: `2026-12-0${n % 9}T00:00:00Z`,
     character,
@@ -164,5 +175,42 @@ describe('leaderChoices', () => {
 
   it('leaves out an empty group', () => {
     expect(leaderChoices([character('Alba', 'm')], players).map((g) => g.label)).toEqual(['Everyone else'])
+  })
+})
+
+describe('role mix', () => {
+  const druid = (role: RaidRole, extra: Partial<SignupWithCharacter> = {}) => {
+    const s = signup(role, extra)
+    return { ...s, character: { ...s.character, class: 'Druid' } }
+  }
+
+  it('uses the usual mix until a leader sets one', () => {
+    expect(raidComposition({ size: 20, tanks: null, healers: null })).toEqual(composition(20))
+    expect(raidComposition({ size: 20, tanks: 2, healers: 6 })).toEqual({ tank: 2, healer: 6, damage: 12 })
+  })
+
+  it('takes an extra tank or healer out of damage', () => {
+    expect(stepComposition(composition(10), 'healer', 1)).toEqual({ tanks: 2, healers: 4 })
+    expect(stepComposition(composition(10), 'tank', -1)).toEqual({ tanks: 1, healers: 3 })
+    expect(stepComposition({ tank: 0, healer: 3, damage: 7 }, 'tank', -1)).toBeNull()
+    expect(stepComposition({ tank: 2, healer: 8, damage: 0 }, 'healer', 1)).toBeNull()
+  })
+
+  it('counts people by the role they play in this raid', () => {
+    const team = [signup('tank'), signup('tank'), druid('damage', { role: 'healer' })]
+    const summary = teamSummary(10, team, true, { tank: 2, healer: 4, damage: 4 })
+    expect(summary.have).toEqual({ tank: 2, healer: 1, damage: 0 })
+    expect(summary.open).toEqual({ tank: 0, healer: 3, damage: 4 })
+    const { pins } = formation(team, summary.open, 6)
+    expect(pins.find((p) => p.kind === 'player' && p.signup.id === team[2].id)?.role).toBe('healer')
+  })
+
+  it('offers a reserve whose class could switch when nobody plays a role', () => {
+    const warrior = signup('damage', { placement: 'reserve', reserve_order: 1 })
+    const feral = druid('damage', { placement: 'reserve', reserve_order: 2 })
+    const list = reserveList([warrior, feral])
+    expect(firstReserveFor('healer', list)).toBeUndefined()
+    expect(firstReserveWhoCould('healer', list)?.id).toBe(feral.id)
+    expect(firstReserveWhoCould('damage', list)).toBeUndefined()
   })
 })
