@@ -25,9 +25,12 @@ export const ROLE_ICONS = {
 
 export const OPEN_PLACE_ICON = 'M12 7v10M7 12h10'
 
-/** The boss seal: Nessie on the loch, a nod to the guild's name, scowling. */
+/** The boss seal: Nessie on the loch, a nod to the guild's name. */
 export const BOSS_ICON =
-  'M4.6 17c0-3 .5-4.6.6-7H3c-1.2 0-1.9-1.1-1.3-2.1C2.6 4.2 4.6 2.6 6.6 2.6c2.2 0 3.4 1.7 3.4 3.9 0 4-1.7 6.5-1.7 10.5M6.7 7.3h.01M4.9 6.4l2.7-1.5M11 17c0-3.4 1.2-5 2.5-5s2.5 1.6 2.5 5M18 17c0-2.2 1-3.4 2.1-3.4.8 0 1.4.5 1.7 1.3M1.5 17h21M3 20.6c1.3-.9 2.5-.9 3.8 0s2.5.9 3.8 0 2.5-.9 3.8 0 2.5.9 3.8 0'
+  'M4.6 17c0-3 .5-4.6.6-7H3c-1.2 0-1.9-1.1-1.3-2.1C2.6 4.2 4.6 2.6 6.6 2.6c2.2 0 3.4 1.7 3.4 3.9 0 4-1.7 6.5-1.7 10.5M6.7 7.3h.01M11 17c0-3.4 1.2-5 2.5-5s2.5 1.6 2.5 5M18 17c0-2.2 1-3.4 2.1-3.4.8 0 1.4.5 1.7 1.3M1.5 17h21M3 20.6c1.3-.9 2.5-.9 3.8 0s2.5.9 3.8 0 2.5-.9 3.8 0 2.5.9 3.8 0'
+
+/** Nessie's scowl, drawn finer than the rest. */
+export const BOSS_BROW = 'M5 5.85l2.4-1.35'
 
 export function classIcon(className: string): string {
   return CLASS_ICONS[className] ?? UNKNOWN_CLASS_ICON

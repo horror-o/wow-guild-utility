@@ -1,4 +1,4 @@
-import { BOSS_ICON, ROLE_ICONS, classIcon } from '../lib/icons'
+import { BOSS_BROW, BOSS_ICON, ROLE_ICONS, classIcon } from '../lib/icons'
 import type { RaidRole } from '../lib/types'
 
 interface IconProps {
@@ -36,7 +36,22 @@ export function RoleIcon({ role, size = 16 }: { role: RaidRole; size?: number })
 }
 
 export function BossIcon({ size = 76 }: { size?: number }) {
-  return <Icon path={BOSS_ICON} size={size} />
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={BOSS_ICON} />
+      <path d={BOSS_BROW} strokeWidth={1.2} />
+    </svg>
+  )
 }
 
 /** The guild tabard: the tree on deep red with gold trim. */
