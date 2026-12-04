@@ -634,8 +634,14 @@ legend {
 .raid-when .meta {
   display: block;
 }
+/* The raid size, big and in the title's colour so it reads at a glance. */
 .raid-count {
+  display: block;
   font-family: Cinzel, Georgia, serif;
+  font-weight: 600;
+  font-size: 2em;
+  line-height: 1.1;
+  color: var(--text-strong);
 }
 .issues {
   margin: 4px 0 0;
