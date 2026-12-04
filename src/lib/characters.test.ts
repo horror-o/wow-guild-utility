@@ -4,6 +4,7 @@ import {
   describeSaveError,
   firstName,
   normaliseName,
+  rolesFor,
   specsFor,
   sortCharacters,
   validateCharacter,
@@ -55,6 +56,11 @@ describe('validateCharacter', () => {
     expect(validateCharacter(valid, [{ id: 'a', name: 'Grimtusk Ashborn' }], 'a')).toEqual({})
   })
 
+  it('refuses a role the spec cannot fill', () => {
+    expect(validateCharacter({ ...valid, class: 'Mage', spec: 'Frost', role: 'tank' }, []).role).toBeDefined()
+    expect(validateCharacter({ ...valid, class: 'Mage', spec: 'Frost', role: 'damage' }, [])).toEqual({})
+  })
+
   it('needs a class', () => {
     expect(validateCharacter({ ...valid, class: '' }, []).class).toBeDefined()
   })
@@ -66,9 +72,16 @@ describe('specsFor', () => {
       expect(specsFor(name)).toHaveLength(3)
     }
   })
-  it('knows which role a spec fills, when there is only one', () => {
-    expect(specsFor('Paladin').find((s) => s.name === 'Protection')?.role).toBe('tank')
-    expect(specsFor('Druid').find((s) => s.name === 'Feral')?.role).toBeUndefined()
+  it('knows the roles each spec can fill', () => {
+    expect(rolesFor('Mage', '')).toEqual(['damage'])
+    expect(rolesFor('Warlock', 'Destruction')).toEqual(['damage'])
+    expect(rolesFor('Druid', '')).toEqual(['tank', 'healer', 'damage'])
+    expect(rolesFor('Druid', 'Feral')).toEqual(['tank', 'damage'])
+    expect(rolesFor('Paladin', 'Holy')).toEqual(['healer'])
+    expect(rolesFor('Priest', '')).toEqual(['healer', 'damage'])
+  })
+  it('allows any role for a class added later', () => {
+    expect(rolesFor('Monk', '')).toEqual(['tank', 'healer', 'damage'])
   })
   it('has nothing for a class added later', () => {
     expect(specsFor('Monk')).toEqual([])

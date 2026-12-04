@@ -10,7 +10,7 @@ import { describeSaveError, sortCharacters } from '../lib/characters'
 import { useMediaQuery, useNow } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { canManageRaids, canManageTeams } from '../lib/permissions'
-import { firstReserveFor, formation, pinKey, reserveList, teamSummary } from '../lib/raids'
+import { composition, firstReserveFor, formation, pinKey, reserveList, teamSummary } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import {
   RAID_LENGTH_MS,
@@ -79,7 +79,8 @@ export function RaidsPage() {
   const reserves = reserveList(raidSignups)
   const absent = raidSignups.filter((s) => s.answer === 'absent')
   const summary = raid ? teamSummary(raid.size, team, Boolean(raid.leader_id)) : null
-  const table = raid && summary ? formation(team, summary.open, narrow ? 3 : 6) : { boss: { x: 50, y: 9 }, pins: [] }
+  // With nothing booked, the table still shows the places of a 10 player team.
+  const table = formation(team, summary?.open ?? composition(10), narrow ? 3 : 6)
   const chosen = table.pins.find((p) => pinKey(p) === selected)
   const mine = raidSignups.find((s) => s.player_id === me)
   const leader = players.find((p) => p.id === raid?.leader_id)
@@ -182,18 +183,7 @@ export function RaidsPage() {
           selected={selected}
           onSelect={(key) => setSelected(selected === key ? null : key)}
           leaderId={raid?.leader_id ?? null}
-          empty={
-            !loading && !raid ? (
-              <>
-                <span>No raids this week</span>
-                {officer && (
-                  <button type="button" className="button" onClick={() => setEditing('new')}>
-                    New raid
-                  </button>
-                )}
-              </>
-            ) : null
-          }
+          preview={!raid}
         />
 
         {(message || error) && (

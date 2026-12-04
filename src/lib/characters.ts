@@ -11,35 +11,36 @@ export const RAID_ROLES: { value: RaidRole; label: string }[] = [
 
 export interface Spec {
   name: string
-  /** Set when the spec only fills one raid role. */
-  role?: RaidRole
+  /** The raid roles the spec can fill. */
+  roles: RaidRole[]
 }
 
-const damage = (...names: string[]): Spec[] => names.map((name) => ({ name, role: 'damage' }))
+const spec = (name: string, ...roles: RaidRole[]): Spec => ({ name, roles })
+const damage = (...names: string[]): Spec[] => names.map((name) => spec(name, 'damage'))
 
 /** Talent trees in WoW Forever. */
 export const SPECS: Record<string, Spec[]> = {
-  Druid: [{ name: 'Balance', role: 'damage' }, { name: 'Feral' }, { name: 'Restoration', role: 'healer' }],
+  Druid: [spec('Balance', 'damage'), spec('Feral', 'tank', 'damage'), spec('Restoration', 'healer')],
   Hunter: damage('Beast Mastery', 'Marksmanship', 'Survival'),
   Mage: damage('Arcane', 'Fire', 'Frost'),
-  Paladin: [
-    { name: 'Holy', role: 'healer' },
-    { name: 'Protection', role: 'tank' },
-    { name: 'Retribution', role: 'damage' },
-  ],
-  Priest: [
-    { name: 'Discipline', role: 'healer' },
-    { name: 'Holy', role: 'healer' },
-    { name: 'Shadow', role: 'damage' },
-  ],
+  Paladin: [spec('Holy', 'healer'), spec('Protection', 'tank'), spec('Retribution', 'damage')],
+  Priest: [spec('Discipline', 'healer'), spec('Holy', 'healer'), spec('Shadow', 'damage')],
   Rogue: damage('Assassination', 'Combat', 'Subtlety'),
-  Shaman: [{ name: 'Elemental', role: 'damage' }, { name: 'Enhancement' }, { name: 'Restoration', role: 'healer' }],
+  Shaman: [spec('Elemental', 'damage'), spec('Enhancement', 'tank', 'damage'), spec('Restoration', 'healer')],
   Warlock: damage('Affliction', 'Demonology', 'Destruction'),
-  Warrior: [{ name: 'Arms', role: 'damage' }, { name: 'Fury', role: 'damage' }, { name: 'Protection', role: 'tank' }],
+  Warrior: [spec('Arms', 'damage'), spec('Fury', 'damage'), spec('Protection', 'tank')],
 }
 
 export function specsFor(className: string): Spec[] {
   return SPECS[className] ?? []
+}
+
+/** The roles a class can fill, narrowed to the spec once one is picked. */
+export function rolesFor(className: string, specName: string): RaidRole[] {
+  const specs = specsFor(className)
+  const chosen = specs.find((s) => s.name === specName)
+  const possible = new Set((chosen ? [chosen] : specs).flatMap((s) => s.roles))
+  return RAID_ROLES.map((r) => r.value).filter((role) => specs.length === 0 || possible.has(role))
 }
 
 export interface CharacterInput {
@@ -92,6 +93,7 @@ export function validateCharacter(
 
   if (!input.class) errors.class = 'Pick a class.'
   if (!input.role) errors.role = 'Pick a role.'
+  else if (!rolesFor(input.class, input.spec).includes(input.role)) errors.role = "That spec can't fill this role."
   if (input.spec.trim().length > 32) errors.spec = 'Keep the spec under 32 characters.'
 
   return errors

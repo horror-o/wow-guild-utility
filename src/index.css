@@ -413,6 +413,10 @@ legend {
 .segmented > * + * {
   border-left: 1px solid var(--line-strong);
 }
+.segmented > label:has(input:disabled) {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .segmented > label:has(input:checked),
 .segmented > button[aria-pressed='true'] {
   background: var(--panel-2);
@@ -864,6 +868,9 @@ legend {
   align-items: center;
 }
 /* Hover changes colour rather than lifting the pin: a transform transition inside the table flattens the pins in Chromium. */
+.pin:disabled {
+  pointer-events: none;
+}
 .pin:hover .pin-name {
   color: var(--text-strong);
 }
@@ -915,17 +922,6 @@ legend {
   border: 2px solid var(--blood);
   color: #f0d6b0;
   box-shadow: 0 0 26px color-mix(in srgb, var(--blood) 45%, transparent);
-}
-.table-empty {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 12px;
-  color: var(--muted);
-  font-family: Cinzel, Georgia, serif;
-  font-size: 1.1rem;
 }
 .table-legend {
   position: absolute;
