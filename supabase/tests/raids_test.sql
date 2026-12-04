@@ -36,6 +36,17 @@ insert into public.raids (id, instance, title, starts_at, size, leader_id) value
   ('00000000-0000-0000-0000-0000000000a2', 'Barrow Deeps', 'Team B', '2026-12-11 11:00+00', 10, null),
   ('00000000-0000-0000-0000-0000000000a3', 'Barrow Deeps', 'Tiny', '2026-12-14 09:00+00', 5, null);
 
+-- Any character can lead, and the person behind it follows. A leader given only
+-- as a person, as older pages do, leads on their main.
+update public.raids set leader_character_id = '00000000-0000-0000-0000-0000000000c2'
+  where id = '00000000-0000-0000-0000-0000000000a2';
+do $$ begin
+  assert (select leader_character_id from public.raids where id = '00000000-0000-0000-0000-0000000000a1')
+    = '00000000-0000-0000-0000-0000000000c4', 'person only leader gets a character';
+  assert (select leader_id from public.raids where id = '00000000-0000-0000-0000-0000000000a2')
+    = '00000000-0000-0000-0000-000000000013', 'member leads on their character';
+end $$;
+
 -- A member signs up their own character. It lands on the reserves even if they ask for the team.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
 insert into public.raid_signups (raid_id, character_id, player_id, placement) values
@@ -151,6 +162,22 @@ begin
     raise exception 'FAIL: team went over the raid size';
   exception when check_violation then null;
   end;
+end $$;
+
+-- A raid whose leading character is deleted has no leader.
+reset role;
+insert into public.characters (id, owner_id, name, class, role) values
+  ('00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-000000000014', 'Spare Lead', 'Priest', 'healer');
+update public.raids set leader_character_id = '00000000-0000-0000-0000-0000000000c5'
+  where id = '00000000-0000-0000-0000-0000000000a3';
+do $$ begin
+  assert (select leader_id from public.raids where id = '00000000-0000-0000-0000-0000000000a3')
+    = '00000000-0000-0000-0000-000000000014', 'leader set';
+end $$;
+delete from public.characters where id = '00000000-0000-0000-0000-0000000000c5';
+do $$ begin
+  assert (select leader_character_id is null and leader_id is null from public.raids
+          where id = '00000000-0000-0000-0000-0000000000a3'), 'deleted leader cleared';
 end $$;
 
 -- The public sees raids and signups but cannot sign up.

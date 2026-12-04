@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { composition, firstReserveFor, formation, reserveList, teamSummary } from './raids'
+import { composition, firstReserveFor, formation, leaderChoices, reserveList, teamSummary } from './raids'
 import type { Character, RaidRole, SignupWithCharacter } from './types'
 
 let n = 0
@@ -90,5 +90,29 @@ describe('formation', () => {
       expect(p.x).toBeGreaterThanOrEqual(10)
       expect(p.x).toBeLessThanOrEqual(90)
     }
+  })
+})
+
+describe('leaderChoices', () => {
+  const players = [
+    { id: 'gm', role: 'gm' as const },
+    { id: 'rl', role: 'raid_leader' as const },
+    { id: 'm', role: 'member' as const },
+  ]
+  const character = (name: string, owner_id: string) => ({ id: name, name, owner_id })
+
+  it('offers every character, officers and raid leaders first, each by name', () => {
+    const groups = leaderChoices(
+      [character('Zug', 'm'), character('Thorn', 'gm'), character('Alba', 'm'), character('Brisk', 'rl'), character('Nobody', 'gone')],
+      players,
+    )
+    expect(groups.map((g) => [g.label, g.characters.map((c) => c.name)])).toEqual([
+      ['Officers and raid leaders', ['Brisk', 'Thorn']],
+      ['Members', ['Alba', 'Nobody', 'Zug']],
+    ])
+  })
+
+  it('leaves out an empty group', () => {
+    expect(leaderChoices([character('Alba', 'm')], players).map((g) => g.label)).toEqual(['Members'])
   })
 })

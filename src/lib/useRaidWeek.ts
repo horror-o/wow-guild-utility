@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { addDays, localTimeToDate, type Day } from './time'
-import type { AppRole, Raid, RaidInstance, SignupWithCharacter } from './types'
+import type { AppRole, Character, Raid, RaidInstance, SignupWithCharacter } from './types'
 
 export interface PlayerName {
   id: string
@@ -9,10 +9,14 @@ export interface PlayerName {
   role: AppRole
 }
 
+export type CharacterName = Pick<Character, 'id' | 'owner_id' | 'name' | 'class'>
+
 export interface RaidWeek {
   raids: Raid[]
   signups: SignupWithCharacter[]
   players: PlayerName[]
+  /** Every character on the site, for choosing and naming raid leaders. */
+  characters: CharacterName[]
   instances: RaidInstance[]
   loading: boolean
   error: string | null
@@ -24,6 +28,7 @@ export function useRaidWeek(start: Day | null): RaidWeek {
   const [raids, setRaids] = useState<Raid[]>([])
   const [signups, setSignups] = useState<SignupWithCharacter[]>([])
   const [players, setPlayers] = useState<PlayerName[]>([])
+  const [characters, setCharacters] = useState<CharacterName[]>([])
   const [instances, setInstances] = useState<RaidInstance[]>([])
   const [loadedFrom, setLoadedFrom] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -32,9 +37,10 @@ export function useRaidWeek(start: Day | null): RaidWeek {
 
   const reload = useCallback(async () => {
     if (!from) return
-    const [r, p, i] = await Promise.all([
+    const [r, p, c, i] = await Promise.all([
       supabase.from('raids').select('*').gte('starts_at', from).lt('starts_at', to).order('starts_at'),
       supabase.from('players').select('id, display_name, role').order('display_name'),
+      supabase.from('characters').select('id, owner_id, name, class').order('name'),
       supabase.from('raid_instances').select('*').order('sort_order'),
     ])
     const loadedRaids = (r.data ?? []) as Raid[]
@@ -54,6 +60,7 @@ export function useRaidWeek(start: Day | null): RaidWeek {
     setRaids(loadedRaids)
     setSignups(loadedSignups)
     setPlayers((p.data ?? []) as PlayerName[])
+    setCharacters((c.data ?? []) as CharacterName[])
     setInstances((i.data ?? []) as RaidInstance[])
     setLoadedFrom(from)
   }, [from, to])
@@ -62,5 +69,5 @@ export function useRaidWeek(start: Day | null): RaidWeek {
     void reload()
   }, [reload])
 
-  return { raids, signups, players, instances, loading: !from || loadedFrom !== from, error, reload }
+  return { raids, signups, players, characters, instances, loading: !from || loadedFrom !== from, error, reload }
 }

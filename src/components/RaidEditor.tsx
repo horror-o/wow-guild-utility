@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { dayKey, localParts, localTimeToDate, parseDayKey, zoneName, type Day } from '../lib/time'
+import { leaderChoices } from '../lib/raids'
 import type { Raid, RaidInstance } from '../lib/types'
-import type { PlayerName } from '../lib/useRaidWeek'
+import type { CharacterName, PlayerName } from '../lib/useRaidWeek'
 
 interface Props {
   /** The raid to edit, or null for a new one. */
   raid: Raid | null
   instances: RaidInstance[]
-  leaders: PlayerName[]
+  /** Every character on the site. Any of them can lead. */
+  characters: CharacterName[]
+  players: PlayerName[]
   defaultDay: Day
   onClose: () => void
   /** The saved raid and its day, or null when it was cancelled. */
@@ -33,12 +36,12 @@ function initialValues(raid: Raid | null, instances: RaidInstance[], day: Day): 
     title: raid.title,
     date: dayKey(p),
     time: `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`,
-    leader: raid.leader_id ?? '',
+    leader: raid.leader_character_id ?? '',
   }
 }
 
 /** New raid and edit raid, in a dialog. Times are entered in the viewer's time. */
-export function RaidEditor({ raid, instances, leaders, defaultDay, onClose, onSaved }: Props) {
+export function RaidEditor({ raid, instances, characters, players, defaultDay, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [values, setValues] = useState(() => initialValues(raid, instances, defaultDay))
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +67,7 @@ export function RaidEditor({ raid, instances, leaders, defaultDay, onClose, onSa
       size: instance.size,
       title: values.title.trim(),
       starts_at: localTimeToDate(day, Number(time[1]), Number(time[2])).toISOString(),
-      leader_id: values.leader || null,
+      leader_character_id: values.leader || null,
     }
     setSaving(true)
     const result = raid
@@ -120,10 +123,14 @@ export function RaidEditor({ raid, instances, leaders, defaultDay, onClose, onSa
           Raid leader
           <select value={values.leader} onChange={set('leader')}>
             <option value="">None yet</option>
-            {leaders.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.display_name}
-              </option>
+            {leaderChoices(characters, players).map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.characters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}, {c.class}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>

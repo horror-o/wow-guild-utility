@@ -11,7 +11,7 @@ A small website for the &lt;Tree Fiddy&gt; WoW Forever guild: roster, availabili
 - Raids: the week from Thursday to Wednesday, with each raid laid out on a tilted table. The boss sits at the far end, then tanks, damage and healers, with empty places for the rest of the team, shown even before a raid is booked. A countdown runs to the start time.
 - Signups: members pick a character and say coming, maybe or can't make it. New signups join the reserves in signup order.
 - Teams: raid leaders, officers and the GM move people between the team and the reserves and reorder the reserves. The database stops a team going over the raid size and stops one person being in two teams for raids that start within 4 hours of each other.
-- Officers and the GM schedule raids, set the raid leader, and change or cancel raids.
+- Officers and the GM schedule raids, change or cancel them, and pick the raid leader. Any character on the site can lead, so a member can take a Team B raid or cover an absence.
 - Availability: members paint the half hours they can usually raid in a normal week, as free or free if needed. Drag across days to fill a block in one go. The grid covers the guild's raid hours, 9 am to 2 am Adelaide time, shown in each person's own time, so someone in Perth sees 6 am to midnight.
 - Best times, for raid leaders, officers and the GM: a heatmap of who is free each half hour, which can show only tanks, healers or damage. It ranks the best start times for a 10 or 20 player raid of 2 to 4 hours, marks the times a full team can stay for the whole raid, and lists who is free and who hasn't filled in their week. Only raid leaders and above can see other people's availability.
 - Anyone can see the raids and teams without signing in.
