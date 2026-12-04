@@ -840,6 +840,8 @@ legend {
   transform: rotateX(calc(-1 * var(--tilt)));
 }
 .pin {
+  /* The medallion's size. The name sits clear of its top point, rings included. */
+  --token: 38px;
   display: block;
   width: 100%;
   padding: 0;
@@ -879,7 +881,7 @@ legend {
 }
 .pin-name {
   max-width: 100%;
-  margin-bottom: 7px;
+  margin-bottom: calc(var(--token) * 0.21 + 7px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -890,7 +892,7 @@ legend {
   text-shadow: var(--name-shadow);
 }
 .pin .token {
-  --size: 38px;
+  --size: var(--token);
 }
 .pin.selected .token {
   box-shadow:
@@ -903,13 +905,6 @@ legend {
   height: 16px;
   margin-top: 5px;
   background: linear-gradient(var(--cls, var(--faint)), var(--bronze));
-}
-.pin-crown {
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: var(--gold-bright);
 }
 .boss-seal {
   display: grid;
@@ -1139,15 +1134,14 @@ dialog.editor::backdrop {
     height: 104%;
   }
   .standee {
-    left: -40px;
-    width: 80px;
+    left: -48px;
+    width: 96px;
+  }
+  .pin {
+    --token: 28px;
   }
   .pin-name {
     font-size: 11.5px;
-    margin-bottom: 4px;
-  }
-  .pin .token {
-    --size: 28px;
   }
   .pin .token svg {
     width: 16px;
