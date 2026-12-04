@@ -1,0 +1,331 @@
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Navigate } from 'react-router-dom'
+import { useAuth } from '../auth/context'
+import { RoleIcon } from '../components/Icons'
+import { Token } from '../components/Token'
+import { WeekGrid } from '../components/WeekGrid'
+import {
+  LAST_SLOT,
+  SLOTS,
+  WEEK_ORDER,
+  bestStarts,
+  buildPeople,
+  canFill,
+  crowd,
+  guildWeek,
+  roleCounts,
+  windowLabel,
+  type AvailabilityRow,
+  type Person,
+} from '../lib/availability'
+import { RAID_ROLES } from '../lib/characters'
+import { useNow } from '../lib/hooks'
+import { classKey } from '../lib/icons'
+import { canViewRoster } from '../lib/permissions'
+import { composition } from '../lib/raids'
+import { supabase } from '../lib/supabase'
+import { guildToday, weekdayOf } from '../lib/time'
+import type { Character, Player, RaidRole } from '../lib/types'
+
+type View = 'all' | RaidRole
+
+const SIZES = [10, 20]
+const LENGTHS = [4, 6, 8]
+const VIEWS: { value: View; label: string }[] = [
+  { value: 'all', label: 'Everyone' },
+  { value: 'tank', label: 'Tanks' },
+  { value: 'healer', label: 'Healers' },
+  { value: 'damage', label: 'Damage' },
+]
+const ROLE_ORDER: Record<RaidRole, number> = { tank: 0, healer: 1, damage: 2 }
+
+interface Spot {
+  weekday: number
+  slot: number
+}
+
+/** Stone through ember red to gold as more people are free. */
+function heat(t: number): { style: CSSProperties; ink: string } {
+  if (t <= 0) return { style: {}, ink: '' }
+  const pct = (x: number) => `${Math.round(x * 100)}%`
+  const background =
+    t < 0.5
+      ? `color-mix(in oklab, var(--heat-1) ${pct(t / 0.5)}, var(--heat-0))`
+      : `color-mix(in oklab, var(--heat-2) ${pct((t - 0.5) / 0.5)}, var(--heat-1))`
+  return { style: { background }, ink: t < 0.3 ? 'ink-0' : t < 0.78 ? 'ink-1' : 'ink-2' }
+}
+
+function byRole(a: Person, b: Person): number {
+  const ra = a.main ? ROLE_ORDER[a.main.role] : 3
+  const rb = b.main ? ROLE_ORDER[b.main.role] : 3
+  return ra - rb || a.name.localeCompare(b.name)
+}
+
+export function BestTimesPage() {
+  const { player: me, loading } = useAuth()
+  const now = useNow(60_000)
+  const allowed = canViewRoster(me?.role)
+  const [players, setPlayers] = useState<Pick<Player, 'id' | 'display_name'>[]>([])
+  const [characters, setCharacters] = useState<Character[]>([])
+  const [rows, setRows] = useState<AvailabilityRow[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [size, setSize] = useState(10)
+  const [length, setLength] = useState(6)
+  const [view, setView] = useState<View>('all')
+  const [picked, setPicked] = useState<Spot | null>(null)
+  const [hovered, setHovered] = useState<Spot | null>(null)
+
+  useEffect(() => {
+    if (!allowed) return
+    void Promise.all([
+      supabase.from('players').select('id, display_name').order('display_name'),
+      supabase.from('characters').select('*'),
+      supabase.from('availability').select('*'),
+    ]).then(([p, c, a]) => {
+      setPlayers((p.data ?? []) as Pick<Player, 'id' | 'display_name'>[])
+      setCharacters((c.data ?? []) as Character[])
+      setRows((a.data ?? []) as AvailabilityRow[])
+      setError(p.error?.message ?? c.error?.message ?? a.error?.message ?? null)
+    })
+  }, [allowed])
+
+  const people = useMemo(() => buildPeople(players, characters), [players, characters])
+  const index = useMemo(() => guildWeek(rows), [rows])
+  const responded = useMemo(() => new Set(rows.map((r) => r.player_id)), [rows])
+  const missing = people.filter((p) => !responded.has(p.id))
+  const starts = useMemo(() => bestStarts(index, people, size, length), [index, people, size, length])
+
+  // Per cell: who is free for that half hour, and whether a full team can start there.
+  const cells = useMemo(() => {
+    const map = new Map<string, { count: number; maybe: number; team: 'yes' | 'if-needed' | null }>()
+    let max = 1
+    for (const weekday of WEEK_ORDER) {
+      for (const slot of SLOTS) {
+        const here = crowd(index, people, weekday, slot)
+        const counted = view === 'all' ? here.free : here.free.filter((p) => p.roles.has(view))
+        const maybe = view === 'all' ? here.maybe : here.maybe.filter((p) => p.roles.has(view))
+        let team: 'yes' | 'if-needed' | null = null
+        if (here.free.length + here.maybe.length >= size && slot + length - 1 <= LAST_SLOT) {
+          const window = crowd(index, people, weekday, slot, length)
+          if (canFill(window.free, size)) team = 'yes'
+          else if (canFill([...window.free, ...window.maybe], size)) team = 'if-needed'
+        }
+        map.set(`${weekday}:${slot}`, { count: counted.length, maybe: maybe.length, team })
+        max = Math.max(max, counted.length)
+      }
+    }
+    return { map, max }
+  }, [index, people, view, size, length])
+
+  if (loading) return null
+  if (!allowed) return <Navigate to="/" replace />
+
+  const focus = hovered ?? picked ?? (starts[0] ? { weekday: starts[0].weekday, slot: starts[0].slot } : null)
+  const focusLength = focus ? Math.min(length, LAST_SLOT - focus.slot + 1) : length
+  const focusCrowd = focus ? crowd(index, people, focus.weekday, focus.slot, focusLength) : null
+
+  const look = (weekday: number, slot: number) => {
+    const cell = cells.map.get(`${weekday}:${slot}`)
+    if (!cell) return {}
+    const { style, ink } = heat(cell.count === 0 ? 0 : 0.14 + 0.86 * (cell.count / cells.max))
+    const isFocus = focus && focus.weekday === weekday && focus.slot === slot
+    return {
+      className: [ink, cell.team ? `team ${cell.team}` : '', isFocus ? 'focus' : ''].filter(Boolean).join(' '),
+      style,
+      state: `${cell.count} free${cell.maybe ? `, ${cell.maybe} if needed` : ''}${cell.team === 'yes' ? ', full team' : ''}`,
+      content: cell.count > 0 || cell.maybe > 0 ? (
+        <>
+          {cell.count > 0 && <span className="n">{cell.count}</span>}
+          {cell.maybe > 0 && <span className="m">+{cell.maybe}</span>}
+        </>
+      ) : null,
+    }
+  }
+
+  return (
+    <div className="best">
+      <header className="best-head">
+        <h1>Best times</h1>
+        <p className="meta">
+          {responded.size} of {people.length} have filled in their week
+        </p>
+      </header>
+
+      <div className="best-tools">
+        <Segmented label="Team" options={SIZES.map((s) => ({ value: s, label: String(s) }))} value={size} onChange={setSize} />
+        <Segmented
+          label="Raid length"
+          options={LENGTHS.map((l) => ({ value: l, label: `${l / 2}h` }))}
+          value={length}
+          onChange={setLength}
+        />
+        <Segmented label="Show" options={VIEWS} value={view} onChange={setView} />
+      </div>
+
+      <div className="best-grid">
+        <WeekGrid
+          className="heat"
+          look={look}
+          today={weekdayOf(guildToday(now))}
+          window={focus ? { ...focus, length: focusLength } : null}
+          onCell={(weekday, slot) =>
+            setPicked((p) => (p && p.weekday === weekday && p.slot === slot ? null : { weekday, slot }))
+          }
+          onPointerOver={(e) => {
+            if (e.pointerType !== 'mouse') return
+            const el = (e.target as HTMLElement).closest<HTMLElement>('.wg-cell')
+            if (el) setHovered({ weekday: Number(el.dataset.weekday), slot: Number(el.dataset.slot) })
+          }}
+          onPointerLeave={() => setHovered(null)}
+          aria-label="Who is free each half hour"
+        />
+        <p className="heat-key meta">
+          <span>
+            <span className="key-diamond" aria-hidden="true" /> full team for the whole raid
+          </span>
+          <span>
+            <span className="key-diamond if-needed" aria-hidden="true" /> with the if needed people
+          </span>
+        </p>
+        {error && <p className="error">{error}</p>}
+      </div>
+
+      <aside className="best-side">
+        <section>
+          <h2 className="section-label">Best starts</h2>
+          {starts.length === 0 ? (
+            <p className="hint">Nobody has marked a time yet.</p>
+          ) : (
+            <ol className="starts">
+              {starts.map((s, i) => {
+                const active = focus?.weekday === s.weekday && focus.slot === s.slot
+                return (
+                  <li key={`${s.weekday}:${s.slot}`}>
+                    <button
+                      type="button"
+                      className={`start${active ? ' active' : ''}`}
+                      onClick={() => setPicked({ weekday: s.weekday, slot: s.slot })}
+                    >
+                      <span className="rank">{i + 1}</span>
+                      <span className="start-when">{windowLabel(s.weekday, s.slot, s.length)}</span>
+                      <span className={`verdict ${s.team ? 'good' : s.teamIfNeeded ? 'close' : 'short'}`}>
+                        {s.free.length} free{s.maybe.length > 0 ? `, ${s.maybe.length} if needed` : ''}
+                        {s.team ? ', full team' : s.teamIfNeeded ? ', full team if needed' : ''}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </section>
+
+        {focus && focusCrowd && (
+          <section className="focus-window" aria-live="polite">
+            <h2>{windowLabel(focus.weekday, focus.slot, focusLength)}</h2>
+            <RoleNeeds free={focusCrowd.free} maybe={focusCrowd.maybe} size={size} />
+            <PeopleList title="Free the whole time" people={focusCrowd.free} />
+            {focusCrowd.maybe.length > 0 && <PeopleList title="If needed" people={focusCrowd.maybe} maybe />}
+            {focusCrowd.free.length === 0 && focusCrowd.maybe.length === 0 && <p className="hint">Nobody.</p>}
+          </section>
+        )}
+
+        {missing.length > 0 && (
+          <section>
+            <h2 className="section-label">Not filled in</h2>
+            <p className="missing">{missing.map((p) => p.name).join(', ')}</p>
+          </section>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+function Segmented<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="tool">
+      <span className="tool-label">{label}</span>
+      <div className="segmented" role="group" aria-label={label}>
+        {options.map((o) => (
+          <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** People free out of the team size, then each role counting alts, like tanks 2 of 2. */
+function RoleNeeds({ free, maybe, size }: { free: Person[]; maybe: Person[]; size: number }) {
+  const want = composition(size)
+  const have = roleCounts(free)
+  const extra = roleCounts(maybe)
+  const team = canFill(free, size)
+  return (
+    <div className="needs">
+      <p className={team ? 'notice' : canFill([...free, ...maybe], size) ? 'close' : 'error'}>
+        {team
+          ? `Enough for a team of ${size}`
+          : canFill([...free, ...maybe], size)
+            ? `Enough for ${size} with the if needed people`
+            : `Not enough for ${size}`}
+      </p>
+      <ul className="plain need-list">
+        <li className={free.length >= size ? 'met' : 'short'}>
+          <span className="count">{free.length}</span>
+          <span className="of">
+            of {size}
+            {maybe.length > 0 ? ` +${maybe.length}` : ''}
+          </span>
+        </li>
+        {RAID_ROLES.map((r) => (
+          <li key={r.value} className={have[r.value] >= want[r.value] ? 'met' : 'short'}>
+            <RoleIcon role={r.value} size={15} />
+            <span className="count">{have[r.value]}</span>
+            <span className="of">
+              of {want[r.value]}
+              {extra[r.value] > 0 ? ` +${extra[r.value]}` : ''}
+            </span>
+            <span className="visually-hidden">{r.label}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function PeopleList({ title, people, maybe }: { title: string; people: Person[]; maybe?: boolean }) {
+  if (people.length === 0) return null
+  return (
+    <div>
+      <div className="section-label">{title}</div>
+      <ul className={`plain people${maybe ? ' maybe' : ''}`}>
+        {[...people].sort(byRole).map((p) => (
+          <li key={p.id} data-class={p.main ? classKey(p.main.class) : undefined}>
+            <Token className={p.main?.class} size="small" />
+            <span className="who">
+              <strong className="class-colour">{p.main?.name ?? p.name}</strong>
+              {p.main && <span className="meta"> {p.name}</span>}
+            </span>
+            <span className="roles" aria-label={[...p.roles].join(', ')}>
+              {RAID_ROLES.filter((r) => p.roles.has(r.value)).map((r) => (
+                <RoleIcon key={r.value} role={r.value} size={13} />
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
