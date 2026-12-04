@@ -20,14 +20,12 @@ describe('canViewNotes', () => {
 })
 
 describe('assignableRoles', () => {
-  it('lets the GM set any role', () => {
-    expect(assignableRoles('gm', 'officer')).toEqual(['member', 'raid_leader', 'officer', 'gm'])
+  it('lets the GM and officers set any role', () => {
+    expect(assignableRoles('gm')).toEqual(['member', 'raid_leader', 'officer', 'gm'])
+    expect(assignableRoles('officer')).toEqual(['member', 'raid_leader', 'officer', 'gm'])
   })
-  it('lets officers appoint raid leaders but not officers', () => {
-    expect(assignableRoles('officer', 'member')).toEqual(['member', 'raid_leader'])
-    expect(assignableRoles('officer', 'officer')).toEqual([])
-  })
-  it('gives members nothing', () => {
-    expect(assignableRoles('member', 'member')).toEqual([])
+  it('gives raid leaders and members nothing', () => {
+    expect(assignableRoles('raid_leader')).toEqual([])
+    expect(assignableRoles('member')).toEqual([])
   })
 })
