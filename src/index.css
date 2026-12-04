@@ -23,10 +23,6 @@
   --good: #8fae7a;
   --maybe: #e08a3a;
   --heal-line: #8fae7a;
-  --glow-tank: #8fd0ff;
-  --glow-damage: #e0483c;
-  --glow-healer: #72cf7c;
-  --glow-strength: 38%;
   --table-far: #3a2216;
   --table-mid: #1a1410;
   --table-near: #15110e;
@@ -73,10 +69,6 @@
   --good: #46652f;
   --maybe: #a9560f;
   --heal-line: #46652f;
-  --glow-tank: #2f7fc0;
-  --glow-damage: #c0302a;
-  --glow-healer: #3f9a48;
-  --glow-strength: 42%;
   --table-far: #b48d5c;
   --table-mid: #c9ad7e;
   --table-near: #d6bf93;
@@ -1114,28 +1106,6 @@ legend {
 }
 .pin .token {
   --size: var(--token);
-  box-shadow: var(--role-glow, 0 0 #0000);
-}
-/* A faint glow in the role's colour behind a filled place. */
-.pin[data-role] {
-  --role-glow: 0 0 16px 2px color-mix(in srgb, var(--glow) var(--glow-strength), transparent);
-  /* Wide enough to clear the leader's gold ring. */
-  --role-glow-lead: 0 0 18px 7px color-mix(in srgb, var(--glow) var(--glow-strength), transparent);
-}
-.pin[data-role='tank'] {
-  --glow: var(--glow-tank);
-}
-.pin[data-role='damage'] {
-  --glow: var(--glow-damage);
-}
-.pin[data-role='healer'] {
-  --glow: var(--glow-healer);
-}
-.pin .token.lead {
-  box-shadow:
-    0 0 0 4px var(--bg),
-    0 0 0 5px var(--gold),
-    var(--role-glow-lead, 0 0 #0000);
 }
 .pin.selected .token {
   box-shadow:

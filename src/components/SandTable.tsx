@@ -104,7 +104,6 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
                   type="button"
                   className={`pin${on ? ' selected' : ''}`}
                   data-class={player ? classKey(player.character.class) : undefined}
-                  data-role={player ? pin.role : undefined}
                   style={{ '--delay': `${(0.55 + i * 0.05).toFixed(2)}s` } as CSSProperties}
                   aria-label={label}
                   aria-pressed={on}
