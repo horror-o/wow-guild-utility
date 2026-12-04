@@ -128,60 +128,7 @@ export function RaidsPage() {
 
   return (
     <div className="raids">
-      <section className="raid-head" aria-live="polite">
-        {raid && summary ? (
-          <>
-            <h1 className="raid-title">
-              {raid.title}
-              <span className="instance">{raid.instance}</span>
-            </h1>
-            <p className="raid-when">
-              {formatRaidTime(new Date(raid.starts_at))}
-              <span className="meta">
-                Adelaide time
-                {leader ? `, led by ${leader.display_name}` : ''}
-              </span>
-            </p>
-            <div>
-              <span className="raid-count" style={{ color: summary.issues.length ? 'var(--warn)' : 'var(--good)' }}>
-                {summary.placed} of {summary.size}
-              </span>
-              {summary.issues.length > 0 && (
-                <ul className="issues">
-                  {summary.issues.map((issue) => (
-                    <li key={issue}>{issue}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <Countdown startsAt={new Date(raid.starts_at)} now={now} />
-            {countdown(new Date(raid.starts_at), now).state !== 'over' && (
-              <SignupBox
-                signedIn={Boolean(session)}
-                onSignIn={() => void signIn()}
-                characters={myCharacters}
-                mine={mine}
-                reservePosition={mine ? reserves.findIndex((s) => s.id === mine.id) + 1 : 0}
-                busy={busy}
-                selectedCharacter={pickedCharacter || myCharacters[0]?.id || ''}
-                onSelectCharacter={setPickedCharacter}
-                onAnswer={(value, characterId) => void answer(value, characterId)}
-                onCharacter={(characterId) =>
-                  void run(() => supabase.from('raid_signups').update({ character_id: characterId }).eq('id', mine!.id))
-                }
-                onWithdraw={() => void run(() => supabase.from('raid_signups').delete().eq('id', mine!.id))}
-              />
-            )}
-          </>
-        ) : (
-          <>
-            <h1 className="raid-title">Raids</h1>
-            <p className="raid-when">{loading ? '' : 'Nothing booked this week.'}</p>
-          </>
-        )}
-      </section>
-
-      <section className="raid-table" aria-label={raid ? `${raid.title} line-up` : 'Line-up'}>
+      <section className="loch-hero" aria-label={raid ? `${raid.title} line-up` : 'Line-up'}>
         <SandTable
           key={raid?.id ?? 'empty'}
           formation={table}
@@ -191,6 +138,137 @@ export function RaidsPage() {
           preview={!raid}
         />
 
+        <section className="raid-card" aria-live="polite">
+          <WaxSeal />
+          {raid && summary ? (
+            <>
+              <h1 className="raid-title">
+                {raid.title}
+                <span className="instance">{raid.instance}</span>
+              </h1>
+              <p className="raid-when">
+                {formatRaidTime(new Date(raid.starts_at))}
+                <span className="meta">
+                  Adelaide time
+                  {leader ? `, led by ${leader.display_name}` : ''}
+                </span>
+              </p>
+              <div>
+                <span className="raid-count" style={{ color: summary.issues.length ? 'var(--warn)' : 'var(--good)' }}>
+                  {summary.placed} of {summary.size}
+                </span>
+                {summary.issues.length > 0 && (
+                  <ul className="issues">
+                    {summary.issues.map((issue) => (
+                      <li key={issue}>{issue}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <Countdown startsAt={new Date(raid.starts_at)} now={now} />
+              {countdown(new Date(raid.starts_at), now).state !== 'over' && (
+                <SignupBox
+                  signedIn={Boolean(session)}
+                  onSignIn={() => void signIn()}
+                  characters={myCharacters}
+                  mine={mine}
+                  reservePosition={mine ? reserves.findIndex((s) => s.id === mine.id) + 1 : 0}
+                  busy={busy}
+                  selectedCharacter={pickedCharacter || myCharacters[0]?.id || ''}
+                  onSelectCharacter={setPickedCharacter}
+                  onAnswer={(value, characterId) => void answer(value, characterId)}
+                  onCharacter={(characterId) =>
+                    void run(() => supabase.from('raid_signups').update({ character_id: characterId }).eq('id', mine!.id))
+                  }
+                  onWithdraw={() => void run(() => supabase.from('raid_signups').delete().eq('id', mine!.id))}
+                />
+              )}
+            </>
+          ) : (
+            <>
+              <h1 className="raid-title">Raids</h1>
+              <p className="raid-when">{loading ? '' : 'Nothing booked this week.'}</p>
+            </>
+          )}
+        </section>
+      </section>
+
+      <nav className="route" aria-label="Raid week">
+        <div className="route-inner">
+          <div className="route-head">
+            <button
+              type="button"
+              className="icon-button bare"
+              aria-label="Previous week"
+              onClick={() => go({ week: dayKey(addDays(week, -7)) })}
+            >
+              <Icon path={ARROW_LEFT} size={16} />
+            </button>
+            <h2>{formatWeek(week)}</h2>
+            <button
+              type="button"
+              className="icon-button bare"
+              aria-label="Next week"
+              onClick={() => go({ week: dayKey(addDays(week, 7)) })}
+            >
+              <Icon path={ARROW_RIGHT} size={16} />
+            </button>
+          </div>
+          <ol className="route-days">
+            {days.map((day) => {
+              const onDay = raids.filter((r) => sameDay(guildParts(new Date(r.starts_at)), day))
+              const classes = [
+                'route-day',
+                sameDay(day, today) ? 'today' : '',
+                onDay.length ? 'has-raid' : '',
+                onDay.some((r) => r.id === raid?.id) ? 'current' : '',
+              ]
+              return (
+                <li key={dayKey(day)} className={classes.filter(Boolean).join(' ')}>
+                  <span className="dow">{weekdayName(day).slice(0, 3).toUpperCase()}</span>
+                  <span className="peg">
+                    <span>{day.d}</span>
+                  </span>
+                  <span className="week-raids">
+                    {onDay.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        className="week-raid"
+                        aria-current={r.id === raid?.id}
+                        onClick={() => go({ raid: r.id })}
+                      >
+                        {r.title}, {formatShortTime(new Date(r.starts_at))}
+                      </button>
+                    ))}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+          <div className="route-tools">
+            {!sameDay(week, weekStart(today)) && (
+              <button type="button" className="link-button" onClick={() => go({ week: dayKey(weekStart(today)) })}>
+                This week
+              </button>
+            )}
+            {officer && (
+              <>
+                {raid && (
+                  <button type="button" className="button quiet" onClick={() => setEditing(raid)}>
+                    Edit raid
+                  </button>
+                )}
+                <button type="button" className="button" onClick={() => setEditing('new')}>
+                  New raid
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      <div className="loch-below">
         {(message || error) && (
           <p className="error" role="status" style={{ marginTop: 12 }}>
             {message ?? error}
@@ -312,76 +390,7 @@ export function RaidsPage() {
             </section>
           </div>
         )}
-      </section>
-
-      <nav className="week" aria-label="Raid week">
-        <div className="week-head">
-          <button
-            type="button"
-            className="icon-button bare"
-            aria-label="Previous week"
-            onClick={() => go({ week: dayKey(addDays(week, -7)) })}
-          >
-            <Icon path={ARROW_LEFT} size={16} />
-          </button>
-          <h2>{formatWeek(week)}</h2>
-          <button
-            type="button"
-            className="icon-button bare"
-            aria-label="Next week"
-            onClick={() => go({ week: dayKey(addDays(week, 7)) })}
-          >
-            <Icon path={ARROW_RIGHT} size={16} />
-          </button>
-        </div>
-        <div className="week-days">
-          {days.map((day) => {
-            const onDay = raids.filter((r) => sameDay(guildParts(new Date(r.starts_at)), day))
-            return (
-              <div key={dayKey(day)} className={`week-day${sameDay(day, today) ? ' today' : ''}`}>
-                <span className="dow">{weekdayName(day).slice(0, 3).toUpperCase()}</span>
-                <span className="date">{day.d}</span>
-                <span className="week-raids">
-                  {onDay.map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      className="week-raid"
-                      aria-current={r.id === raid?.id}
-                      onClick={() => go({ raid: r.id })}
-                    >
-                      {r.title}, {formatShortTime(new Date(r.starts_at))}
-                    </button>
-                  ))}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-        {!sameDay(week, weekStart(today)) && (
-          <button
-            type="button"
-            className="link-button"
-            style={{ marginTop: 8 }}
-            onClick={() => go({ week: dayKey(weekStart(today)) })}
-          >
-            This week
-          </button>
-        )}
-      </nav>
-
-      {officer && (
-        <div className="raid-tools">
-          <button type="button" className="button" onClick={() => setEditing('new')}>
-            New raid
-          </button>
-          {raid && (
-            <button type="button" className="button quiet" onClick={() => setEditing(raid)}>
-              Edit raid
-            </button>
-          )}
-        </div>
-      )}
+      </div>
 
       {editing && (
         <RaidEditor
@@ -405,6 +414,20 @@ export function RaidsPage() {
         />
       )}
     </div>
+  )
+}
+
+/** The guild's tree pressed into red wax, holding the raid orders to the map. */
+function WaxSeal() {
+  return (
+    <span className="wax-seal" aria-hidden="true">
+      <svg width="18" height="21" viewBox="0 0 34 40">
+        <path d="M17 31V20" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+        <circle cx="17" cy="13" r="6" fill="currentColor" />
+        <circle cx="11.5" cy="16" r="4" fill="currentColor" />
+        <circle cx="22.5" cy="16" r="4" fill="currentColor" />
+      </svg>
+    </span>
   )
 }
 
