@@ -33,7 +33,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
   if (chosen?.kind === 'player' && chosen.role === 'healer') focus = tanks.map((t) => segment(chosen, t)).join('')
 
   return (
-    <div className="table-stage" style={{ '--length': length } as CSSProperties}>
+    <div className={`table-stage${pins.length > 20 ? ' big-raid' : ''}`} style={{ '--length': length } as CSSProperties}>
       <div className="table-mist" aria-hidden="true" />
       <div className="table-fog" aria-hidden="true" />
       <div className="table-plane">

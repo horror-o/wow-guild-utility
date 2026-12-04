@@ -839,9 +839,10 @@ legend {
   --tilt: 50deg;
   /* Headroom over the far end of the table, where Nessie stands. */
   --rise: 60px;
+  /* How far the table runs back. A big team gets a longer table, set from the formation. */
+  --depth: var(--length, 1);
   position: relative;
-  /* A big team gets a longer table, set from the formation. */
-  min-height: calc(clamp(560px, 46vw, 660px) * var(--length, 1) + var(--rise));
+  min-height: calc(clamp(560px, 46vw, 660px) * var(--depth) + var(--rise));
   overflow: hidden;
   perspective: 1500px;
   perspective-origin: 58% calc(var(--rise) - 0.3 * clamp(560px, 46vw, 660px));
@@ -906,7 +907,7 @@ legend {
   background-image:
     linear-gradient(var(--table-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--table-grid) 1px, transparent 1px);
-  background-size: 6% calc(6% / var(--length, 1));
+  background-size: 6% calc(6% / var(--depth, 1));
 }
 .table-lines {
   position: absolute;
@@ -1729,6 +1730,92 @@ dialog.editor::backdrop {
 }
 .missing {
   color: var(--muted);
+}
+
+/* Desktop: markers and the boss grow with the window, up to half as big again
+   from 1440px wide. A 40 player raid keeps the smaller markers on a shorter table. */
+
+@media (min-width: 1001px) {
+  .table-stage {
+    --rise: clamp(60px, 7.6vw, 110px);
+  }
+  .table-stage.big-raid {
+    --depth: max(1, calc(var(--length, 1) * 0.8));
+  }
+  .table-stage:not(.big-raid) .table-shadow {
+    --w: clamp(52px, 5.4vw, 78px);
+    --h: clamp(20px, 2.08vw, 30px);
+    left: calc(var(--w) / -2);
+    top: calc(var(--h) / -2);
+    width: var(--w);
+    height: var(--h);
+  }
+  .table-stage:not(.big-raid) .standee:not(.boss) {
+    --w: clamp(120px, 12.5vw, 180px);
+    left: calc(var(--w) / -2);
+    width: var(--w);
+  }
+  .table-stage:not(.big-raid) .pin {
+    --token: clamp(38px, 3.96vw, 57px);
+    --ring: clamp(4px, 0.42vw, 6px);
+  }
+  .table-stage:not(.big-raid) .pin-name {
+    font-size: clamp(14px, 1.46vw, 21px);
+  }
+  .table-stage:not(.big-raid) .pin-crown {
+    width: clamp(14px, 1.46vw, 21px);
+    height: clamp(8px, 0.83vw, 12px);
+    margin-right: clamp(4px, 0.42vw, 6px);
+  }
+  .table-stage:not(.big-raid) .pin .token {
+    border-width: clamp(2px, 0.21vw, 3px);
+  }
+  .table-stage:not(.big-raid) .pin .token svg {
+    width: clamp(20px, 2.08vw, 30px);
+    height: clamp(20px, 2.08vw, 30px);
+  }
+  .table-stage:not(.big-raid) .pin .token.lead {
+    box-shadow:
+      0 0 0 var(--ring) var(--bg),
+      0 0 0 calc(var(--ring) * 1.25) var(--gold);
+  }
+  .table-stage:not(.big-raid) .pin.selected .token {
+    box-shadow:
+      0 0 0 var(--ring) var(--bg),
+      0 0 0 calc(var(--ring) * 1.25) var(--gold-bright),
+      0 0 calc(var(--ring) * 4.5) color-mix(in srgb, var(--gold-bright) 40%, transparent);
+  }
+  .table-stage:not(.big-raid) .pin-stake {
+    width: clamp(2px, 0.21vw, 3px);
+    height: clamp(16px, 1.67vw, 24px);
+    margin-top: clamp(5px, 0.5vw, 7px);
+  }
+  /* The bigger seal floats a little above the water, clear of the middle tank's name. */
+  .standee.boss {
+    --w: clamp(200px, 20.8vw, 300px);
+    left: calc(var(--w) / -2);
+    width: var(--w);
+    padding-top: clamp(28px, 2.92vw, 42px);
+    transform: rotateX(calc(-1 * var(--tilt))) translateY(calc(-1 * clamp(0px, 4.1vw - 41px, 18px)));
+  }
+  .boss-seal {
+    width: clamp(124px, 12.9vw, 186px);
+    height: clamp(124px, 12.9vw, 186px);
+    border-width: clamp(2px, 0.21vw, 3px);
+    box-shadow: 0 0 clamp(26px, 2.7vw, 39px) color-mix(in srgb, var(--blood) 45%, transparent);
+  }
+  .boss-seal svg {
+    width: clamp(76px, 7.92vw, 114px);
+    height: clamp(76px, 7.92vw, 114px);
+  }
+  .ripple {
+    --w: clamp(92px, 9.6vw, 138px);
+    --h: clamp(28px, 2.92vw, 42px);
+    left: calc(var(--w) / -2);
+    top: calc(var(--h) / -2);
+    width: var(--w);
+    height: var(--h);
+  }
 }
 
 /* Phones and narrow windows */
