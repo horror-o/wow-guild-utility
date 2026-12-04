@@ -104,6 +104,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
                   type="button"
                   className={`pin${on ? ' selected' : ''}`}
                   data-class={player ? classKey(player.character.class) : undefined}
+                  data-role={player ? pin.role : undefined}
                   style={{ '--delay': `${(0.55 + i * 0.05).toFixed(2)}s` } as CSSProperties}
                   aria-label={label}
                   aria-pressed={on}
@@ -113,7 +114,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview }: 
                   <span className="pin-lift">
                     <span className="pin-name">
                       {lead && <Crown />}
-                      {player ? firstName(player.character.name) : 'Open'}
+                      <span className="pin-label">{player ? firstName(player.character.name) : 'Open'}</span>
                     </span>
                     <Token className={player?.character.class} role={pin.role} lead={lead} maybe={maybe} />
                     <span className="pin-stake" />
@@ -164,7 +165,7 @@ function Compass() {
 
 function Crown() {
   return (
-    <svg width="14" height="8" viewBox="0 0 18 10" aria-hidden="true" style={{ marginRight: 4, verticalAlign: 1 }}>
+    <svg className="pin-crown" width="14" height="8" viewBox="0 0 18 10" aria-hidden="true">
       <path d="M1 9l2-8 4 4 2-5 2 5 4-4 2 8z" fill="var(--gold-bright)" />
     </svg>
   )

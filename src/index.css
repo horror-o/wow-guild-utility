@@ -23,6 +23,10 @@
   --good: #8fae7a;
   --maybe: #e08a3a;
   --heal-line: #8fae7a;
+  --glow-tank: #8fd0ff;
+  --glow-damage: #e0483c;
+  --glow-healer: #72cf7c;
+  --glow-strength: 38%;
   --table-far: #3a2216;
   --table-mid: #1a1410;
   --table-near: #15110e;
@@ -69,6 +73,10 @@
   --good: #46652f;
   --maybe: #a9560f;
   --heal-line: #46652f;
+  --glow-tank: #2f7fc0;
+  --glow-damage: #c0302a;
+  --glow-healer: #3f9a48;
+  --glow-strength: 42%;
   --table-far: #b48d5c;
   --table-mid: #c9ad7e;
   --table-near: #d6bf93;
@@ -1081,19 +1089,53 @@ legend {
   background: color-mix(in srgb, var(--cls, var(--faint)) 18%, var(--bg));
 }
 .pin-name {
+  position: relative;
   max-width: 100%;
   margin-bottom: calc(var(--token) * 0.21 + 7px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-weight: 600;
   font-size: 14px;
   line-height: 1.1;
   color: var(--cls, var(--faint));
   text-shadow: var(--name-shadow);
 }
+.pin-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The name is centred on its own, with the crown hung off to the left. */
+.pin-crown {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  margin-right: 4px;
+  transform: translateY(-55%);
+}
 .pin .token {
   --size: var(--token);
+  box-shadow: var(--role-glow, 0 0 #0000);
+}
+/* A faint glow in the role's colour behind a filled place. */
+.pin[data-role] {
+  --role-glow: 0 0 16px 2px color-mix(in srgb, var(--glow) var(--glow-strength), transparent);
+  /* Wide enough to clear the leader's gold ring. */
+  --role-glow-lead: 0 0 18px 7px color-mix(in srgb, var(--glow) var(--glow-strength), transparent);
+}
+.pin[data-role='tank'] {
+  --glow: var(--glow-tank);
+}
+.pin[data-role='damage'] {
+  --glow: var(--glow-damage);
+}
+.pin[data-role='healer'] {
+  --glow: var(--glow-healer);
+}
+.pin .token.lead {
+  box-shadow:
+    0 0 0 4px var(--bg),
+    0 0 0 5px var(--gold),
+    var(--role-glow-lead, 0 0 #0000);
 }
 .pin.selected .token {
   box-shadow:
