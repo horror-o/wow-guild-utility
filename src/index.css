@@ -1081,16 +1081,28 @@ legend {
   background: color-mix(in srgb, var(--cls, var(--faint)) 18%, var(--bg));
 }
 .pin-name {
+  position: relative;
   max-width: 100%;
   margin-bottom: calc(var(--token) * 0.21 + 7px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-weight: 600;
   font-size: 14px;
   line-height: 1.1;
   color: var(--cls, var(--faint));
   text-shadow: var(--name-shadow);
+}
+.pin-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The name is centred on its own, with the crown hung off to the left. */
+.pin-crown {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  margin-right: 4px;
+  transform: translateY(-55%);
 }
 .pin .token {
   --size: var(--token);
