@@ -1,11 +1,12 @@
 import { composition } from './raids'
 import { sortCharacters } from './characters'
-import { formatClock } from './time'
+import { GUILD_TIME_ZONE, addDays, formatClock, localParts, localTimeToDate, weekdayOf, type Day } from './time'
 import type { Character, RaidRole } from './types'
 
-// A normal raid week, in half hour slots of Adelaide time. Slots count from
-// midnight at the start of the day, and run past the next midnight so a late
-// raid stays on the evening it started. Matches public.availability.
+// A normal raid week, in half hour slots. A slot counts half hours from
+// midnight at the start of its day, and can run past the next midnight so a
+// late raid stays on the evening it started. Matches public.availability,
+// where each slot keeps the time zone it was entered in.
 
 export type Level = 'free' | 'maybe'
 
@@ -14,35 +15,144 @@ export interface AvailabilityRow {
   weekday: number
   slot: number
   level: Level
+  time_zone: string
   updated_at: string
 }
 
-/** Noon. */
+/** Noon, where the grid starts unless someone is free earlier. */
 export const FIRST_SLOT = 24
+/** 2 am. Anything earlier belongs to the evening before. */
+export const EARLIEST_SLOT = 4
 /** Half past one in the morning, the last slot ending at 2 am. */
 export const LAST_SLOT = 51
-export const SLOTS: number[] = Array.from({ length: LAST_SLOT - FIRST_SLOT + 1 }, (_, i) => FIRST_SLOT + i)
+const DAY = 48
+const WEEK = 7 * DAY
+
+/** The slots from `first` to `last`. */
+export function slotRange(first = FIRST_SLOT, last = LAST_SLOT): number[] {
+  return Array.from({ length: last - first + 1 }, (_, i) => first + i)
+}
+
+export const SLOTS = slotRange()
+
+/** Where the grid starts: noon, or the hour of the earliest slot in use. */
+export function firstSlot(used: Iterable<number>): number {
+  let first = FIRST_SLOT
+  for (const slot of used) first = Math.min(first, slot)
+  return Math.max(EARLIEST_SLOT, first - (first % 2))
+}
+
+/**
+ * The rows for the heatmap: each day starts after the longest stretch when
+ * nobody is free, so a raid night is never split across two columns, then
+ * runs from two hours before the first person is free to an hour after the
+ * last. `used` holds slot keys.
+ */
+export function heatRange(used: Iterable<number>): { first: number; last: number } {
+  const clock = new Set<number>()
+  for (const key of used) clock.add(key % DAY)
+  if (clock.size === 0) return { first: FIRST_SLOT, last: LAST_SLOT }
+  let gap = 0
+  let after = EARLIEST_SLOT
+  for (const u of clock) {
+    let n = 0
+    while (n < DAY && !clock.has((u - 1 - n + 2 * DAY) % DAY)) n++
+    if (n > gap) {
+      gap = n
+      after = u
+    }
+  }
+  if (gap === 0) return { first: EARLIEST_SLOT, last: EARLIEST_SLOT + DAY - 1 }
+  let first = (after - Math.min(4, gap) + DAY) % DAY
+  first -= first % 2
+  let span = 0
+  for (const c of clock) span = Math.max(span, (c - first + DAY) % DAY)
+  let last = Math.min(first + DAY - 1, first + span + 2)
+  if ((last - first) % 2 === 0) last = Math.min(first + DAY - 1, last + 1)
+  return { first, last }
+}
 
 /** Raid weeks run Thursday to Wednesday. 0 is Sunday. */
 export const WEEK_ORDER = [4, 5, 6, 0, 1, 2, 3]
 export const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-export function slotKey(weekday: number, slot: number): string {
-  return `${weekday}:${slot}`
+/**
+ * A half hour of the week, counted from midnight starting Sunday. A slot past
+ * midnight and the same time early next morning share a key, so windows run on
+ * across days.
+ */
+export function slotKey(weekday: number, slot: number): number {
+  return (((weekday * DAY + slot) % WEEK) + WEEK) % WEEK
+}
+
+/** The day and slot of a key, with early mornings on the evening before. */
+export function fromKey(key: number, dayStart = EARLIEST_SLOT): { weekday: number; slot: number } {
+  const weekday = Math.floor(key / DAY)
+  const slot = key % DAY
+  return slot < dayStart ? { weekday: (weekday + 6) % 7, slot: slot + DAY } : { weekday, slot }
 }
 
 /** One player's week: slot key to level. Missing slots are not free. */
-export type Week = Map<string, Level>
+export type Week = Map<number, Level>
 
 export function weekFromRows(rows: Pick<AvailabilityRow, 'weekday' | 'slot' | 'level'>[]): Week {
   return new Map(rows.map((r) => [slotKey(r.weekday, r.slot), r.level]))
 }
 
 export function weekToRows(week: Week): { weekday: number; slot: number; level: Level }[] {
-  return [...week].map(([key, level]) => {
-    const [weekday, slot] = key.split(':').map(Number)
-    return { weekday, slot, level }
+  return [...week].map(([key, level]) => ({ weekday: Math.floor(key / DAY), slot: key % DAY, level }))
+}
+
+// Time zones ----------------------------------------------------------------------
+
+export interface SlotIn {
+  weekday: number
+  slot: number
+  level: Level
+}
+
+/**
+ * Moves slots from one zone to another. Daylight saving is taken from the week
+ * starting on `week`, so the hours line up for the raid week being planned.
+ * Times that fall between half hours, from zones on a quarter hour, round down.
+ */
+export function convertSlots<T extends SlotIn>(slots: T[], from: string, to: string, week: Day): T[] {
+  if (from === to) return slots
+  const out = new Map<number, T>()
+  for (const s of slots) {
+    let day = week
+    while (weekdayOf(day) !== s.weekday) day = addDays(day, 1)
+    const minutes = s.slot * 30
+    const instant = localTimeToDate(addDays(day, Math.floor(minutes / 1440)), Math.floor(minutes / 60) % 24, minutes % 60, from)
+    const p = localParts(instant, to)
+    const weekday = weekdayOf(p)
+    const slot = Math.floor((p.h * 60 + p.mi) / 30)
+    const key = slotKey(weekday, slot)
+    // Free wins if two slots land in the same place.
+    if (out.get(key)?.level !== 'free') out.set(key, { ...s, weekday, slot })
+  }
+  return [...out.values()]
+}
+
+/** Everyone's rows moved into one zone. Rows with no zone are Adelaide time. */
+export function rowsIn<T extends SlotIn & { player_id: string; time_zone?: string | null }>(
+  rows: T[],
+  zone: string,
+  week: Day,
+): T[] {
+  const groups = new Map<string, T[]>()
+  for (const r of rows) {
+    const key = `${r.player_id} ${r.time_zone || GUILD_TIME_ZONE}`
+    groups.set(key, [...(groups.get(key) ?? []), r])
+  }
+  return [...groups].flatMap(([key, list]) => {
+    const from = key.slice(key.indexOf(' ') + 1)
+    try {
+      return convertSlots(list, from, zone, week)
+    } catch {
+      return convertSlots(list, GUILD_TIME_ZONE, zone, week)
+    }
   })
 }
 
@@ -62,9 +172,9 @@ function shortClock(slot: number): string {
   return slot % 2 === 0 ? slotLabel(slot) : slotClock(slot)
 }
 
-/** "Thursday 8 pm to 11 pm" for `length` slots from `slot`. */
+/** "Thursday 8 pm to 11 pm" for `length` slots from `slot`. A start past midnight is named for the next day. */
 export function windowLabel(weekday: number, slot: number, length: number): string {
-  return `${DAY_LONG[weekday]} ${shortClock(slot)} to ${shortClock(slot + length)}`
+  return `${DAY_LONG[(weekday + Math.floor(slot / DAY)) % 7]} ${shortClock(slot)} to ${shortClock(slot + length)}`
 }
 
 // Who is free -------------------------------------------------------------------
@@ -94,7 +204,7 @@ export function buildPeople(
 }
 
 /** Everyone's weeks, by slot key, then player. */
-export type GuildWeek = Map<string, Map<string, Level>>
+export type GuildWeek = Map<number, Map<string, Level>>
 
 export function guildWeek(rows: Pick<AvailabilityRow, 'player_id' | 'weekday' | 'slot' | 'level'>[]): GuildWeek {
   const index: GuildWeek = new Map()
@@ -170,10 +280,17 @@ export interface Start {
  * the most people free the whole time. Overlapping times on the same day are
  * left out so the list shows different evenings.
  */
-export function bestStarts(index: GuildWeek, people: Person[], size: number, length: number, limit = 5): Start[] {
+export function bestStarts(
+  index: GuildWeek,
+  people: Person[],
+  size: number,
+  length: number,
+  range = { first: FIRST_SLOT, last: LAST_SLOT },
+  limit = 5,
+): Start[] {
   const candidates: Start[] = []
   for (const weekday of WEEK_ORDER) {
-    for (let slot = FIRST_SLOT; slot + length - 1 <= LAST_SLOT; slot++) {
+    for (let slot = range.first; slot + length - 1 <= range.last; slot++) {
       const { free, maybe } = crowd(index, people, weekday, slot, length)
       if (free.length === 0) continue
       candidates.push({

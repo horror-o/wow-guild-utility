@@ -1,10 +1,22 @@
-// Raid times are stored in UTC and shown in Adelaide time, where most of the
-// guild lives. These helpers work on plain calendar days so a raid lands on
-// the right day whatever time zone the browser is in.
+// Raid times are stored in UTC and shown in the time zone of the device
+// looking at them. These helpers work on plain calendar days in that zone so a
+// raid lands on the right day for each viewer.
 
+/** Where most of the guild lives, and the zone for anything saved before zones were recorded. */
 export const GUILD_TIME_ZONE = 'Australia/Adelaide'
 
-/** A calendar day in guild time. Month is 1 to 12. */
+function deviceTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || GUILD_TIME_ZONE
+  } catch {
+    return GUILD_TIME_ZONE
+  }
+}
+
+/** The zone every time on the site is shown in: this device's. */
+export const TIME_ZONE = deviceTimeZone()
+
+/** A calendar day in the viewer's time. Month is 1 to 12. */
 export interface Day {
   y: number
   m: number
@@ -27,19 +39,38 @@ const MONTHS = [
   'December',
 ]
 
-const partsFormat = new Intl.DateTimeFormat('en-AU', {
-  timeZone: GUILD_TIME_ZONE,
-  year: 'numeric',
-  month: 'numeric',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: 'numeric',
-  hourCycle: 'h23',
-})
+const formats = new Map<string, Intl.DateTimeFormat>()
 
-/** The guild-time calendar day and clock time of an instant. */
-export function guildParts(date: Date): Day & { h: number; mi: number } {
-  const parts = Object.fromEntries(partsFormat.formatToParts(date).map((p) => [p.type, p.value]))
+function partsFormat(zone: string): Intl.DateTimeFormat {
+  let format = formats.get(zone)
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-AU', {
+      timeZone: zone,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      hourCycle: 'h23',
+    })
+    formats.set(zone, format)
+  }
+  return format
+}
+
+/** True for a zone name the browser knows, like Australia/Perth. */
+export function isTimeZone(zone: string): boolean {
+  try {
+    partsFormat(zone)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The calendar day and clock time of an instant in a zone. */
+export function localParts(date: Date, zone = TIME_ZONE): Day & { h: number; mi: number } {
+  const parts = Object.fromEntries(partsFormat(zone).formatToParts(date).map((p) => [p.type, p.value]))
   return {
     y: Number(parts.year),
     m: Number(parts.month),
@@ -49,22 +80,32 @@ export function guildParts(date: Date): Day & { h: number; mi: number } {
   }
 }
 
-function offsetMs(instant: number): number {
-  const p = guildParts(new Date(instant))
+function offsetMs(instant: number, zone: string): number {
+  const p = localParts(new Date(instant), zone)
   return Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi) - Math.floor(instant / 60000) * 60000
 }
 
-/** The instant a guild-time clock shows `h:mi` on `day`, daylight saving included. */
-export function guildTimeToDate(day: Day, h: number, mi: number): Date {
+/** The instant a clock in `zone` shows `h:mi` on `day`, daylight saving included. */
+export function localTimeToDate(day: Day, h: number, mi: number, zone = TIME_ZONE): Date {
   const wall = Date.UTC(day.y, day.m - 1, day.d, h, mi)
-  let utc = wall - offsetMs(wall)
-  utc = wall - offsetMs(utc)
+  let utc = wall - offsetMs(wall, zone)
+  utc = wall - offsetMs(utc, zone)
   return new Date(utc)
 }
 
-export function guildToday(now = new Date()): Day {
-  const { y, m, d } = guildParts(now)
+export function localToday(now = new Date(), zone = TIME_ZONE): Day {
+  const { y, m, d } = localParts(now, zone)
   return { y, m, d }
+}
+
+/** "Adelaide" for Australia/Adelaide, "Los Angeles" for America/Los_Angeles. */
+export function zoneName(zone = TIME_ZONE): string {
+  const city = zone.split('/').pop() ?? zone
+  if (zone.includes('/') && !zone.startsWith('Etc/')) return city.replace(/_/g, ' ')
+  const short = new Intl.DateTimeFormat('en-AU', { timeZone: zone, timeZoneName: 'short' })
+    .formatToParts(new Date())
+    .find((p) => p.type === 'timeZoneName')?.value
+  return short ?? zone
 }
 
 export function addDays(day: Day, n: number): Day {
@@ -77,7 +118,7 @@ export function weekdayOf(day: Day): number {
   return new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay()
 }
 
-/** Raid weeks start on Thursday, the morning of the reset in Adelaide. */
+/** Raid weeks start on Thursday, the day of the reset. */
 export function weekStart(day: Day): Day {
   return addDays(day, -((weekdayOf(day) - 4 + 7) % 7))
 }
@@ -86,9 +127,9 @@ export function weekStart(day: Day): Day {
 export const LOOKAHEAD_MS = 14 * 24 * 60 * 60 * 1000
 
 /** The week the raids page opens on: the next raid's week if it starts within two weeks, otherwise this week. */
-export function landingWeek(nextRaid: Date | null, now: Date): Day {
-  if (nextRaid && nextRaid.getTime() - now.getTime() <= LOOKAHEAD_MS) return weekStart(guildToday(nextRaid))
-  return weekStart(guildToday(now))
+export function landingWeek(nextRaid: Date | null, now: Date, zone = TIME_ZONE): Day {
+  if (nextRaid && nextRaid.getTime() - now.getTime() <= LOOKAHEAD_MS) return weekStart(localToday(nextRaid, zone))
+  return weekStart(localToday(now, zone))
 }
 
 export function sameDay(a: Day, b: Day): boolean {
@@ -119,15 +160,15 @@ export function formatClock(h: number, mi: number): string {
   return `${h % 12 || 12}:${String(mi).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`
 }
 
-/** "Thursday 11 December, 8:00 pm" in guild time. */
-export function formatRaidTime(date: Date): string {
-  const p = guildParts(date)
+/** "Thursday 11 December, 8:00 pm" in the viewer's time. */
+export function formatRaidTime(date: Date, zone = TIME_ZONE): string {
+  const p = localParts(date, zone)
   return `${weekdayName(p)} ${p.d} ${monthName(p.m)}, ${formatClock(p.h, p.mi)}`
 }
 
-/** "8 pm" or "7:30 pm" in guild time, for tight spaces. */
-export function formatShortTime(date: Date): string {
-  const { h, mi } = guildParts(date)
+/** "8 pm" or "7:30 pm" in the viewer's time, for tight spaces. */
+export function formatShortTime(date: Date, zone = TIME_ZONE): string {
+  const { h, mi } = localParts(date, zone)
   return mi === 0 ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}` : formatClock(h, mi)
 }
 

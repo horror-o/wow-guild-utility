@@ -27,10 +27,25 @@ do $$ begin
   assert (select level from public.availability where weekday = 5 and slot = 49) = 'free', 'level defaults to free';
 end $$;
 
--- Saving again replaces the whole week.
-select public.set_availability('[{"weekday": 0, "slot": 30, "level": "maybe"}]'::jsonb);
+do $$ begin
+  assert (select bool_and(time_zone = 'Australia/Adelaide') from public.availability), 'zone defaults to Adelaide';
+end $$;
+
+-- Saving again replaces the whole week, and keeps the zone it was entered in.
+select public.set_availability('[{"weekday": 0, "slot": 30, "level": "maybe"}]'::jsonb, 'America/Los_Angeles');
 do $$ begin
   assert (select count(*) from public.availability) = 1, 'old slots are gone';
+  assert (select time_zone from public.availability) = 'America/Los_Angeles', 'zone is kept';
+end $$;
+
+-- Made up zones are refused, and the week is left as it was.
+do $$ begin
+  begin
+    perform public.set_availability('[{"weekday": 1, "slot": 40}]'::jsonb, 'Azeroth/Orgrimmar');
+    raise exception 'FAIL: unknown zone saved';
+  exception when check_violation then null;
+  end;
+  assert (select count(*) from public.availability) = 1, 'week untouched after a bad zone';
 end $$;
 
 -- Slots outside the week are refused.
@@ -92,7 +107,7 @@ do $$ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.set_availability('[]'::jsonb);
+    perform public.set_availability('[]'::jsonb, 'Australia/Adelaide');
     raise exception 'FAIL: anon saved availability';
   exception when insufficient_privilege then null;
   end;

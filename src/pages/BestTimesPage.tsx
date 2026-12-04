@@ -5,15 +5,16 @@ import { RoleIcon } from '../components/Icons'
 import { Token } from '../components/Token'
 import { WeekGrid } from '../components/WeekGrid'
 import {
-  LAST_SLOT,
-  SLOTS,
   WEEK_ORDER,
   bestStarts,
   buildPeople,
   canFill,
   crowd,
   guildWeek,
+  heatRange,
   roleCounts,
+  rowsIn,
+  slotRange,
   windowLabel,
   type AvailabilityRow,
   type Person,
@@ -24,7 +25,7 @@ import { classKey } from '../lib/icons'
 import { canViewRoster } from '../lib/permissions'
 import { composition } from '../lib/raids'
 import { supabase } from '../lib/supabase'
-import { guildToday, weekdayOf } from '../lib/time'
+import { TIME_ZONE, localToday, weekStart, weekdayOf } from '../lib/time'
 import type { Character, Player, RaidRole } from '../lib/types'
 
 type View = 'all' | RaidRole
@@ -90,22 +91,29 @@ export function BestTimesPage() {
   }, [allowed])
 
   const people = useMemo(() => buildPeople(players, characters), [players, characters])
-  const index = useMemo(() => guildWeek(rows), [rows])
+  // Everyone entered their week in their own zone. Show it all in this device's.
+  const local = useMemo(() => rowsIn(rows, TIME_ZONE, weekStart(localToday())), [rows])
+  const index = useMemo(() => guildWeek(local), [local])
+  const range = useMemo(() => heatRange(index.keys()), [index])
+  const slots = useMemo(() => slotRange(range.first, range.last), [range])
   const responded = useMemo(() => new Set(rows.map((r) => r.player_id)), [rows])
   const missing = people.filter((p) => !responded.has(p.id))
-  const starts = useMemo(() => bestStarts(index, people, size, length), [index, people, size, length])
+  const starts = useMemo(
+    () => bestStarts(index, people, size, length, range),
+    [index, people, size, length, range],
+  )
 
   // Per cell: who is free for that half hour, and whether a full team can start there.
   const cells = useMemo(() => {
     const map = new Map<string, { count: number; maybe: number; team: 'yes' | 'if-needed' | null }>()
     let max = 1
     for (const weekday of WEEK_ORDER) {
-      for (const slot of SLOTS) {
+      for (const slot of slots) {
         const here = crowd(index, people, weekday, slot)
         const counted = view === 'all' ? here.free : here.free.filter((p) => p.roles.has(view))
         const maybe = view === 'all' ? here.maybe : here.maybe.filter((p) => p.roles.has(view))
         let team: 'yes' | 'if-needed' | null = null
-        if (here.free.length + here.maybe.length >= size && slot + length - 1 <= LAST_SLOT) {
+        if (here.free.length + here.maybe.length >= size && slot + length - 1 <= range.last) {
           const window = crowd(index, people, weekday, slot, length)
           if (canFill(window.free, size)) team = 'yes'
           else if (canFill([...window.free, ...window.maybe], size)) team = 'if-needed'
@@ -115,13 +123,13 @@ export function BestTimesPage() {
       }
     }
     return { map, max }
-  }, [index, people, view, size, length])
+  }, [index, people, view, size, length, slots, range])
 
   if (loading) return null
   if (!allowed) return <Navigate to="/" replace />
 
   const focus = hovered ?? picked ?? (starts[0] ? { weekday: starts[0].weekday, slot: starts[0].slot } : null)
-  const focusLength = focus ? Math.min(length, LAST_SLOT - focus.slot + 1) : length
+  const focusLength = focus ? Math.min(length, range.last - focus.slot + 1) : length
   const focusCrowd = focus ? crowd(index, people, focus.weekday, focus.slot, focusLength) : null
 
   const look = (weekday: number, slot: number) => {
@@ -166,7 +174,8 @@ export function BestTimesPage() {
         <WeekGrid
           className="heat"
           look={look}
-          today={weekdayOf(guildToday(now))}
+          slots={slots}
+          today={weekdayOf(localToday(now))}
           window={focus ? { ...focus, length: focusLength } : null}
           onCell={(weekday, slot) =>
             setPicked((p) => (p && p.weekday === weekday && p.slot === slot ? null : { weekday, slot }))

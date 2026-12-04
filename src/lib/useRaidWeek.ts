@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
-import { addDays, guildTimeToDate, type Day } from './time'
+import { addDays, localTimeToDate, type Day } from './time'
 import type { AppRole, Raid, RaidInstance, SignupWithCharacter } from './types'
 
 export interface PlayerName {
@@ -19,7 +19,7 @@ export interface RaidWeek {
   reload: () => Promise<void>
 }
 
-/** Raids starting in the week from `start` (guild time), with their signups. Waits while `start` is null. */
+/** Raids starting in the week from `start` (viewer time), with their signups. Waits while `start` is null. */
 export function useRaidWeek(start: Day | null): RaidWeek {
   const [raids, setRaids] = useState<Raid[]>([])
   const [signups, setSignups] = useState<SignupWithCharacter[]>([])
@@ -27,8 +27,8 @@ export function useRaidWeek(start: Day | null): RaidWeek {
   const [instances, setInstances] = useState<RaidInstance[]>([])
   const [loadedFrom, setLoadedFrom] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const from = start ? guildTimeToDate(start, 0, 0).toISOString() : ''
-  const to = start ? guildTimeToDate(addDays(start, 7), 0, 0).toISOString() : ''
+  const from = start ? localTimeToDate(start, 0, 0).toISOString() : ''
+  const to = start ? localTimeToDate(addDays(start, 7), 0, 0).toISOString() : ''
 
   const reload = useCallback(async () => {
     if (!from) return
