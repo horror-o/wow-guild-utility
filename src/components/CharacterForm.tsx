@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import {
   RAID_ROLES,
   normaliseName,
+  rolesFor,
   specsFor,
   validateCharacter,
   type CharacterErrors,
@@ -43,13 +44,20 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
   const specNames = specs.map((s) => s.name)
   if (values.spec && specs.length > 0 && !specNames.includes(values.spec)) specNames.push(values.spec)
 
+  const allowedRoles = rolesFor(values.class, values.spec)
+
+  /** Keeps the role one the class and spec can fill. */
+  function fitRole(v: CharacterInput): CharacterInput {
+    const roles = rolesFor(v.class, v.spec)
+    return roles.includes(v.role) ? v : { ...v, role: roles[0] }
+  }
+
   function chooseClass(name: string) {
-    setValues((v) => ({ ...v, class: name, spec: specsFor(name).some((s) => s.name === v.spec) ? v.spec : '' }))
+    setValues((v) => fitRole({ ...v, class: name, spec: specsFor(name).some((s) => s.name === v.spec) ? v.spec : '' }))
   }
 
   function chooseSpec(name: string) {
-    const role = specs.find((s) => s.name === name)?.role
-    setValues((v) => ({ ...v, spec: name, role: role ?? v.role }))
+    setValues((v) => fitRole({ ...v, spec: name }))
   }
 
   async function submit(event: FormEvent) {
@@ -117,12 +125,14 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
                 name="role"
                 value={r.value}
                 checked={values.role === r.value}
+                disabled={!allowedRoles.includes(r.value)}
                 onChange={() => set('role', r.value)}
               />
               {r.label}
             </label>
           ))}
         </div>
+        {errors.role && <span className="error">{errors.role}</span>}
       </fieldset>
       <label className="checkbox">
         <input

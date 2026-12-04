@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 import { pinKey, type Formation, type Spot } from '../lib/raids'
 import { firstName } from '../lib/characters'
 import { classKey } from '../lib/icons'
@@ -13,12 +13,12 @@ interface Props {
   onSelect: (key: string) => void
   /** The player leading the raid, whose character wears the crown. */
   leaderId: string | null
-  /** Shown over an empty table. */
-  empty?: ReactNode
+  /** Nothing is booked: the places show faded and can't be picked. */
+  preview?: boolean
 }
 
 /** The raid laid out on a tilted table: boss at the far end, tanks, then damage, then healers. */
-export function SandTable({ formation, selected, onSelect, leaderId, empty }: Props) {
+export function SandTable({ formation, selected, onSelect, leaderId, preview }: Props) {
   const { boss, pins } = formation
   const tanks = pins.filter((p) => p.kind === 'player' && p.role === 'tank')
   const healers = pins.filter((p) => p.kind === 'player' && p.role === 'healer')
@@ -79,6 +79,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, empty }: Pr
                   style={{ '--delay': `${(0.55 + i * 0.05).toFixed(2)}s` } as CSSProperties}
                   aria-label={label}
                   aria-pressed={on}
+                  disabled={preview}
                   onClick={() => onSelect(key)}
                 >
                   <span className="pin-lift">
@@ -86,7 +87,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, empty }: Pr
                       {lead && <Crown />}
                       {player ? firstName(player.character.name) : 'Open'}
                     </span>
-                    <Token className={player?.character.class} lead={lead} maybe={maybe} />
+                    <Token className={player?.character.class} role={pin.role} lead={lead} maybe={maybe} />
                     <span className="pin-stake" />
                   </span>
                 </button>
@@ -96,7 +97,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, empty }: Pr
         })}
       </div>
 
-      {pins.length > 0 && (
+      {(tanks.length > 0 || healers.length > 0) && (
         <div className="table-legend" aria-hidden="true">
           <span>
             <svg width="22" height="6">
@@ -112,7 +113,6 @@ export function SandTable({ formation, selected, onSelect, leaderId, empty }: Pr
           </span>
         </div>
       )}
-      {empty && <div className="table-empty">{empty}</div>}
     </div>
   )
 }
