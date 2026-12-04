@@ -1,5 +1,5 @@
 import { composition } from './raids'
-import { sortCharacters } from './characters'
+import { rolesOf, sortCharacters } from './characters'
 import { GUILD_TIME_ZONE, addDays, formatClock, localParts, localTimeToDate, weekdayOf, type Day } from './time'
 import type { Character, RaidRole } from './types'
 
@@ -169,7 +169,7 @@ export interface Person {
   name: string
   /** The main, or their first character. Null if they haven't added one. */
   main: Character | null
-  /** Every role their characters can fill. */
+  /** Every role they play on any of their characters. */
   roles: Set<RaidRole>
 }
 
@@ -183,7 +183,7 @@ export function buildPeople(
       id: p.id,
       name: p.display_name,
       main: owned[0] ?? null,
-      roles: new Set(owned.map((c) => c.role)),
+      roles: new Set(owned.flatMap(rolesOf)),
     }
   })
 }

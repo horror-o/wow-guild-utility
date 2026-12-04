@@ -12,7 +12,7 @@ import {
   type Level,
 } from './availability'
 import { classRoles, composition, playedRole, raidComposition, reserveList, teamSummary } from './raids'
-import { sortCharacters } from './characters'
+import { rolesOf, sortCharacters } from './characters'
 import { GUILD_TIME_ZONE, RAID_LENGTH_MS, addDays, dayKey, localParts, localToday, monthName, weekStart, weekdayName, type Day } from './time'
 import type { AppRole, Character, Player, PlayerNote, Raid, RaidInstance, RaidRole, Signup, SignupAnswer } from './types'
 
@@ -34,7 +34,7 @@ const ABOUT = [
   'Raid weeks run Thursday to Wednesday. The weekly reset is Thursday morning, Adelaide time.',
   'availability is each player\'s usual week, not one date. A range past midnight, like 22:00-01:00, belongs to the evening it starts on.',
   'free means they can raid then. if_needed means they can if the team is short.',
-  'A character\'s role is the one it usually plays. can_play lists every role its class can fill. plays on a signup is the role for that raid.',
+  'A character\'s role is its main role. can_play lists every role the player is happy to play on it, main role first. class_can_play lists every role its class can fill. plays on a signup is the role for that raid.',
   'Each player is one person on Discord with up to 4 characters. One person can only be in one raid at a time, whichever character they bring.',
   'Any character can lead a raid. Leaders are usually the GM or an officer.',
   'usual_mix is the default number of tanks, healers and damage for each raid size. A raid leader can change it for one raid.',
@@ -61,6 +61,7 @@ export interface ExportCharacter {
   spec: string | null
   role: RaidRole
   can_play: RaidRole[]
+  class_can_play: RaidRole[]
   main: boolean
   ready_for_raids: boolean
   level: number
@@ -213,7 +214,8 @@ export function buildExport(input: ExportInput): GuildExport {
         class: c.class,
         spec: c.spec,
         role: c.role,
-        can_play: classRoles(c.class),
+        can_play: rolesOf(c),
+        class_can_play: classRoles(c.class),
         main: c.is_main,
         ready_for_raids: c.ready_for_raids,
         level: c.level,

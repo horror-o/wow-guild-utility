@@ -451,6 +451,10 @@ legend {
   color: var(--text-strong);
   box-shadow: inset 0 -2px 0 var(--gold);
 }
+.segmented > label:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
 .segmented input {
   position: absolute;
   opacity: 0;
@@ -558,6 +562,15 @@ legend {
 .character-badge strong {
   color: var(--cls);
   font-weight: 600;
+}
+.character-badge .roles {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.character-badge .roles .also {
+  display: inline-flex;
+  opacity: 0.55;
 }
 .tag {
   font-family: Cinzel, Georgia, serif;
@@ -1332,13 +1345,23 @@ dialog.editor::backdrop {
   gap: 10px 16px;
 }
 .character-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 14px 16px;
-  align-items: end;
+  align-items: flex-end;
+}
+.character-form > * {
+  flex: 1 1 180px;
+}
+.character-form > fieldset,
+.character-form > .checkbox {
+  flex: 0 1 auto;
+}
+.character-form > .checkbox {
+  padding-bottom: 8px;
 }
 .character-form .actions {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
 .character-form .error {
   font-size: 0.85rem;

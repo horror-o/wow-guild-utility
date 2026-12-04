@@ -77,13 +77,14 @@ describe('a week', () => {
 
 describe('buildPeople', () => {
   it('uses the main and every role their characters fill', () => {
-    const c = (id: string, role: RaidRole, is_main: boolean): Character => ({
+    const c = (id: string, role: RaidRole, is_main: boolean, roles: RaidRole[] = [role]): Character => ({
       id,
       owner_id: 'p1',
       name: id,
       class: 'Druid',
       spec: null,
       role,
+      roles,
       level: 60,
       is_main,
       ready_for_raids: true,
@@ -94,10 +95,10 @@ describe('buildPeople', () => {
         { id: 'p1', display_name: 'Sam' },
         { id: 'p2', display_name: 'Lee' },
       ],
-      [c('Alt', 'tank', false), c('Main', 'healer', true)],
+      [c('Alt', 'tank', false), c('Main', 'healer', true, ['healer', 'damage'])],
     )
     expect(p.main?.name).toBe('Main')
-    expect([...p.roles].sort()).toEqual(['healer', 'tank'])
+    expect([...p.roles].sort()).toEqual(['damage', 'healer', 'tank'])
     expect(q.main).toBeNull()
     expect(q.roles.size).toBe(0)
   })
