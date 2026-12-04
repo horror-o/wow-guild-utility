@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { pinKey, type Formation, type Spot } from '../lib/raids'
+import { firstName } from '../lib/characters'
 import { classKey } from '../lib/icons'
 import { BossIcon } from './Icons'
 import { Token } from './Token'
@@ -83,7 +84,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, empty }: Pr
                   <span className="pin-lift">
                     <span className="pin-name">
                       {lead && <Crown />}
-                      {player ? player.character.name : 'Open'}
+                      {player ? firstName(player.character.name) : 'Open'}
                     </span>
                     <Token className={player?.character.class} lead={lead} maybe={maybe} />
                     <span className="pin-stake" />

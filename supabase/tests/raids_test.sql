@@ -13,10 +13,10 @@ update public.players set role = 'officer' where discord_id = '1011';
 update public.players set role = 'raid_leader' where discord_id = '1012';
 
 insert into public.characters (id, owner_id, name, class, role) values
-  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000013', 'Bramble', 'Druid', 'tank'),
-  ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-000000000013', 'Bramblet', 'Mage', 'damage'),
-  ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-000000000014', 'Hexa', 'Warlock', 'damage'),
-  ('00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-000000000012', 'Ledge', 'Warrior', 'tank');
+  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000013', 'Bramble Oak', 'Druid', 'tank'),
+  ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-000000000013', 'Bramblet Oak', 'Mage', 'damage'),
+  ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-000000000014', 'Hexa Vane', 'Warlock', 'damage'),
+  ('00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-000000000012', 'Ledge Stone', 'Warrior', 'tank');
 
 set role authenticated;
 
@@ -93,7 +93,7 @@ insert into public.raid_signups (raid_id, character_id, player_id) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-000000000012');
 do $$ begin
   assert (select array_agg(c.name order by s.reserve_order) from public.raid_signups s join public.characters c on c.id = s.character_id
-          where s.raid_id = '00000000-0000-0000-0000-0000000000a1') = array['Bramblet', 'Hexa', 'Ledge'], 'signup order';
+          where s.raid_id = '00000000-0000-0000-0000-0000000000a1') = array['Bramblet Oak', 'Hexa Vane', 'Ledge Stone'], 'signup order';
 end $$;
 
 -- The raid leader puts people in the team and reorders the reserves.
@@ -105,7 +105,7 @@ do $$ begin
   assert (select placement from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a1'
           and character_id = '00000000-0000-0000-0000-0000000000c3') = 'team', 'placed in team';
   assert (select array_agg(c.name order by s.reserve_order) from public.raid_signups s join public.characters c on c.id = s.character_id
-          where s.raid_id = '00000000-0000-0000-0000-0000000000a1' and s.placement = 'reserve') = array['Ledge', 'Bramblet'], 'reordered reserves';
+          where s.raid_id = '00000000-0000-0000-0000-0000000000a1' and s.placement = 'reserve') = array['Ledge Stone', 'Bramblet Oak'], 'reordered reserves';
 end $$;
 
 -- Nobody is in two teams at the same time, even on another character.
@@ -133,7 +133,7 @@ insert into auth.users (id, raw_user_meta_data)
   select ('00000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, jsonb_build_object('provider_id', 'size' || n, 'full_name', 'P' || n)
   from generate_series(1, 6) n;
 insert into public.characters (owner_id, name, class, role)
-  select ('00000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, 'Size' || chr(96 + n), 'Rogue', 'damage'
+  select ('00000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, 'Size' || chr(96 + n) || ' Test', 'Rogue', 'damage'
   from generate_series(1, 6) n;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000012', false);

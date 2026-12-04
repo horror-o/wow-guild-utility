@@ -4,7 +4,7 @@ import type { Character } from '../lib/types'
 import { RoleIcon } from './Icons'
 import { Token } from './Token'
 
-/** Medallion, name in the class colour, then level, spec, class and role. */
+/** Medallion, name in the class colour, then spec, class and role. */
 export function CharacterBadge({ character: c }: { character: Character }) {
   const role = RAID_ROLES.find((r) => r.value === c.role)?.label ?? c.role
   return (
@@ -12,7 +12,7 @@ export function CharacterBadge({ character: c }: { character: Character }) {
       <Token className={c.class} size="medium" />
       <strong>{c.name}</strong>
       <span className="meta">
-        {c.level} {c.spec ? `${c.spec} ` : ''}
+        {c.spec ? `${c.spec} ` : ''}
         {c.class}
       </span>
       <span className="meta" title={role}>

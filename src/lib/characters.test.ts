@@ -2,27 +2,31 @@ import { describe, expect, it } from 'vitest'
 import {
   canAddCharacter,
   describeSaveError,
+  firstName,
   normaliseName,
+  specsFor,
   sortCharacters,
   validateCharacter,
   type CharacterInput,
 } from './characters'
 
 const valid: CharacterInput = {
-  name: 'Grimtusk',
+  name: 'Grimtusk Ashborn',
   class: 'Warrior',
   spec: 'Protection',
   role: 'tank',
-  level: 60,
   ready_for_raids: true,
 }
 
 describe('normaliseName', () => {
-  it('trims and capitalises like the game', () => {
-    expect(normaliseName('  gRIMTUSK ')).toBe('Grimtusk')
+  it('trims and capitalises both names like the game', () => {
+    expect(normaliseName('  gRIMTUSK   ashBORN ')).toBe('Grimtusk Ashborn')
   })
   it('keeps accented letters', () => {
-    expect(normaliseName('éowyn')).toBe('Éowyn')
+    expect(normaliseName('éowyn öst')).toBe('Éowyn Öst')
+  })
+  it('gives the first name for the sand table', () => {
+    expect(firstName('Grimtusk Ashborn')).toBe('Grimtusk')
   })
 })
 
@@ -31,25 +35,43 @@ describe('validateCharacter', () => {
     expect(validateCharacter(valid, [])).toEqual({})
   })
 
-  it.each(['A', 'Waytoolongname', 'Grim Tusk', 'Grim2'])('rejects the name %s', (name) => {
-    expect(validateCharacter({ ...valid, name }, []).name).toBeDefined()
+  it('capitalises before checking', () => {
+    expect(validateCharacter({ ...valid, name: 'grimtusk ashborn' }, [])).toEqual({})
   })
 
+  it.each(['Grimtusk', 'A Ashborn', 'Grimtusk Waytoolongname', 'Grim Tusk Ash', 'Grim2 Ashborn', "Zul'jin Ash"])(
+    'rejects the name %s',
+    (name) => {
+      expect(validateCharacter({ ...valid, name }, []).name).toBeDefined()
+    },
+  )
+
   it('rejects a name the player already has, ignoring case', () => {
-    const errors = validateCharacter({ ...valid, name: 'grimtusk' }, [{ id: 'a', name: 'Grimtusk' }])
+    const errors = validateCharacter({ ...valid, name: 'grimtusk ashborn' }, [{ id: 'a', name: 'Grimtusk Ashborn' }])
     expect(errors.name).toMatch(/already have/)
   })
 
   it('allows keeping the same name while editing', () => {
-    expect(validateCharacter(valid, [{ id: 'a', name: 'Grimtusk' }], 'a')).toEqual({})
-  })
-
-  it.each([0, 61, 59.5])('rejects level %s', (level) => {
-    expect(validateCharacter({ ...valid, level }, []).level).toBeDefined()
+    expect(validateCharacter(valid, [{ id: 'a', name: 'Grimtusk Ashborn' }], 'a')).toEqual({})
   })
 
   it('needs a class', () => {
     expect(validateCharacter({ ...valid, class: '' }, []).class).toBeDefined()
+  })
+})
+
+describe('specsFor', () => {
+  it('lists three talent trees for every class', () => {
+    for (const name of ['Druid', 'Hunter', 'Mage', 'Paladin', 'Priest', 'Rogue', 'Shaman', 'Warlock', 'Warrior']) {
+      expect(specsFor(name)).toHaveLength(3)
+    }
+  })
+  it('knows which role a spec fills, when there is only one', () => {
+    expect(specsFor('Paladin').find((s) => s.name === 'Protection')?.role).toBe('tank')
+    expect(specsFor('Druid').find((s) => s.name === 'Feral')?.role).toBeUndefined()
+  })
+  it('has nothing for a class added later', () => {
+    expect(specsFor('Monk')).toEqual([])
   })
 })
 
@@ -63,6 +85,11 @@ describe('canAddCharacter', () => {
 describe('describeSaveError', () => {
   it('explains a taken name', () => {
     expect(describeSaveError({ code: '23505', message: 'duplicate key' })).toMatch(/already taken/)
+  })
+  it('explains a one-part name', () => {
+    expect(
+      describeSaveError({ code: '23514', message: 'violates check constraint "characters_name_check"' }),
+    ).toMatch(/first and last/)
   })
   it('explains the character limit', () => {
     expect(describeSaveError({ code: '23514', message: 'A player can have at most 4 characters' })).toMatch(

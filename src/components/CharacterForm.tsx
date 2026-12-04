@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import {
-  MAX_LEVEL,
   RAID_ROLES,
   normaliseName,
+  specsFor,
   validateCharacter,
   type CharacterErrors,
   type CharacterInput,
@@ -17,7 +17,7 @@ interface Props {
   onCancel?: () => void
 }
 
-const blank: CharacterInput = { name: '', class: '', spec: '', role: 'damage', level: MAX_LEVEL, ready_for_raids: false }
+const blank: CharacterInput = { name: '', class: '', spec: '', role: 'damage', ready_for_raids: false }
 
 export function CharacterForm({ classes, existing, initial, onSave, onCancel }: Props) {
   const [values, setValues] = useState<CharacterInput>(
@@ -27,7 +27,6 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
           class: initial.class,
           spec: initial.spec ?? '',
           role: initial.role,
-          level: initial.level,
           ready_for_raids: initial.ready_for_raids,
         }
       : blank,
@@ -38,6 +37,20 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
 
   const set = <K extends keyof CharacterInput>(key: K, value: CharacterInput[K]) =>
     setValues((v) => ({ ...v, [key]: value }))
+
+  const specs = specsFor(values.class)
+  // Keep a spec typed in before the list existed, so editing doesn't lose it.
+  const specNames = specs.map((s) => s.name)
+  if (values.spec && specs.length > 0 && !specNames.includes(values.spec)) specNames.push(values.spec)
+
+  function chooseClass(name: string) {
+    setValues((v) => ({ ...v, class: name, spec: specsFor(name).some((s) => s.name === v.spec) ? v.spec : '' }))
+  }
+
+  function chooseSpec(name: string) {
+    const role = specs.find((s) => s.name === name)?.role
+    setValues((v) => ({ ...v, spec: name, role: role ?? v.role }))
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -56,12 +69,19 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
     <form className="character-form" onSubmit={(e) => void submit(e)} noValidate>
       <label>
         Name
-        <input value={values.name} onChange={(e) => set('name', e.target.value)} autoComplete="off" />
+        <input
+          value={values.name}
+          onChange={(e) => set('name', e.target.value)}
+          placeholder="First Last"
+          autoComplete="off"
+          autoCapitalize="words"
+          spellCheck={false}
+        />
         {errors.name && <span className="error">{errors.name}</span>}
       </label>
       <label>
         Class
-        <select value={values.class} onChange={(e) => set('class', e.target.value)}>
+        <select value={values.class} onChange={(e) => chooseClass(e.target.value)}>
           <option value="">Choose a class</option>
           {classes.map((c) => (
             <option key={c.name} value={c.name}>
@@ -73,7 +93,18 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
       </label>
       <label>
         Spec
-        <input value={values.spec} onChange={(e) => set('spec', e.target.value)} placeholder="e.g. Holy" />
+        {values.class && specs.length === 0 ? (
+          <input value={values.spec} onChange={(e) => set('spec', e.target.value)} />
+        ) : (
+          <select value={values.spec} onChange={(e) => chooseSpec(e.target.value)} disabled={!values.class}>
+            <option value="">Choose a spec</option>
+            {specNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
         {errors.spec && <span className="error">{errors.spec}</span>}
       </label>
       <fieldset>
@@ -93,17 +124,6 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
           ))}
         </div>
       </fieldset>
-      <label>
-        Level
-        <input
-          type="number"
-          min={1}
-          max={MAX_LEVEL}
-          value={values.level}
-          onChange={(e) => set('level', Number(e.target.value))}
-        />
-        {errors.level && <span className="error">{errors.level}</span>}
-      </label>
       <label className="checkbox">
         <input
           type="checkbox"

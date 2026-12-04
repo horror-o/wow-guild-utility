@@ -4,7 +4,6 @@ import { useAuth } from '../auth/context'
 import { CharacterForm } from '../components/CharacterForm'
 import { CharacterBadge } from '../components/CharacterBadge'
 import {
-  MAX_CHARACTERS_PER_PLAYER,
   canAddCharacter,
   describeSaveError,
   sortCharacters,
@@ -70,12 +69,7 @@ export function MyCharactersPage() {
 
   return (
     <section className="stack">
-      <h1>
-        My characters{' '}
-        <span className="hint">
-          {characters.length}/{MAX_CHARACTERS_PER_PLAYER}
-        </span>
-      </h1>
+      <h1>My characters</h1>
       {message && <p className="error">{message}</p>}
 
       <ul className="character-list">
