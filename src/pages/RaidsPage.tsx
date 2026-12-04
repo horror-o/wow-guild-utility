@@ -31,6 +31,7 @@ import {
   countdown,
   dayKey,
   formatRaidTime,
+  zoneLabel,
   formatShortTime,
   formatWeek,
   localParts,
@@ -40,7 +41,6 @@ import {
   sameDay,
   weekStart,
   weekdayName,
-  zoneName,
 } from '../lib/time'
 import type { Character, Raid, RaidRole, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
 import { useNextRaidStart } from '../lib/useNextRaid'
@@ -180,7 +180,7 @@ export function RaidsPage() {
               <p className="raid-when">
                 {formatRaidTime(new Date(raid.starts_at))}
                 <span className="meta">
-                  {zoneName()} time
+                  Your local time, {zoneLabel(new Date(raid.starts_at))}
                   {leaderName ? `, led by ${leaderName}` : ''}
                 </span>
               </p>
