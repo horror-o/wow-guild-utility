@@ -1154,6 +1154,10 @@ dialog.editor::backdrop {
     width: 46px;
     height: 46px;
   }
+  .boss-seal svg {
+    width: 30px;
+    height: 30px;
+  }
   .table-legend {
     display: none;
   }

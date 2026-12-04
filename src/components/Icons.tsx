@@ -35,7 +35,7 @@ export function RoleIcon({ role, size = 16 }: { role: RaidRole; size?: number })
   return <Icon path={ROLE_ICONS[role]} size={size} />
 }
 
-export function BossIcon({ size = 30 }: { size?: number }) {
+export function BossIcon({ size = 38 }: { size?: number }) {
   return <Icon path={BOSS_ICON} size={size} />
 }
 
