@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
-import { dayKey, localParts, localTimeToDate, parseDayKey, zoneName, type Day } from '../lib/time'
+import { dayKey, localParts, localTimeToDate, parseDayKey, type Day } from '../lib/time'
 import { leaderChoices } from '../lib/raids'
 import type { Raid, RaidInstance } from '../lib/types'
 import type { CharacterName, PlayerName } from '../lib/useRaidWeek'
@@ -117,7 +117,7 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
             <input type="date" value={values.date} onChange={set('date')} required />
           </label>
           <label>
-            Time ({zoneName()})
+            Local time
             <input type="time" value={values.time} onChange={set('time')} step={900} required />
           </label>
         </div>
