@@ -82,6 +82,15 @@ export function weekStart(day: Day): Day {
   return addDays(day, -((weekdayOf(day) - 4 + 7) % 7))
 }
 
+/** How far ahead the raids page looks for the next raid when it opens. */
+export const LOOKAHEAD_MS = 14 * 24 * 60 * 60 * 1000
+
+/** The week the raids page opens on: the next raid's week if it starts within two weeks, otherwise this week. */
+export function landingWeek(nextRaid: Date | null, now: Date): Day {
+  if (nextRaid && nextRaid.getTime() - now.getTime() <= LOOKAHEAD_MS) return weekStart(guildToday(nextRaid))
+  return weekStart(guildToday(now))
+}
+
 export function sameDay(a: Day, b: Day): boolean {
   return a.y === b.y && a.m === b.m && a.d === b.d
 }

@@ -19,18 +19,19 @@ export interface RaidWeek {
   reload: () => Promise<void>
 }
 
-/** Raids starting in the week from `start` (guild time), with their signups. */
-export function useRaidWeek(start: Day): RaidWeek {
+/** Raids starting in the week from `start` (guild time), with their signups. Waits while `start` is null. */
+export function useRaidWeek(start: Day | null): RaidWeek {
   const [raids, setRaids] = useState<Raid[]>([])
   const [signups, setSignups] = useState<SignupWithCharacter[]>([])
   const [players, setPlayers] = useState<PlayerName[]>([])
   const [instances, setInstances] = useState<RaidInstance[]>([])
   const [loadedFrom, setLoadedFrom] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const from = guildTimeToDate(start, 0, 0).toISOString()
-  const to = guildTimeToDate(addDays(start, 7), 0, 0).toISOString()
+  const from = start ? guildTimeToDate(start, 0, 0).toISOString() : ''
+  const to = start ? guildTimeToDate(addDays(start, 7), 0, 0).toISOString() : ''
 
   const reload = useCallback(async () => {
+    if (!from) return
     const [r, p, i] = await Promise.all([
       supabase.from('raids').select('*').gte('starts_at', from).lt('starts_at', to).order('starts_at'),
       supabase.from('players').select('id, display_name, role').order('display_name'),
@@ -61,5 +62,5 @@ export function useRaidWeek(start: Day): RaidWeek {
     void reload()
   }, [reload])
 
-  return { raids, signups, players, instances, loading: loadedFrom !== from, error, reload }
+  return { raids, signups, players, instances, loading: !from || loadedFrom !== from, error, reload }
 }

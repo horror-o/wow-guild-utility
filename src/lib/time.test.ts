@@ -5,6 +5,7 @@ import {
   formatRaidTime,
   formatShortTime,
   formatWeek,
+  landingWeek,
   guildParts,
   guildTimeToDate,
   parseDayKey,
@@ -35,6 +36,18 @@ describe('guild time', () => {
 })
 
 describe('raid weeks', () => {
+  it('open on the next raid when it is within two weeks', () => {
+    const now = new Date('2026-12-04T01:30:00Z') // Friday 4 December in Adelaide
+    expect(landingWeek(new Date('2026-12-10T06:30:00Z'), now)).toEqual({ y: 2026, m: 12, d: 10 })
+    expect(landingWeek(new Date('2026-12-17T09:30:00Z'), now)).toEqual({ y: 2026, m: 12, d: 17 })
+  })
+
+  it('stay on this week when the next raid is further off or there is none', () => {
+    const now = new Date('2026-12-04T01:30:00Z')
+    expect(landingWeek(new Date('2026-12-20T09:30:00Z'), now)).toEqual({ y: 2026, m: 12, d: 3 })
+    expect(landingWeek(null, now)).toEqual({ y: 2026, m: 12, d: 3 })
+  })
+
   it('start on Thursday', () => {
     expect(weekStart({ y: 2026, m: 12, d: 9 })).toEqual({ y: 2026, m: 12, d: 3 })
     expect(weekStart({ y: 2026, m: 12, d: 10 })).toEqual({ y: 2026, m: 12, d: 10 })

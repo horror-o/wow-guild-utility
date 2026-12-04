@@ -11,7 +11,8 @@ interface Props {
   leaders: PlayerName[]
   defaultDay: Day
   onClose: () => void
-  onSaved: (raidId: string | null) => void
+  /** The saved raid and its day, or null when it was cancelled. */
+  onSaved: (saved: { id: string; day: Day } | null) => void
 }
 
 interface Values {
@@ -71,7 +72,8 @@ export function RaidEditor({ raid, instances, leaders, defaultDay, onClose, onSa
       : await supabase.from('raids').insert(row).select('id').single()
     setSaving(false)
     if (result.error) return setError(result.error.message)
-    onSaved((result.data as { id: string } | null)?.id ?? null)
+    const id = (result.data as { id: string } | null)?.id
+    onSaved(id ? { id, day } : null)
   }
 
   async function remove() {
