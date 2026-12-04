@@ -43,12 +43,32 @@ export function rolesFor(className: string, specName: string): RaidRole[] {
   return RAID_ROLES.map((r) => r.value).filter((role) => specs.length === 0 || possible.has(role))
 }
 
+/** The roles a class can play with any spec. */
+export function classRoles(className: string): RaidRole[] {
+  return rolesFor(className, '')
+}
+
+/** Every role a character's player is happy to play on it, main role first. */
+export function rolesOf(c: Pick<Character, 'role' | 'roles'>): RaidRole[] {
+  const picked = new Set<RaidRole>(c.roles ?? [])
+  return [c.role, ...RAID_ROLES.map((r) => r.value).filter((r) => r !== c.role && picked.has(r))]
+}
+
 export interface CharacterInput {
   name: string
   class: string
   spec: string
+  /** The main role. */
   role: RaidRole
+  /** Every role picked, the main role included. */
+  roles: RaidRole[]
   ready_for_raids: boolean
+}
+
+/** Keeps the picked roles to ones the class can play, with the main role among them, in the usual order. */
+export function tidyRoles(className: string, main: RaidRole, picked: RaidRole[]): RaidRole[] {
+  const can = classRoles(className)
+  return RAID_ROLES.map((r) => r.value).filter((r) => r === main || (picked.includes(r) && can.includes(r)))
 }
 
 export type CharacterErrors = Partial<Record<keyof CharacterInput, string>>
@@ -94,6 +114,7 @@ export function validateCharacter(
   if (!input.class) errors.class = 'Pick a class.'
   if (!input.role) errors.role = 'Pick a role.'
   else if (!rolesFor(input.class, input.spec).includes(input.role)) errors.role = "That spec can't fill this role."
+  else if (input.roles.some((r) => !classRoles(input.class).includes(r))) errors.roles = "That class can't fill every role picked."
   if (input.spec.trim().length > 32) errors.spec = 'Keep the spec under 32 characters.'
 
   return errors

@@ -19,7 +19,10 @@ export interface Character {
   name: string
   class: string
   spec: string | null
+  /** The main role. */
   role: RaidRole
+  /** Every role the player is happy to play on it, the main role included. */
+  roles: RaidRole[]
   level: number
   is_main: boolean
   ready_for_raids: boolean

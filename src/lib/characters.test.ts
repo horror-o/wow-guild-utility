@@ -5,7 +5,9 @@ import {
   firstName,
   normaliseName,
   rolesFor,
+  rolesOf,
   specsFor,
+  tidyRoles,
   sortCharacters,
   validateCharacter,
   type CharacterInput,
@@ -16,6 +18,7 @@ const valid: CharacterInput = {
   class: 'Warrior',
   spec: 'Protection',
   role: 'tank',
+  roles: ['tank'],
   ready_for_raids: true,
 }
 
@@ -58,7 +61,7 @@ describe('validateCharacter', () => {
 
   it('refuses a role the spec cannot fill', () => {
     expect(validateCharacter({ ...valid, class: 'Mage', spec: 'Frost', role: 'tank' }, []).role).toBeDefined()
-    expect(validateCharacter({ ...valid, class: 'Mage', spec: 'Frost', role: 'damage' }, [])).toEqual({})
+    expect(validateCharacter({ ...valid, class: 'Mage', spec: 'Frost', role: 'damage', roles: ['damage'] }, [])).toEqual({})
   })
 
   it('needs a class', () => {
@@ -119,5 +122,21 @@ describe('sortCharacters', () => {
       { name: 'Main', level: 55, is_main: true },
     ])
     expect(sorted.map((c) => c.name)).toEqual(['Main', 'Alt', 'Low'])
+  })
+})
+
+describe('more than one role', () => {
+  it('lists the main role first, then the others in the usual order', () => {
+    expect(rolesOf({ role: 'damage', roles: ['damage', 'healer', 'tank'] })).toEqual(['damage', 'tank', 'healer'])
+    expect(rolesOf({ role: 'healer', roles: [] })).toEqual(['healer'])
+  })
+  it('keeps only roles the class can play, with the main role among them', () => {
+    expect(tidyRoles('Druid', 'healer', ['tank', 'tank'])).toEqual(['tank', 'healer'])
+    expect(tidyRoles('Warrior', 'tank', ['healer', 'damage'])).toEqual(['tank', 'damage'])
+    expect(tidyRoles('Mage', 'damage', ['tank', 'healer'])).toEqual(['damage'])
+  })
+  it("won't save a role the class can't play", () => {
+    expect(validateCharacter({ ...valid, roles: ['tank', 'healer'] }, []).roles).toBeDefined()
+    expect(validateCharacter({ ...valid, roles: ['tank', 'damage'] }, [])).toEqual({})
   })
 })
