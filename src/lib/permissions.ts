@@ -38,3 +38,8 @@ export function canManageTeams(role: AppRole | undefined): boolean {
 export function canManageRaids(role: AppRole | undefined): boolean {
   return isOfficer(role)
 }
+
+/** Only the GM and officers make raid plans. */
+export function canPlanRaids(role: AppRole | undefined): boolean {
+  return isOfficer(role)
+}

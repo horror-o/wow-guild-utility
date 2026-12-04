@@ -3,9 +3,11 @@ import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, Icon, RoleIcon } from '../components/Icons'
 import { RaidEditor } from '../components/RaidEditor'
+import { RoleMix } from '../components/RoleMix'
 import { SandTable } from '../components/SandTable'
 import { SignupBox } from '../components/SignupBox'
 import { Token } from '../components/Token'
+import { WaxSeal } from '../components/WaxSeal'
 import { describeSaveError, sortCharacters } from '../lib/characters'
 import { useMediaQuery, useNow } from '../lib/hooks'
 import { classKey } from '../lib/icons'
@@ -20,7 +22,6 @@ import {
   playedRole,
   raidComposition,
   reserveList,
-  stepComposition,
   teamSummary,
 } from '../lib/raids'
 import { supabase } from '../lib/supabase'
@@ -47,7 +48,6 @@ import { useRaidWeek } from '../lib/useRaidWeek'
 
 const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
 const ROLE_WANTED = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
-const ROLE_PLURAL = { tank: 'tanks', healer: 'healers', damage: 'damage' } as const
 
 /** The next raid that hasn't finished, or the last one of the week. */
 function defaultRaid(raids: Raid[], now: Date): Raid | undefined {
@@ -478,20 +478,6 @@ export function RaidsPage() {
   )
 }
 
-/** The guild's tree pressed into red wax, holding the raid orders to the map. */
-function WaxSeal() {
-  return (
-    <span className="wax-seal" aria-hidden="true">
-      <svg width="18" height="21" viewBox="0 0 34 40">
-        <path d="M17 31V20" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-        <circle cx="17" cy="13" r="6" fill="currentColor" />
-        <circle cx="11.5" cy="16" r="4" fill="currentColor" />
-        <circle cx="22.5" cy="16" r="4" fill="currentColor" />
-      </svg>
-    </span>
-  )
-}
-
 function Countdown({ startsAt, now }: { startsAt: Date; now: Date }) {
   const c = countdown(startsAt, now)
   if (c.state !== 'upcoming') {
@@ -580,66 +566,5 @@ function OpenPlace({
         </button>
       )}
     </>
-  )
-}
-
-/** Tanks and healers wanted in this raid, for leaders. Damage fills the rest. */
-function RoleMix({
-  want,
-  custom,
-  busy,
-  onChange,
-}: {
-  want: Record<RaidRole, number>
-  custom: boolean
-  busy: boolean
-  onChange: (mix: { tanks: number; healers: number } | null) => void
-}) {
-  return (
-    <div className="role-mix" role="group" aria-label="Roles wanted">
-      {(['tank', 'healer'] as const).map((role) => {
-        const fewer = stepComposition(want, role, -1)
-        const more = stepComposition(want, role, 1)
-        return (
-          <span key={role} className="role-mix-part">
-            <RoleIcon role={role} size={15} />
-            <button
-              type="button"
-              className="step"
-              aria-label={`Fewer ${ROLE_PLURAL[role]}`}
-              disabled={busy || !fewer}
-              onClick={() => fewer && onChange(fewer)}
-            >
-              −
-            </button>
-            <span className="n">
-              {want[role]}
-              <span className="visually-hidden"> {ROLE_PLURAL[role]}</span>
-            </span>
-            <button
-              type="button"
-              className="step"
-              aria-label={`More ${ROLE_PLURAL[role]}`}
-              disabled={busy || !more}
-              onClick={() => more && onChange(more)}
-            >
-              +
-            </button>
-          </span>
-        )
-      })}
-      <span className="role-mix-part">
-        <RoleIcon role="damage" size={15} />
-        <span className="n">
-          {want.damage}
-          <span className="visually-hidden"> damage</span>
-        </span>
-      </span>
-      {custom && (
-        <button type="button" className="link-button" disabled={busy} onClick={() => onChange(null)}>
-          Reset
-        </button>
-      )}
-    </div>
   )
 }
