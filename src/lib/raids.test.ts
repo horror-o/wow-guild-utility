@@ -5,6 +5,7 @@ import {
   firstReserveWhoCould,
   formation,
   leaderChoices,
+  switchRoles,
   raidComposition,
   reserveList,
   stepComposition,
@@ -22,6 +23,7 @@ function signup(role: RaidRole, extra: Partial<SignupWithCharacter> = {}): Signu
     class: 'Warrior',
     spec: null,
     role,
+    roles: [role],
     level: 60,
     is_main: true,
     ready_for_raids: true,
@@ -179,9 +181,9 @@ describe('leaderChoices', () => {
 })
 
 describe('role mix', () => {
-  const druid = (role: RaidRole, extra: Partial<SignupWithCharacter> = {}) => {
+  const druid = (role: RaidRole, extra: Partial<SignupWithCharacter> = {}, roles: RaidRole[] = ['tank', 'healer', 'damage']) => {
     const s = signup(role, extra)
-    return { ...s, character: { ...s.character, class: 'Druid' } }
+    return { ...s, character: { ...s.character, class: 'Druid', roles } }
   }
 
   it('uses the usual mix until a leader sets one', () => {
@@ -205,12 +207,20 @@ describe('role mix', () => {
     expect(pins.find((p) => p.kind === 'player' && p.signup.id === team[2].id)?.role).toBe('healer')
   })
 
-  it('offers a reserve whose class could switch when nobody plays a role', () => {
+  it('offers a reserve who also plays a role when nobody plays it now', () => {
     const warrior = signup('damage', { placement: 'reserve', reserve_order: 1 })
-    const feral = druid('damage', { placement: 'reserve', reserve_order: 2 })
-    const list = reserveList([warrior, feral])
+    const boomkin = druid('damage', { placement: 'reserve', reserve_order: 2 }, ['damage'])
+    const feral = druid('damage', { placement: 'reserve', reserve_order: 3 }, ['tank', 'damage', 'healer'])
+    const list = reserveList([warrior, boomkin, feral])
     expect(firstReserveFor('healer', list)).toBeUndefined()
     expect(firstReserveWhoCould('healer', list)?.id).toBe(feral.id)
     expect(firstReserveWhoCould('damage', list)).toBeUndefined()
+  })
+
+  it('switches people only to the roles they picked', () => {
+    expect(switchRoles(druid('damage', {}, ['healer', 'damage']))).toEqual(['damage', 'healer'])
+    expect(switchRoles(druid('damage', {}, ['damage']))).toEqual(['damage'])
+    // A switch made before the roles were narrowed stays on the list.
+    expect(switchRoles(druid('damage', { role: 'tank' }, ['damage']))).toEqual(['damage', 'tank'])
   })
 })

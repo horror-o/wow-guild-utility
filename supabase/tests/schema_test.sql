@@ -115,6 +115,23 @@ do $$ begin
   end;
 end $$;
 
+-- A character lists its main role among its roles, once, even when left out.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', false);
+update public.characters set roles = '{damage,damage}' where name = 'Miratank Dawn';
+do $$ begin
+  assert (select roles from public.characters where name = 'Miratank Dawn') = '{tank,damage}'::public.raid_role[],
+    'main role added and duplicates dropped';
+  assert (select roles from public.characters where name = 'Mira Dawn') = '{healer}'::public.raid_role[],
+    'a character saved without roles plays its main role';
+end $$;
+update public.characters set role = 'damage' where name = 'Miratank Dawn';
+do $$ begin
+  assert (select roles from public.characters where name = 'Miratank Dawn') = '{tank,damage}'::public.raid_role[],
+    'changing the main role keeps the others';
+end $$;
+reset role;
+
 -- The public (anon) can see players and characters but not notes.
 reset role;
 set role anon;

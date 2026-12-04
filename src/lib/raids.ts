@@ -1,4 +1,4 @@
-import { rolesFor } from './characters'
+import { rolesOf } from './characters'
 import { isOfficer } from './permissions'
 import type { AppRole, Character, Raid, RaidRole, SignupWithCharacter } from './types'
 
@@ -39,9 +39,13 @@ export function playedRole(s: { role: RaidRole | null; character: Pick<Character
   return s.role ?? s.character.role
 }
 
-/** The roles a character's class can play, whatever spec they have now. */
-export function classRoles(className: string): RaidRole[] {
-  return rolesFor(className, '')
+export { classRoles } from './characters'
+
+/** The roles a leader can switch someone to: the ones they picked, plus the one they play now. */
+export function switchRoles(s: { role: RaidRole | null; character: Pick<Character, 'role' | 'roles'> }): RaidRole[] {
+  const picked = rolesOf(s.character)
+  const now = playedRole(s)
+  return picked.includes(now) ? picked : [...picked, now]
 }
 
 const ROLE_NOUNS: Record<RaidRole, [string, string]> = {
@@ -99,9 +103,9 @@ export function firstReserveFor(role: RaidRole, reserves: SignupWithCharacter[])
     ?? reserves.find((s) => playedRole(s) === role)
 }
 
-/** The first reserve whose class could switch to `role`, when nobody plays it. */
+/** The first reserve who also plays `role` and could switch to it, when nobody plays it now. */
 export function firstReserveWhoCould(role: RaidRole, reserves: SignupWithCharacter[]): SignupWithCharacter | undefined {
-  const could = (s: SignupWithCharacter) => playedRole(s) !== role && classRoles(s.character.class).includes(role)
+  const could = (s: SignupWithCharacter) => playedRole(s) !== role && rolesOf(s.character).includes(role)
   return reserves.find((s) => could(s) && s.answer === 'coming') ?? reserves.find(could)
 }
 

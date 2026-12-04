@@ -11,6 +11,7 @@ function character(id: string, owner: string, cls: string, role: RaidRole, extra
     class: cls,
     spec: null,
     role,
+    roles: [role],
     level: 60,
     is_main: true,
     ready_for_raids: true,
@@ -25,7 +26,7 @@ function slot(id: string, extra: Partial<RaidPlanSlot>): RaidPlanSlot {
 
 const grim = character('Grim', 'p1', 'Warrior', 'tank')
 const ash = character('Ash', 'p1', 'Priest', 'healer', { is_main: false })
-const bex = character('Bex', 'p2', 'Druid', 'tank')
+const bex = character('Bex', 'p2', 'Druid', 'tank', { roles: ['tank', 'healer'] })
 const kip = character('Kip', 'p3', 'Mage', 'damage', { ready_for_raids: false })
 const juno = character('Juno', 'p4', 'Mage', 'damage')
 const all = [grim, ash, bex, kip, juno]
@@ -78,10 +79,15 @@ describe('candidates', () => {
     expect(plays.map((c) => c.id)).toEqual(['Juno', 'Kip'])
   })
 
-  it('lists classes that could switch to the role', () => {
+  it('lists characters who also play the role', () => {
     const { plays, could } = candidates(all, team, 'healer')
     expect(plays).toEqual([])
     expect(could.map((c) => c.id)).toEqual(['Bex'])
+  })
+
+  it('leaves out characters whose class could but who did not pick it', () => {
+    const bear = character('Bear', 'p5', 'Druid', 'tank')
+    expect(candidates([bear], [], 'healer').could).toEqual([])
   })
 })
 
