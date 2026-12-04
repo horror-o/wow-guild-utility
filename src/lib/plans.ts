@@ -1,4 +1,5 @@
 import { RAID_ROLES } from './characters'
+import { isPlaceholder, placeholderEntry } from './placeholders'
 import { classRoles, teamSummary, type TeamSummary } from './raids'
 import type { Character, RaidPlan, RaidPlanSlot, RaidRole, SignupWithCharacter } from './types'
 
@@ -13,12 +14,18 @@ export const PLAN_SIZES = [10, 20, 40] as const
 export function planTeam(slots: RaidPlanSlot[], characters: Map<string, Character>): SignupWithCharacter[] {
   const team: SignupWithCharacter[] = []
   for (const slot of slots) {
-    const character = slot.character_id ? characters.get(slot.character_id) : placeholder(slot)
+    if (!slot.character_id) {
+      if (slot.class) {
+        team.push(placeholderEntry({ ...slot, raid_id: slot.plan_id, class: slot.class, role: slot.role ?? 'damage' }))
+      }
+      continue
+    }
+    const character = characters.get(slot.character_id)
     if (!character) continue
     team.push({
       id: slot.id,
       raid_id: slot.plan_id,
-      character_id: slot.character_id ?? '',
+      character_id: slot.character_id,
       player_id: character.owner_id,
       answer: 'coming',
       placement: 'team',
@@ -31,25 +38,7 @@ export function planTeam(slots: RaidPlanSlot[], characters: Map<string, Characte
   return team
 }
 
-function placeholder(slot: RaidPlanSlot): Character | undefined {
-  if (!slot.class) return undefined
-  return {
-    id: '',
-    owner_id: '',
-    name: slot.class,
-    class: slot.class,
-    spec: null,
-    role: slot.role ?? 'damage',
-    level: 60,
-    is_main: false,
-    ready_for_raids: false,
-    created_at: slot.created_at,
-  }
-}
-
-export function isPlaceholder(entry: Pick<SignupWithCharacter, 'character_id'>): boolean {
-  return entry.character_id === ''
-}
+export { isPlaceholder }
 
 /** What the plan still needs, plus anyone who is in it on two characters. */
 export function planSummary(

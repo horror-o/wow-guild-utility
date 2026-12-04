@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
+import { ClassPicker } from '../components/ClassPicker'
 import { ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, Icon, RoleIcon } from '../components/Icons'
 import { RaidEditor } from '../components/RaidEditor'
 import { RoleMix } from '../components/RoleMix'
@@ -11,6 +12,8 @@ import { WaxSeal } from '../components/WaxSeal'
 import { describeSaveError, sortCharacters } from '../lib/characters'
 import { useMediaQuery, useNow } from '../lib/hooks'
 import { classKey } from '../lib/icons'
+import { isPlaceholder, raidPlaceholderEntries, swapCandidates } from '../lib/placeholders'
+import { classesFor } from '../lib/plans'
 import { canManageRaids, canManageTeams } from '../lib/permissions'
 import {
   classRoles,
@@ -44,6 +47,7 @@ import {
 } from '../lib/time'
 import type { Character, Raid, RaidRole, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
 import { useNextRaidStart } from '../lib/useNextRaid'
+import { useClasses } from '../lib/useClasses'
 import { useRaidWeek } from '../lib/useRaidWeek'
 
 const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
@@ -65,7 +69,8 @@ export function RaidsPage() {
   const nextRaid = useNextRaidStart(!asked)
   const landing = asked ? weekStart(asked) : nextRaid === undefined ? null : landingWeek(nextRaid, now)
   const week = landing ?? weekStart(today)
-  const { raids, signups, players, characters, instances, loading, error, reload } = useRaidWeek(landing)
+  const { raids, signups, placeholders, players, characters, instances, loading, error, reload } = useRaidWeek(landing)
+  const classNames = useClasses().map((c) => c.name)
 
   const raid = raids.find((r) => r.id === params.get('raid')) ?? defaultRaid(raids, now)
   // Selection and messages belong to one raid and clear when another is shown.
@@ -97,9 +102,13 @@ export function RaidsPage() {
   const team = raidSignups.filter((s) => s.placement === 'team')
   const reserves = reserveList(raidSignups)
   const absent = raidSignups.filter((s) => s.answer === 'absent')
-  const summary = raid ? teamSummary(raid.size, team, Boolean(raid.leader_id), raidComposition(raid)) : null
+  // Placeholders hold places in the team until a real player takes them.
+  const held = placeholders.filter((p) => p.raid_id === raid?.id)
+  const lineUp = [...team, ...raidPlaceholderEntries(held, characters)]
+  const heldKeys = new Set(held.map((p) => p.id))
+  const summary = raid ? teamSummary(raid.size, lineUp, Boolean(raid.leader_id), raidComposition(raid)) : null
   // With nothing booked, the table still shows the places of a 10 player team.
-  const table = formation(team, summary?.open ?? composition(10), narrow ? 3 : 6)
+  const table = formation(lineUp, summary?.open ?? composition(10), narrow ? 3 : 6)
   const chosen = table.pins.find((p) => pinKey(p) === selected)
   // Leaders can switch the selected player to any role their class can play.
   const roleChoices = leads && chosen?.kind === 'player' ? classRoles(chosen.signup.character.class) : []
@@ -144,6 +153,13 @@ export function RaidsPage() {
       const switched = await roleCall(s, role)
       return switched.error ? switched : supabase.rpc('place_signup', { signup_id: s.id, new_placement: 'team' })
     })
+  const addHeld = (className: string, role: RaidRole) =>
+    run(() => supabase.from('raid_placeholders').insert({ raid_id: raid!.id, class: className, role }))
+  const setHeldRole = (id: string, role: RaidRole) =>
+    run(() => supabase.from('raid_placeholders').update({ role }).eq('id', id))
+  const swapIn = (id: string, s: SignupWithCharacter) =>
+    run(() => supabase.rpc('fill_placeholder', { placeholder: id, signup_id: s.id }))
+  const removeHeld = (id: string) => run(() => supabase.from('raid_placeholders').delete().eq('id', id))
   const setMix = (mix: { tanks: number; healers: number } | null) =>
     run(() =>
       supabase.rpc('set_raid_roles', { raid: raid!.id, new_tanks: mix?.tanks ?? null, new_healers: mix?.healers ?? null }),
@@ -167,6 +183,7 @@ export function RaidsPage() {
           onSelect={(key) => setSelected(selected === key ? null : key)}
           leaderId={raid?.leader_id ?? null}
           preview={!raid}
+          placeholders={heldKeys}
         />
 
         <section className="raid-card" aria-live="polite">
@@ -186,8 +203,13 @@ export function RaidsPage() {
               </p>
               <div>
                 <span className="raid-count">
-                  {summary.placed} of {summary.size}
+                  {team.length} of {summary.size}
                 </span>
+                {held.length > 0 && (
+                  <span className="meta">
+                    {held.length} {held.length === 1 ? 'placeholder' : 'placeholders'}
+                  </span>
+                )}
                 {summary.issues.length > 0 && (
                   <ul className="issues">
                     {summary.issues.map((issue) => (
@@ -318,7 +340,18 @@ export function RaidsPage() {
           <div className="table-notes">
             {chosen && (
               <section className="focus-card" aria-label="Selected">
-                {chosen.kind === 'player' ? (
+                {chosen.kind === 'player' && isPlaceholder(chosen.signup) ? (
+                  <HeldPlace
+                    entry={chosen.signup}
+                    role={chosen.role}
+                    swaps={swapCandidates({ class: chosen.signup.character.class, role: chosen.role }, reserves)}
+                    canEdit={leads}
+                    busy={busy}
+                    onRole={(r) => void setHeldRole(chosen.signup.id, r)}
+                    onSwap={(s) => void swapIn(chosen.signup.id, s).then(() => setSelected(null))}
+                    onRemove={() => void removeHeld(chosen.signup.id).then(() => setSelected(null))}
+                  />
+                ) : chosen.kind === 'player' ? (
                   <>
                     <div className="focus-who" data-class={classKey(chosen.signup.character.class)}>
                       <Token className={chosen.signup.character.class} size="medium" />
@@ -383,6 +416,8 @@ export function RaidsPage() {
                     busy={busy}
                     onPlace={(s) => void place(s, 'team').then(() => setSelected(null))}
                     onPlaceAs={(s) => void placeAs(s, chosen.role).then(() => setSelected(null))}
+                    classes={classesFor(chosen.role, classNames)}
+                    onHold={(name) => void addHeld(name, chosen.role).then(() => setSelected(null))}
                   />
                 )}
               </section>
@@ -516,6 +551,8 @@ function OpenPlace({
   busy,
   onPlace,
   onPlaceAs,
+  classes,
+  onHold,
 }: {
   role: RaidRole
   next: SignupWithCharacter | undefined
@@ -525,6 +562,9 @@ function OpenPlace({
   busy: boolean
   onPlace: (s: SignupWithCharacter) => void
   onPlaceAs: (s: SignupWithCharacter) => void
+  /** Classes that can play the role, for holding the place with a placeholder. */
+  classes: string[]
+  onHold: (className: string) => void
 }) {
   return (
     <>
@@ -563,6 +603,94 @@ function OpenPlace({
           onClick={() => onPlaceAs(could)}
         >
           Add {could.character.name} as {ROLE_WANTED[role]}
+        </button>
+      )}
+      {canPlace && (
+        <div>
+          <div className="meta">Hold for</div>
+          <ClassPicker
+            classes={classes}
+            busy={busy}
+            label={(name) => `Hold for a ${name} ${ROLE_WANTED[role]}`}
+            onPick={onHold}
+          />
+        </div>
+      )}
+    </>
+  )
+}
+
+/** A place held for a class, or for someone pencilled in who hasn't signed up. */
+function HeldPlace({
+  entry,
+  role,
+  swaps,
+  canEdit,
+  busy,
+  onRole,
+  onSwap,
+  onRemove,
+}: {
+  entry: SignupWithCharacter
+  role: RaidRole
+  /** Reserves who could take the place. */
+  swaps: SignupWithCharacter[]
+  canEdit: boolean
+  busy: boolean
+  onRole: (role: RaidRole) => void
+  onSwap: (s: SignupWithCharacter) => void
+  onRemove: () => void
+}) {
+  const c = entry.character
+  const pencilled = c.name !== c.class
+  const roles = classRoles(c.class)
+  return (
+    <>
+      <div className="focus-who" data-class={classKey(c.class)}>
+        <Token className={c.class} size="medium" ghost />
+        <div>
+          <div className="display">{pencilled ? c.name : 'Placeholder'}</div>
+          <div className="meta">
+            {c.class}
+            {pencilled ? ', not signed up yet' : ''}
+          </div>
+        </div>
+      </div>
+      <dl className="facts">
+        <dt>Role</dt>
+        <dd>
+          {canEdit && roles.length > 1 ? (
+            <div className="segmented small" role="group" aria-label="Role in this raid">
+              {roles.map((r) => (
+                <button key={r} type="button" aria-pressed={role === r} disabled={busy} onClick={() => role !== r && onRole(r)}>
+                  <RoleIcon role={r} size={14} />
+                  {ROLE_LABEL[r]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            ROLE_LABEL[role]
+          )}
+        </dd>
+      </dl>
+      {canEdit &&
+        (swaps.length > 0 ? (
+          <ul className="plain swap-list">
+            {swaps.slice(0, 5).map((s) => (
+              <li key={s.id} data-class={classKey(s.character.class)}>
+                <button type="button" className="button quiet small" disabled={busy} onClick={() => onSwap(s)}>
+                  Swap in <span className="class-colour">{s.character.name}</span>
+                  {s.answer === 'maybe' ? ' (maybe)' : ''}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hint">No reserve can take this yet.</p>
+        ))}
+      {canEdit && (
+        <button type="button" className="button quiet small" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={onRemove}>
+          Take out
         </button>
       )}
     </>
