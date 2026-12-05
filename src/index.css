@@ -2103,6 +2103,21 @@ dialog.editor::backdrop {
 .focus-card .class-picker {
   margin-top: 4px;
 }
+.plan-use {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.raid-card .plan-use .plan-tools {
+  padding: 0;
+  border: 0;
+}
+.swap-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
 
 /* Desktop: markers and the boss grow with the window, up to half as big again
    from 1440px wide. A 40 player raid keeps the smaller markers on a shorter table. */

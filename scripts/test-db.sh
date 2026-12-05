@@ -16,4 +16,4 @@ PSQL=(psql -h "$DATA" -p "$PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -q)
 "${PSQL[@]}" -f supabase/tests/auth_stub.sql
 for f in supabase/migrations/*.sql; do "${PSQL[@]}" -f "$f"; done
 # schema_test.sql counts every player, so it runs before the others add theirs.
-for f in supabase/tests/schema_test.sql supabase/tests/raids_test.sql supabase/tests/availability_test.sql supabase/tests/plans_test.sql supabase/tests/pings_test.sql; do "${PSQL[@]}" -f "$f"; done
+for f in supabase/tests/schema_test.sql supabase/tests/raids_test.sql supabase/tests/availability_test.sql supabase/tests/plans_test.sql supabase/tests/pings_test.sql supabase/tests/placeholders_test.sql; do "${PSQL[@]}" -f "$f"; done

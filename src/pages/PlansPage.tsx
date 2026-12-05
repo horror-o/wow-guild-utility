@@ -1,6 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
+import { ClassPicker } from '../components/ClassPicker'
 import { RoleIcon } from '../components/Icons'
 import { RoleMix } from '../components/RoleMix'
 import { SandTable } from '../components/SandTable'
@@ -23,7 +24,8 @@ import {
 } from '../lib/plans'
 import { classRoles, composition, formation, pinKey, playedRole, raidComposition, switchRoles } from '../lib/raids'
 import { supabase } from '../lib/supabase'
-import type { Character, RaidPlan, RaidRole, SignupWithCharacter } from '../lib/types'
+import { RAID_LENGTH_MS, dayKey, formatShortTime, localToday, monthName, weekStart, weekdayName } from '../lib/time'
+import type { Character, Raid, RaidPlan, RaidRole, SignupWithCharacter } from '../lib/types'
 import { usePlans } from '../lib/usePlans'
 
 const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
@@ -49,6 +51,7 @@ export function PlansPage() {
 function Planner() {
   const narrow = useMediaQuery('(max-width: 640px)')
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const { plans, slots, characters, players, classes, loading, error, reload } = usePlans(true)
   const plan = plans.find((p) => p.id === params.get('plan')) ?? plans[0]
 
@@ -246,6 +249,16 @@ function Planner() {
                 busy={busy}
                 onChange={(mix) => void updatePlan({ tanks: mix?.tanks ?? null, healers: mix?.healers ?? null })}
               />
+              <UseForRaid
+                key={plan.id}
+                plan={plan}
+                busy={busy}
+                onUse={(raid) =>
+                  void run(() => supabase.rpc('apply_plan_to_raid', { plan: plan.id, raid: raid.id })).then(
+                    (ok) => ok && navigate(raidLink(raid)),
+                  )
+                }
+              />
               <div className="plan-tools">
                 {deleting === plan.id ? (
                   <>
@@ -394,6 +407,77 @@ function Planner() {
             <PlanNotes key={plan.id} notes={plan.notes} onSave={(notes) => void updatePlan({ notes })} />
           </div>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** The raids page address of a raid. */
+function raidLink(raid: Pick<Raid, 'id' | 'starts_at'>): string {
+  return `/?week=${dayKey(weekStart(localToday(new Date(raid.starts_at))))}&raid=${raid.id}`
+}
+
+/** A raid in a short list: "Sat 12 Dec, Team B, 8 pm". */
+function raidOption(raid: Pick<Raid, 'title' | 'starts_at'>): string {
+  const start = new Date(raid.starts_at)
+  const day = localToday(start)
+  return `${weekdayName(day).slice(0, 3)} ${day.d} ${monthName(day.m).slice(0, 3)}, ${raid.title}, ${formatShortTime(start)}`
+}
+
+/** Pick an upcoming raid of the plan's size and make its team match the plan. */
+function UseForRaid({ plan, busy, onUse }: { plan: RaidPlan; busy: boolean; onUse: (raid: Raid) => void }) {
+  const [open, setOpen] = useState(false)
+  const [raids, setRaids] = useState<Raid[] | null>(null)
+  const [picked, setPicked] = useState('')
+
+  useEffect(() => {
+    if (!open) return
+    void supabase
+      .from('raids')
+      .select('*')
+      .eq('size', plan.size)
+      .gte('starts_at', new Date(Date.now() - RAID_LENGTH_MS).toISOString())
+      .order('starts_at')
+      .limit(20)
+      .then(({ data }) => setRaids((data ?? []) as Raid[]))
+  }, [open, plan.size])
+
+  if (!open) {
+    return (
+      <button type="button" className="button small" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => setOpen(true)}>
+        Use for a raid
+      </button>
+    )
+  }
+  const raid = raids?.find((r) => r.id === picked) ?? raids?.[0]
+  return (
+    <div className="plan-use">
+      {raids === null ? null : raids.length === 0 ? (
+        <p className="hint">No {plan.size} player raids coming up.</p>
+      ) : (
+        <>
+          <label>
+            Raid
+            <select value={raid?.id ?? ''} onChange={(e) => setPicked(e.target.value)}>
+              {raids.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {raidOption(r)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="hint">Replaces its team.</p>
+        </>
+      )}
+      <div className="plan-tools">
+        {raid && (
+          <button type="button" className="button small" disabled={busy} onClick={() => onUse(raid)}>
+            Use plan
+          </button>
+        )}
+        <button type="button" className="link-button" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
       </div>
     </div>
   )
@@ -613,32 +697,6 @@ function Bench({
           </li>
         )
       })}
-    </ul>
-  )
-}
-
-/** A row of class medallions. Picking one adds a placeholder of that class. */
-function ClassPicker({
-  classes,
-  busy,
-  label,
-  onPick,
-}: {
-  classes: string[]
-  busy: boolean
-  label: (className: string) => string
-  onPick: (className: string) => void
-}) {
-  return (
-    <ul className="plain class-picker">
-      {classes.map((name) => (
-        <li key={name} data-class={classKey(name)}>
-          <button type="button" disabled={busy} aria-label={label(name)} title={name} onClick={() => onPick(name)}>
-            <Token className={name} size="small" ghost />
-            <span>{name}</span>
-          </button>
-        </li>
-      ))}
     </ul>
   )
 }
