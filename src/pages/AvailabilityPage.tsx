@@ -5,17 +5,21 @@ import { WeekGrid } from '../components/WeekGrid'
 import { markLook, weekSlots } from '../components/weekMarks'
 import {
   WEEK_ORDER,
+  alternates,
+  cycleStarts,
+  cycleWeekOf,
   rowsIn,
   slotKey,
   weekFromRows,
   weekToRows,
+  type AvailabilityRow,
   type Level,
   type Week,
 } from '../lib/availability'
 import { describeSaveError } from '../lib/characters'
 import { useNow } from '../lib/hooks'
 import { supabase } from '../lib/supabase'
-import { TIME_ZONE, localToday, weekStart, weekdayOf } from '../lib/time'
+import { TIME_ZONE, formatWeek, localToday, sameDay, weekStart, weekdayOf } from '../lib/time'
 
 type Brush = Level | 'clear'
 
@@ -25,7 +29,31 @@ const BRUSHES: { value: Brush; label: string }[] = [
   { value: 'clear', label: 'Clear' },
 ]
 
+type Cycle = 1 | 2
+
+/** One usual week, or a Week A and a Week B when `split`. Without `split` only `a` counts. */
+interface Schedule {
+  split: boolean
+  a: Week
+  b: Week
+}
+
+const CYCLE_NAME: Record<Cycle, string> = { 1: 'Week A', 2: 'Week B' }
+
+function weekOf(schedule: Schedule, cycle: Cycle): Week {
+  return schedule.split && cycle === 2 ? schedule.b : schedule.a
+}
+
+function withWeek(schedule: Schedule, cycle: Cycle, week: Week): Schedule {
+  return schedule.split && cycle === 2 ? { ...schedule, b: week } : { ...schedule, a: week }
+}
+
+function sameWeek(x: Week, y: Week): boolean {
+  return x.size === y.size && [...x].every(([k, v]) => y.get(k) === v)
+}
+
 interface Stroke {
+  cycle: Cycle
   from: { weekday: number; slot: number }
   /** What the stroke paints. Null clears. */
   level: Level | null
@@ -66,7 +94,9 @@ export function AvailabilityPage() {
   const { session, loading } = useAuth()
   const now = useNow(60_000)
   const me = session?.user.id
-  const [week, setWeek] = useState<Week>(new Map())
+  const [schedule, setSchedule] = useState<Schedule>({ split: false, a: new Map(), b: new Map() })
+  const [tab, setTab] = useState<Cycle>(() => cycleWeekOf(localToday()))
+  const [choosing, setChoosing] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [brush, setBrush] = useState<Brush>('free')
   const [status, setStatus] = useState<{ saving: boolean; error: string | null; saved: boolean }>({
@@ -75,21 +105,29 @@ export function AvailabilityPage() {
     saved: false,
   })
   const stroke = useRef<Stroke | null>(null)
-  const latest = useRef(week)
+  const latest = useRef(schedule)
   const queue = useRef<Promise<void>>(Promise.resolve())
 
   useEffect(() => {
     if (!me) return
     void supabase
       .from('availability')
-      .select('player_id, weekday, slot, level, time_zone')
+      .select('player_id, cycle_week, weekday, slot, level, time_zone')
       .eq('player_id', me)
       .then(({ data, error }) => {
         // Saved in the zone they were entered in, shown in this device's.
-        const rows = (data ?? []) as { player_id: string; weekday: number; slot: number; level: Level; time_zone: string }[]
-        const loadedWeek = weekFromRows(rowsIn(rows, TIME_ZONE, weekStart(localToday())))
-        latest.current = loadedWeek
-        setWeek(loadedWeek)
+        const rows = (data ?? []) as AvailabilityRow[]
+        const thisWeek = weekStart(localToday())
+        const starts = cycleStarts(thisWeek)
+        const split = alternates(rows)
+        const a = split
+          ? weekFromRows(rowsIn(rows.filter((r) => r.cycle_week === 1), TIME_ZONE, starts[1]))
+          : weekFromRows(rowsIn(rows, TIME_ZONE, thisWeek))
+        const b = split ? weekFromRows(rowsIn(rows.filter((r) => r.cycle_week === 2), TIME_ZONE, starts[2])) : new Map(a)
+        const loadedSchedule = { split, a, b }
+        latest.current = loadedSchedule
+        setSchedule(loadedSchedule)
+        setTab(cycleWeekOf(thisWeek))
         setLoaded(true)
         if (error) setStatus({ saving: false, saved: false, error: error.message })
       })
@@ -98,19 +136,24 @@ export function AvailabilityPage() {
   const save = useCallback(() => {
     setStatus({ saving: true, error: null, saved: false })
     queue.current = queue.current.then(async () => {
-      const { error } = await supabase.rpc('set_availability', { slots: weekToRows(latest.current), zone: TIME_ZONE })
+      const { split, a, b } = latest.current
+      const { error } = await supabase.rpc('set_availability', {
+        slots: weekToRows(a),
+        zone: TIME_ZONE,
+        week_b: split ? weekToRows(b) : null,
+      })
       setStatus({ saving: false, error: error ? describeSaveError(error) : null, saved: !error })
     })
   }, [])
 
-  const update = useCallback((next: Week) => {
+  const update = useCallback((next: Schedule) => {
     latest.current = next
-    setWeek(next)
+    setSchedule(next)
   }, [])
 
   const endStroke = useCallback(() => {
     if (!stroke.current) return
-    const changed = stroke.current.base !== latest.current
+    const changed = stroke.current.base !== weekOf(latest.current, stroke.current.cycle)
     stroke.current = null
     if (changed) save()
   }, [save])
@@ -127,10 +170,20 @@ export function AvailabilityPage() {
   if (loading) return null
   if (!session) return <Navigate to="/" replace />
 
+  const cycle: Cycle = schedule.split ? tab : 1
+  const week = weekOf(schedule, cycle)
+  const thisWeek = weekStart(localToday(now))
+  const starts = cycleStarts(thisWeek)
+  const isThisWeek = (c: Cycle) => sameDay(starts[c], thisWeek)
+
   function levelFor(key: number): Level | null {
     if (brush === 'clear') return null
     // Painting over the same mark rubs it out, so a tap toggles.
-    return latest.current.get(key) === brush ? null : brush
+    return weekOf(latest.current, cycle).get(key) === brush ? null : brush
+  }
+
+  function paintWeek(c: Cycle, base: Week, keys: number[], level: Level | null) {
+    update(withWeek(latest.current, c, paint(base, keys, level)))
   }
 
   function start(e: ReactPointerEvent<HTMLDivElement>) {
@@ -138,38 +191,104 @@ export function AvailabilityPage() {
     const cell = cellAt(e.clientX, e.clientY)
     if (!cell) return
     e.preventDefault()
-    const base = latest.current
-    stroke.current = { from: cell, level: levelFor(slotKey(cell.weekday, cell.slot)), base }
-    update(paint(base, [slotKey(cell.weekday, cell.slot)], stroke.current.level))
+    const base = weekOf(latest.current, cycle)
+    stroke.current = { cycle, from: cell, level: levelFor(slotKey(cell.weekday, cell.slot)), base }
+    paintWeek(cycle, base, [slotKey(cell.weekday, cell.slot)], stroke.current.level)
   }
 
   function move(e: ReactPointerEvent<HTMLDivElement>) {
     const s = stroke.current
     if (!s) return
     const cell = cellAt(e.clientX, e.clientY)
-    if (cell) update(paint(s.base, box(s.from, cell), s.level))
+    if (cell) paintWeek(s.cycle, s.base, box(s.from, cell), s.level)
   }
 
   function key(weekday: number, slot: number, keyboard: boolean) {
     if (!keyboard || !loaded) return
     const k = slotKey(weekday, slot)
-    update(paint(latest.current, [k], levelFor(k)))
+    paintWeek(cycle, weekOf(latest.current, cycle), [k], levelFor(k))
     save()
   }
 
   function clearAll() {
-    if (week.size === 0 || !window.confirm('Clear your whole week?')) return
-    update(new Map())
+    const ask = schedule.split ? `Clear ${CYCLE_NAME[cycle]}?` : 'Clear your whole week?'
+    if (week.size === 0 || !window.confirm(ask)) return
+    update(withWeek(latest.current, cycle, new Map()))
+    save()
+  }
+
+  function setSplit(on: boolean) {
+    const current = latest.current
+    if (on) {
+      // Both weeks start as the usual week, so only the differences need painting.
+      update({ split: true, a: current.a, b: new Map(current.a) })
+      setTab(cycleWeekOf(thisWeek))
+      save()
+    } else if (sameWeek(current.a, current.b)) {
+      update({ ...current, split: false })
+      save()
+    } else {
+      setChoosing(true)
+    }
+  }
+
+  function keep(c: Cycle) {
+    const kept = weekOf(latest.current, c)
+    update({ split: false, a: kept, b: new Map(kept) })
+    setChoosing(false)
     save()
   }
 
   const slots = weekSlots(week, now)
   const look = markLook(week, slots)
+  const showsThisWeek = !schedule.split || isThisWeek(cycle)
 
   return (
     <div className="when">
       <section className="when-head">
         <h1>Availability</h1>
+        <label className="alternate">
+          <input
+            type="checkbox"
+            checked={schedule.split}
+            disabled={!loaded || choosing}
+            onChange={(e) => setSplit(e.target.checked)}
+          />
+          My weeks alternate
+        </label>
+        {choosing && (
+          <div className="keep-week" role="group" aria-label="Keep which week">
+            <span>Keep</span>
+            <div className="segmented small">
+              {([1, 2] as const).map((c) => (
+                <button key={c} type="button" onClick={() => keep(c)}>
+                  {CYCLE_NAME[c]}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="link-button" onClick={() => setChoosing(false)}>
+              Cancel
+            </button>
+          </div>
+        )}
+        {schedule.split && (
+          <div className="cycle-tabs" role="tablist" aria-label="Weeks">
+            {([1, 2] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="tab"
+                aria-selected={cycle === c}
+                className="cycle-tab"
+                onClick={() => setTab(c)}
+              >
+                <span className="cycle-name">{CYCLE_NAME[c]}</span>
+                <span className="cycle-when">{isThisWeek(c) ? 'This week' : 'Next week'}</span>
+                <span className="cycle-dates">{formatWeek(starts[c])}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <p className="when-sum">
           <span className="free-key" aria-hidden="true" /> {hours(week, 'free')} free
           <br />
@@ -204,7 +323,7 @@ export function AvailabilityPage() {
         {week.size > 0 && (
           <div className="when-links">
             <button type="button" className="link-button" onClick={clearAll}>
-              Clear my week
+              {schedule.split ? `Clear ${CYCLE_NAME[cycle]}` : 'Clear my week'}
             </button>
           </div>
         )}
@@ -215,10 +334,13 @@ export function AvailabilityPage() {
         look={look}
         onCell={key}
         slots={slots}
-        today={weekdayOf(localToday(now))}
+        today={showsThisWeek ? weekdayOf(localToday(now)) : undefined}
+        start={schedule.split ? starts[cycle] : undefined}
         onPointerDown={start}
         onPointerMove={move}
-        aria-label="Your usual raid week"
+        aria-label={
+          schedule.split ? `Your ${CYCLE_NAME[cycle]}, ${formatWeek(starts[cycle])}` : 'Your usual raid week'
+        }
       />
     </div>
   )

@@ -1,6 +1,6 @@
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react'
 import { DAY_LONG, DAY_SHORT, SLOTS, WEEK_ORDER, slotClock, slotLabel } from '../lib/availability'
-import { zoneName } from '../lib/time'
+import { addDays, monthName, zoneName, type Day } from '../lib/time'
 
 export interface CellLook {
   className?: string
@@ -17,13 +17,15 @@ interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   /** A raid window drawn over the grid. */
   window?: { weekday: number; slot: number; length: number } | null
   today?: number
+  /** The Thursday this grid is for, to put dates on the days. Leave out for a usual week. */
+  start?: Day
   /** The half hours down the side, 9 am to 2 am unless told otherwise. */
   slots?: number[]
   gridRef?: Ref<HTMLDivElement>
 }
 
 /** Thursday to Wednesday across, half hours down, in the viewer's time. */
-export function WeekGrid({ look, onCell, window, today, slots = SLOTS, gridRef, className, style, ...rest }: Props) {
+export function WeekGrid({ look, onCell, window, today, start, slots = SLOTS, gridRef, className, style, ...rest }: Props) {
   const row = (slot: number) => slot - slots[0] + 2
   return (
     <div
@@ -35,16 +37,20 @@ export function WeekGrid({ look, onCell, window, today, slots = SLOTS, gridRef, 
       <div className="wg-corner" style={{ gridColumn: 1, gridRow: 1 }}>
         {zoneName()}
       </div>
-      {WEEK_ORDER.map((weekday, i) => (
-        <div
-          key={weekday}
-          className={`wg-day${weekday === today ? ' today' : ''}`}
-          style={{ gridColumn: i + 2, gridRow: 1 }}
-          title={DAY_LONG[weekday]}
-        >
-          {DAY_SHORT[weekday]}
-        </div>
-      ))}
+      {WEEK_ORDER.map((weekday, i) => {
+        const date = start ? addDays(start, i) : null
+        return (
+          <div
+            key={weekday}
+            className={`wg-day${weekday === today ? ' today' : ''}`}
+            style={{ gridColumn: i + 2, gridRow: 1 }}
+            title={date ? `${DAY_LONG[weekday]} ${date.d} ${monthName(date.m)}` : DAY_LONG[weekday]}
+          >
+            {DAY_SHORT[weekday]}
+            {date && <span className="wg-date">{date.d}</span>}
+          </div>
+        )
+      })}
       {slots.filter((s) => s % 2 === 0).map((slot) => (
         <div
           key={slot}

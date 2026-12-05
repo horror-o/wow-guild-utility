@@ -17,6 +17,7 @@ function character(id: string, owner: string, name: string, cls: string, role: C
 function evening(player_id: string, weekday: number, from: number, to: number, time_zone = 'Australia/Adelaide'): AvailabilityRow[] {
   return Array.from({ length: to - from }, (_, i) => ({
     player_id,
+    cycle_week: 0 as const,
     weekday,
     slot: from + i,
     level: 'free' as const,
@@ -59,7 +60,7 @@ describe('weekRanges', () => {
   it('joins half hours into ranges and keeps late hours on their evening', () => {
     const rows = [
       ...evening('p', 4, 40, 50),
-      { player_id: 'p', weekday: 4, slot: 50, level: 'maybe' as const, time_zone: 'Australia/Adelaide', updated_at: '' },
+      { player_id: 'p', cycle_week: 0 as const, weekday: 4, slot: 50, level: 'maybe' as const, time_zone: 'Australia/Adelaide', updated_at: '' },
     ]
     const days = weekRanges(rows, 4)
     expect(days.map((d) => d.day)).toEqual([
@@ -122,7 +123,7 @@ describe('buildExport', () => {
     const alex = data.players[0]
     expect(alex.availability.filled_in).toBe(true)
     expect(alex.availability.entered_in).toBe('Australia/Perth')
-    expect(alex.availability.week[0].free).toEqual(['20:30-23:30'])
+    expect(alex.availability.week?.[0].free).toEqual(['20:30-23:30'])
     expect(data.no_availability_yet).toEqual(['Sam'])
   })
 
@@ -132,6 +133,25 @@ describe('buildExport', () => {
     const best = data.best_starts['10'][0]
     expect(best).toMatchObject({ day: 'Thursday', from: '20:00', to: '23:00', full_team: false })
     expect(best.free).toEqual(['Alex', 'Sam'])
+  })
+
+  it('gives players whose weeks alternate a Week A and a Week B', () => {
+    const weekA = evening('p2', 4, 40, 46).map((r) => ({ ...r, cycle_week: 1 as const }))
+    const weekB = evening('p2', 5, 40, 46).map((r) => ({ ...r, cycle_week: 2 as const }))
+    const data = buildExport(input({ availability: [...weekA, ...weekB, ...evening('p1', 4, 40, 46)] }))
+    const [alex, sam] = data.players
+    expect(alex.availability.alternates).toBe(true)
+    expect(alex.availability.week).toBeUndefined()
+    expect(alex.availability.week_a?.[0].free).toEqual(['20:00-23:00'])
+    expect(alex.availability.week_b?.[1].free).toEqual(['20:00-23:00'])
+    expect(sam.availability.alternates).toBe(false)
+    expect(sam.availability.week?.[0].free).toEqual(['20:00-23:00'])
+    expect(data.cycle).toEqual({
+      this_week: { starts: '2026-12-10', is: 'A' },
+      next_week: { starts: '2026-12-17', is: 'B' },
+    })
+    // Alex is only free on Thursdays in Week A, so every week it's Sam alone.
+    expect(data.best_starts['10'][0].free).toEqual(['Sam'])
   })
 
   it('lists raids with leader, mix, team and reserves in order', () => {
