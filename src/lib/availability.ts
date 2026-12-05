@@ -1,6 +1,6 @@
 import { composition } from './raids'
 import { rolesOf, sortCharacters } from './characters'
-import { GUILD_TIME_ZONE, addDays, formatClock, localParts, localTimeToDate, weekdayOf, type Day } from './time'
+import { GUILD_TIME_ZONE, addDays, formatClock, localParts, localTimeToDate, weekStart, weekdayOf, type Day } from './time'
 import type { Character, RaidRole } from './types'
 
 // A normal raid week, in half hour slots. A slot counts half hours from
@@ -10,8 +10,12 @@ import type { Character, RaidRole } from './types'
 
 export type Level = 'free' | 'maybe'
 
+/** 0 is every week. 1 is Week A and 2 is Week B, for players whose weeks alternate. */
+export type CycleWeek = 0 | 1 | 2
+
 export interface AvailabilityRow {
   player_id: string
+  cycle_week: CycleWeek
   weekday: number
   slot: number
   level: Level
@@ -55,6 +59,43 @@ export function gridHours(zone: string, week: Day): GridHours {
   const last = Math.ceil(endMin / 60) * 2 - 1
   const dayStart = (last + 1) % DAY
   return first < dayStart ? { first: first + DAY, last: last + DAY, dayStart } : { first, last, dayStart }
+}
+
+// Two week schedules ----------------------------------------------------------------
+
+/** Week A is the raid week from Thursday 10 December 2026, and every second week after. */
+export const WEEK_A: Day = { y: 2026, m: 12, d: 10 }
+
+/** 1 if the raid week holding `day` is a Week A, 2 if it is a Week B. */
+export function cycleWeekOf(day: Day): 1 | 2 {
+  const start = weekStart(day)
+  const days = (Date.UTC(start.y, start.m - 1, start.d) - Date.UTC(WEEK_A.y, WEEK_A.m - 1, WEEK_A.d)) / 86_400_000
+  return Math.round(days / 7) % 2 === 0 ? 1 : 2
+}
+
+/** The raid week starting on `start` and the one after, as Week A and Week B. */
+export function cycleStarts(start: Day): Record<1 | 2, Day> {
+  const next = addDays(start, 7)
+  return cycleWeekOf(start) === 1 ? { 1: start, 2: next } : { 1: next, 2: start }
+}
+
+/** True if any of these rows belong to a Week A or Week B. */
+export function alternates(rows: { cycle_week?: number | null }[]): boolean {
+  return rows.some((r) => r.cycle_week === 1 || r.cycle_week === 2)
+}
+
+/** The rows that count in Week A or Week B: that week's, and every week rows. */
+export function rowsForCycle<T extends { cycle_week?: number | null }>(rows: T[], cycle: 1 | 2): T[] {
+  return rows.filter((r) => !r.cycle_week || r.cycle_week === cycle)
+}
+
+/** The rows that count in the raid week starting on `start`, moved into `zone`. */
+export function rowsForWeek<T extends SlotIn & { player_id: string; time_zone?: string | null; cycle_week?: number | null }>(
+  rows: T[],
+  zone: string,
+  start: Day,
+): T[] {
+  return rowsIn(rowsForCycle(rows, cycleWeekOf(start)), zone, start)
 }
 
 /** Raid weeks run Thursday to Wednesday. 0 is Sunday. */
@@ -198,6 +239,22 @@ export function guildWeek(rows: Pick<AvailabilityRow, 'player_id' | 'weekday' | 
     const slot = index.get(key) ?? new Map<string, Level>()
     slot.set(r.player_id, r.level)
     index.set(key, slot)
+  }
+  return index
+}
+
+/** Who is free in both weeks: each person at the lower of their two levels, and only where they have both. */
+export function bothWeeks(a: GuildWeek, b: GuildWeek): GuildWeek {
+  const index: GuildWeek = new Map()
+  for (const [key, first] of a) {
+    const second = b.get(key)
+    if (!second) continue
+    const slot = new Map<string, Level>()
+    for (const [id, level] of first) {
+      const other = second.get(id)
+      if (other) slot.set(id, level === 'free' && other === 'free' ? 'free' : 'maybe')
+    }
+    if (slot.size > 0) index.set(key, slot)
   }
   return index
 }

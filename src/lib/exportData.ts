@@ -1,8 +1,12 @@
 import {
+  alternates,
   bestStarts,
+  bothWeeks,
   buildPeople,
+  cycleWeekOf,
   gridHours,
   guildWeek,
+  rowsForWeek,
   rowsIn,
   slotKey,
   weekFromRows,
@@ -21,7 +25,7 @@ import type { AppRole, Character, Player, PlayerNote, Raid, RaidInstance, RaidRo
 // next to ids and Adelaide times next to UTC.
 
 export const EXPORT_FORMAT = 'tree-fiddy-export'
-export const EXPORT_VERSION = 1
+export const EXPORT_VERSION = 2
 
 /** How many raid weeks back the download reaches, besides the current one. */
 export const PAST_WEEKS = 4
@@ -33,12 +37,13 @@ const ABOUT = [
   'Times are Adelaide time (Australia/Adelaide) on a 24 hour clock. Fields ending in _utc are UTC.',
   'Raid weeks run Thursday to Wednesday. The weekly reset is Thursday morning, Adelaide time.',
   'availability is each player\'s usual week, not one date. A range past midnight, like 22:00-01:00, belongs to the evening it starts on.',
+  'Some players\' weeks alternate. They have week_a and week_b instead of week. Week A is the raid week starting Thursday 10 December 2026 and every second week after it. cycle says which one this week and next week are.',
   'free means they can raid then. if_needed means they can if the team is short.',
   'A character\'s role is its main role. can_play lists every role the player is happy to play on it, main role first. class_can_play lists every role its class can fill. plays on a signup is the role for that raid.',
   'Each player is one person on Discord with up to 4 characters. One person can only be in one raid at a time, whichever character they bring.',
   'Any character can lead a raid. Leaders are usually the GM or an officer.',
   'usual_mix is the default number of tanks, healers and damage for each raid size. A raid leader can change it for one raid.',
-  'best_starts lists the best 3 hour windows in the usual week for a 10 and a 20 player raid. full_team means the free players can fill every role.',
+  'best_starts lists the best 3 hour windows in the usual week for a 10 and a 20 player raid. Players whose weeks alternate only count where they are free in both weeks. full_team means the free players can fill every role.',
   'officer_note is private to the GM and officers. Keep this file among the officers.',
 ]
 
@@ -82,8 +87,16 @@ export interface ExportPlayer {
   availability: {
     filled_in: boolean
     entered_in: string | null
-    week: ExportDay[]
+    alternates: boolean
+    week?: ExportDay[]
+    week_a?: ExportDay[]
+    week_b?: ExportDay[]
   }
+}
+
+export interface ExportCycleWeek {
+  starts: string
+  is: 'A' | 'B'
 }
 
 export interface ExportSignup {
@@ -136,6 +149,7 @@ export interface GuildExport {
   about: string[]
   usual_mix: Record<string, Record<RaidRole, number>>
   raid_instances: { name: string; size: number }[]
+  cycle: { this_week: ExportCycleWeek; next_week: ExportCycleWeek }
   players: ExportPlayer[]
   no_availability_yet: string[]
   best_starts: Record<string, ExportStart[]>
@@ -192,8 +206,17 @@ export function exportFileName(now: Date): string {
 export function buildExport(input: ExportInput): GuildExport {
   const { now, players, characters, notes, availability, raids, signups, instances } = input
   const week = weekStart(localToday(now, GUILD_TIME_ZONE))
+  const nextWeek = addDays(week, 7)
   const { dayStart } = gridHours(GUILD_TIME_ZONE, week)
-  const adelaide = rowsIn(availability, GUILD_TIME_ZONE, week)
+  const thisRows = rowsForWeek(availability, GUILD_TIME_ZONE, week)
+  const nextRows = rowsForWeek(availability, GUILD_TIME_ZONE, nextWeek)
+  const cycleWeek = (start: Day): ExportCycleWeek => ({ starts: dayKey(start), is: cycleWeekOf(start) === 1 ? 'A' : 'B' })
+  /** One player's Week A or Week B in Adelaide time, dated from whichever of this week and next it is. */
+  const cycleRanges = (id: string, cycle: 1 | 2) => {
+    const start = cycleWeekOf(week) === cycle ? week : nextWeek
+    const own = availability.filter((r) => r.player_id === id && r.cycle_week === cycle)
+    return weekRanges(rowsIn(own, GUILD_TIME_ZONE, start), dayStart)
+  }
 
   const playerName = new Map(players.map((p) => [p.id, p.display_name]))
   const characterById = new Map(characters.map((c) => [c.id, c]))
@@ -223,16 +246,23 @@ export function buildExport(input: ExportInput): GuildExport {
       availability: {
         filled_in: own.length > 0,
         entered_in: own[0]?.time_zone || (own.length > 0 ? GUILD_TIME_ZONE : null),
-        week: weekRanges(
-          adelaide.filter((r) => r.player_id === p.id),
-          dayStart,
-        ),
+        alternates: alternates(own),
+        ...(alternates(own)
+          ? { week_a: cycleRanges(p.id, 1), week_b: cycleRanges(p.id, 2) }
+          : {
+              week: weekRanges(
+                thisRows.filter((r) => r.player_id === p.id),
+                dayStart,
+              ),
+            }),
       },
     }
   })
 
   const people = buildPeople(byName, characters)
-  const index = guildWeek(adelaide)
+  const index = alternates(availability)
+    ? bothWeeks(guildWeek(thisRows), guildWeek(nextRows))
+    : guildWeek(thisRows)
   const range = gridHours(GUILD_TIME_ZONE, week)
   const startsFor = (size: number): ExportStart[] =>
     bestStarts(index, people, size, BEST_START_LENGTH, range).map((s) => ({
@@ -306,6 +336,7 @@ export function buildExport(input: ExportInput): GuildExport {
     exported_at: adelaideTime(now),
     exported_by: input.exportedBy,
     about: ABOUT,
+    cycle: { this_week: cycleWeek(week), next_week: cycleWeek(nextWeek) },
     usual_mix: Object.fromEntries(sizes.map((size) => [String(size), composition(size)])),
     raid_instances: [...instances]
       .sort((a, b) => a.sort_order - b.sort_order)
