@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { candidates, classesFor, copyName, isPlaceholder, placeholderRole, planSummary, planTeam, storedRole } from './plans'
+import { candidates, classesFor, copyName, isPlaceholder, lastChanged, placeholderRole, planSummary, planTeam, storedRole } from './plans'
 import { composition } from './raids'
 import type { Character, RaidPlanSlot, RaidRole } from './types'
 
@@ -115,5 +115,20 @@ describe('copyName', () => {
   it('keeps within 40 letters', () => {
     expect(copyName('Team A')).toBe('Team A copy')
     expect(copyName('x'.repeat(40))).toHaveLength(40)
+  })
+})
+
+describe('lastChanged', () => {
+  it('picks the plan changed most recently', () => {
+    const plans = [
+      { id: 'a', updated_at: '2026-12-04T10:00:00Z' },
+      { id: 'b', updated_at: '2026-12-05T09:00:00Z' },
+      { id: 'c', updated_at: '2026-12-03T22:00:00Z' },
+    ]
+    expect(lastChanged(plans)?.id).toBe('b')
+  })
+
+  it('has nothing to pick with no plans', () => {
+    expect(lastChanged([])).toBeUndefined()
   })
 })

@@ -115,6 +115,11 @@ export function storedRole(character: Pick<Character, 'role'>, role: RaidRole): 
   return role === character.role ? null : role
 }
 
+/** The plan changed most recently, or undefined when there are none. */
+export function lastChanged<P extends Pick<RaidPlan, 'updated_at'>>(plans: P[]): P | undefined {
+  return plans.reduce<P | undefined>((best, p) => (!best || p.updated_at > best.updated_at ? p : best), undefined)
+}
+
 /** A name for a copy of a plan that fits the 40 letter limit. */
 export function copyName(name: string): string {
   const suffix = ' copy'
