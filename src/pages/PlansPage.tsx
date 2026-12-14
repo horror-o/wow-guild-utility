@@ -16,6 +16,7 @@ import {
   classesFor,
   copyName,
   isPlaceholder,
+  lastChanged,
   placeholderRole,
   planSummary,
   planTeam,
@@ -50,7 +51,8 @@ function Planner() {
   const narrow = useMediaQuery('(max-width: 640px)')
   const [params, setParams] = useSearchParams()
   const { plans, slots, characters, players, classes, loading, error, reload } = usePlans(true)
-  const plan = plans.find((p) => p.id === params.get('plan')) ?? plans[0]
+  // The shelf keeps the order plans were made in. With none picked, open the one changed last.
+  const plan = plans.find((p) => p.id === params.get('plan')) ?? lastChanged(plans)
 
   const [selection, setSelection] = useState<{ plan: string; key: string | null }>({ plan: '', key: null })
   const [note, setNote] = useState<{ plan: string; text: string | null }>({ plan: '', text: null })
@@ -158,14 +160,20 @@ function Planner() {
       })
       .select('id')
       .single()
+    let failed: SaveError | null = e
     if (data && planSlots.length > 0) {
-      await supabase
+      const { error: placesError } = await supabase
         .from('raid_plan_slots')
         .insert(planSlots.map((s) => ({ plan_id: data.id, character_id: s.character_id, class: s.class, role: s.role })))
+      // A copy without its places is no copy: take it away again.
+      if (placesError) {
+        failed = placesError
+        await supabase.from('raid_plans').delete().eq('id', data.id)
+      }
     }
     await reload()
     setBusy(false)
-    if (e || !data) return setNote({ plan: plan.id, text: e ? describePlanError(e) : null })
+    if (failed || !data) return setNote({ plan: plan.id, text: failed ? `Couldn't copy the plan. ${describePlanError(failed)}` : null })
     open(data.id)
   }
 

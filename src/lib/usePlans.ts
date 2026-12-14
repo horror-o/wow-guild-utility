@@ -14,7 +14,7 @@ export interface Plans {
   reload: () => Promise<void>
 }
 
-/** Every raid plan with its places, and every character to fill them. Waits until `enabled`. */
+/** Every raid plan, oldest first, with its places and every character to fill them. Waits until `enabled`. */
 export function usePlans(enabled: boolean): Plans {
   const [state, setState] = useState<Omit<Plans, 'reload'>>({
     plans: [],
@@ -29,7 +29,7 @@ export function usePlans(enabled: boolean): Plans {
   const reload = useCallback(async () => {
     if (!enabled) return
     const [plans, slots, characters, players, classes] = await Promise.all([
-      supabase.from('raid_plans').select('*').order('updated_at', { ascending: false }),
+      supabase.from('raid_plans').select('*').order('created_at').order('id'),
       supabase.from('raid_plan_slots').select('*').order('created_at'),
       supabase.from('characters').select('*').order('name'),
       supabase.from('players').select('id, display_name, role').order('display_name'),

@@ -993,14 +993,17 @@ legend {
   stroke: var(--ripple);
   stroke-opacity: 0.4;
 }
-/* Role names painted on the ground beside each band */
+/* Run up the left edge of the table, clear of the pins standing in front. */
 .table-paint span {
   position: absolute;
-  left: 1.5%;
+  left: 1.2%;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%) rotate(180deg);
+  white-space: nowrap;
   font-family: Cinzel, Georgia, serif;
   font-weight: 700;
-  font-size: clamp(14px, 1.8vw, 26px);
-  letter-spacing: 0.3em;
+  font-size: clamp(12px, 1.25vw, 18px);
+  letter-spacing: 0.28em;
   text-transform: uppercase;
   color: var(--paint);
   pointer-events: none;

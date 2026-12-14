@@ -69,7 +69,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview, pl
             const band = bands[role]
             if (!band) return null
             return (
-              <span key={role} style={{ top: `${((band[0] + band[1]) / 2 + 3) / length}%` }}>
+              <span key={role} style={{ top: `${(band[0] + band[1]) / 2 / length}%` }}>
                 {PAINT[role]}
               </span>
             )
