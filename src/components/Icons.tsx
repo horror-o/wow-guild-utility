@@ -1,4 +1,4 @@
-import { BOSS_BROW, BOSS_ICON, ROLE_ICONS, classIcon } from '../lib/icons'
+import { BOSS_SEALS, ROLE_ICONS, classIcon, type Boss } from '../lib/icons'
 import type { RaidRole } from '../lib/types'
 
 interface IconProps {
@@ -35,7 +35,7 @@ export function RoleIcon({ role, size = 16 }: { role: RaidRole; size?: number })
   return <Icon path={ROLE_ICONS[role]} size={size} />
 }
 
-export function BossIcon({ size = 76 }: { size?: number }) {
+export function BossIcon({ size = 76, boss = 'nessie' }: { size?: number; boss?: Boss }) {
   return (
     <svg
       width={size}
@@ -48,8 +48,14 @@ export function BossIcon({ size = 76 }: { size?: number }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={BOSS_ICON} />
-      <path d={BOSS_BROW} strokeWidth={1.2} />
+      {BOSS_SEALS[boss].map((part) => (
+        <path
+          key={part.d}
+          d={part.d}
+          strokeWidth={part.fill ? 1 : part.width}
+          fill={part.fill ? 'currentColor' : undefined}
+        />
+      ))}
     </svg>
   )
 }
