@@ -14,6 +14,7 @@ import { usePageTitle } from '../lib/hooks'
 import { supabase } from '../lib/supabase'
 import type { Character } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
+import { useConfirm } from '../lib/useConfirm'
 
 export function MyCharactersPage() {
   usePageTitle('My characters')
@@ -24,6 +25,7 @@ export function MyCharactersPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [confirmElement, confirm] = useConfirm()
   const userId = session?.user.id
 
   const load = useCallback(async () => {
@@ -72,7 +74,7 @@ export function MyCharactersPage() {
   }
 
   async function remove(character: Character) {
-    if (!window.confirm(`Remove ${character.name}?`)) return
+    if (!(await confirm(`Remove ${character.name}?`, { confirm: 'Remove' }))) return
     const { error } = await supabase.from('characters').delete().eq('id', character.id)
     setMessage(error ? describeSaveError(error) : null)
     await load()
@@ -86,6 +88,7 @@ export function MyCharactersPage() {
 
   return (
     <section className="stack">
+      {confirmElement}
       <h1>My characters</h1>
       {message && <p className="error">{message}</p>}
       {notice && (

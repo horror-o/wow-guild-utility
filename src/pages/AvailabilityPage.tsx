@@ -22,6 +22,7 @@ import { useNow, usePageTitle } from '../lib/hooks'
 import { canFillAvailability } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { TIME_ZONE, formatWeek, localToday, sameDay, weekStart, weekdayOf } from '../lib/time'
+import { useConfirm } from '../lib/useConfirm'
 
 type Brush = Level | 'clear'
 
@@ -96,6 +97,7 @@ export function AvailabilityPage() {
   usePageTitle('Availability')
   const { session, player, loading } = useAuth()
   const now = useNow(60_000)
+  const [confirmElement, confirm] = useConfirm()
   const me = session?.user.id
   const [schedule, setSchedule] = useState<Schedule>({ split: false, a: new Map(), b: new Map() })
   const [tab, setTab] = useState<Cycle>(() => cycleWeekOf(localToday()))
@@ -221,9 +223,9 @@ export function AvailabilityPage() {
     save()
   }
 
-  function clearAll() {
+  async function clearAll() {
     const ask = schedule.split ? `Clear ${CYCLE_NAME[cycle]}?` : 'Clear your whole week?'
-    if (week.size === 0 || !window.confirm(ask)) return
+    if (week.size === 0 || !(await confirm(ask, { confirm: 'Clear' }))) return
     update(withWeek(latest.current, cycle, new Map()))
     save()
   }
@@ -256,6 +258,7 @@ export function AvailabilityPage() {
 
   return (
     <div className="when">
+      {confirmElement}
       <section className="when-head">
         <h1>Availability</h1>
         <label className="alternate">
@@ -333,7 +336,7 @@ export function AvailabilityPage() {
         </div>
         {week.size > 0 && (
           <div className="when-links">
-            <button type="button" className="link-button" onClick={clearAll}>
+            <button type="button" className="link-button" onClick={() => void clearAll()}>
               {schedule.split ? `Clear ${CYCLE_NAME[cycle]}` : 'Clear my week'}
             </button>
           </div>

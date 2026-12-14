@@ -12,6 +12,7 @@ import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } 
 import { supabase } from '../lib/supabase'
 import type { AppRole, Character, Player, PlayerNote, WaitingPlayer } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
+import { useConfirm } from '../lib/useConfirm'
 
 export function RosterPage() {
   usePageTitle('Roster')
@@ -26,6 +27,7 @@ export function RosterPage() {
   const [downloading, setDownloading] = useState(false)
   const [adding, setAdding] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const [confirmElement, confirm] = useConfirm()
   const showNotes = canViewNotes(me?.role)
   const officer = isOfficer(me?.role)
 
@@ -132,7 +134,7 @@ export function RosterPage() {
 
   async function removeWaiting(target: Player) {
     const name = firstName(target, byOwner)
-    if (!window.confirm(`Remove ${name} and their characters?`)) return
+    if (!(await confirm(`Remove ${name} and their characters?`, { confirm: 'Remove' }))) return
     const { error } = await supabase.rpc('remove_waiting_player', { player: target.id })
     report(error, `Removed ${name}.`)
     await load()
@@ -142,6 +144,7 @@ export function RosterPage() {
 
   return (
     <section className="stack">
+      {confirmElement}
       <div className="page-head roster-head">
         <h1>Roster</h1>
         <div className="roster-tools">

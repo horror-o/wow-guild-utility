@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { dayKey, localParts, localTimeToDate, parseDayKey, zoneLabel, type Day } from '../lib/time'
 import { leaderChoices } from '../lib/raids'
 import type { Raid, RaidInstance } from '../lib/types'
+import { useConfirm } from '../lib/useConfirm'
 import type { CharacterName, PlayerName } from '../lib/useRaidWeek'
 
 interface Props {
@@ -50,6 +51,7 @@ function zoneShown(date: string, time: string): string {
 
 export function RaidEditor({ raid, instances, characters, players, defaultDay, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [confirmElement, confirm] = useConfirm()
   const [values, setValues] = useState(() => initialValues(raid, instances, defaultDay))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -89,7 +91,8 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
   }
 
   async function remove() {
-    if (!raid || !window.confirm(`Cancel ${raid.title} and remove its signups?`)) return
+    if (!raid || !(await confirm(`Cancel ${raid.title} and remove its signups?`, { confirm: 'Cancel raid', keep: 'Keep raid' })))
+      return
     const { error: deleteError } = await supabase.from('raids').delete().eq('id', raid.id)
     if (deleteError) return setError(deleteError.message)
     onSaved(null)
@@ -97,6 +100,7 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
 
   return (
     <dialog ref={dialog} className="editor" onClose={onClose} aria-labelledby="raid-editor-title">
+      {confirmElement}
       <form onSubmit={(e) => void save(e)}>
         <h2 id="raid-editor-title">{raid ? 'Edit raid' : 'New raid'}</h2>
         <label>
