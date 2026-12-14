@@ -7,7 +7,7 @@ import type { Character, Player, Raid, Signup } from './types'
 const NOW = new Date('2026-12-11T10:30:00Z')
 
 function player(id: string, name: string, role: Player['role'] = 'member'): Player {
-  return { id, discord_id: null, display_name: name, avatar_url: null, role, timezone: 'Australia/Adelaide', has_login: true, created_at: '' }
+  return { id, display_name: name, role, has_login: true, created_at: '' }
 }
 
 function character(id: string, owner: string, name: string, cls: string, role: Character['role'], main = true, roles = [role]): Character {

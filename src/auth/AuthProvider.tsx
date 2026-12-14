@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import type { Player } from '../lib/types'
+import { PLAYER_COLUMNS, type Player } from '../lib/types'
 import { AuthContext } from './context'
 
 // The last player row this browser saw, so a returning visitor's pages and nav
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPlayer(null)
       return
     }
-    const { data, error } = await supabase.from('players').select('*').eq('id', userId).maybeSingle()
+    const { data, error } = await supabase.from('players').select(PLAYER_COLUMNS).eq('id', userId).maybeSingle()
     if (error) return
     setPlayer(data as Player | null)
     cachePlayer(data as Player | null)

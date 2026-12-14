@@ -2,7 +2,7 @@ import { buildExport, exportFileName, exportFrom } from './exportData'
 import type { AvailabilityRow } from './availability'
 import { supabase } from './supabase'
 import { GUILD_TIME_ZONE, localTimeToDate } from './time'
-import type { Character, Player, PlayerNote, Raid, RaidInstance, Signup } from './types'
+import { PLAYER_COLUMNS, type Character, type Player, type PlayerNote, type Raid, type RaidInstance, type Signup } from './types'
 
 /**
  * Loads everything for the officer data download and saves it as a JSON file.
@@ -13,7 +13,7 @@ export async function downloadGuildData(exportedBy: string): Promise<string> {
   const now = new Date()
   const from = localTimeToDate(exportFrom(now), 0, 0, GUILD_TIME_ZONE).toISOString()
   const [players, characters, notes, availability, raids, instances] = await Promise.all([
-    supabase.from('players').select('*'),
+    supabase.from('players').select(PLAYER_COLUMNS),
     supabase.from('characters').select('*'),
     supabase.from('player_notes').select('*'),
     supabase.from('availability').select('*'),

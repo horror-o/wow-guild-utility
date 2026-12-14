@@ -80,16 +80,35 @@ do $$ begin
   end;
 end $$;
 
--- Names come from Discord, so a member can't rename themselves. They can
--- still set their time zone.
+-- Names come from Discord, so a member can't rename themselves, and the
+-- unused time zone can't be written either.
 do $$ begin
   begin
     update public.players set display_name = 'Mira the Wise' where id = '00000000-0000-0000-0000-000000000002';
     raise exception 'FAIL: member renamed themselves';
   exception when insufficient_privilege then null;
   end;
+  begin
+    update public.players set timezone = 'Australia/Perth' where id = '00000000-0000-0000-0000-000000000002';
+    raise exception 'FAIL: member wrote a time zone';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
-update public.players set timezone = 'Australia/Perth' where id = '00000000-0000-0000-0000-000000000002';
+
+-- Anyone can read names and ranks, but not Discord ids or pictures.
+do $$ begin
+  perform id, display_name, role, has_login, created_at from public.players;
+  begin
+    perform discord_id from public.players;
+    raise exception 'FAIL: member read Discord ids';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform avatar_url from public.players;
+    raise exception 'FAIL: member read pictures';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
 
 -- The GM appoints an officer and a raid leader.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);
@@ -152,6 +171,11 @@ do $$ begin
   begin
     perform count(*) from public.player_notes;
     raise exception 'FAIL: anon read notes';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform discord_id from public.players;
+    raise exception 'FAIL: anon read Discord ids';
   exception when insufficient_privilege then null;
   end;
 end $$;
