@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { ClassPicker } from '../components/ClassPicker'
+import { PlaceholderName } from '../components/PlaceholderName'
 import { RoleIcon } from '../components/Icons'
 import { RoleMix } from '../components/RoleMix'
 import { SandTable } from '../components/SandTable'
@@ -129,7 +130,7 @@ function Planner() {
     return run(() =>
       supabase
         .from('raid_plan_slots')
-        .update({ character_id: c.id, class: null, role: storedRole(c, role) })
+        .update({ character_id: c.id, class: null, role: storedRole(c, role), name: null })
         .eq('id', s.id),
     )
   }
@@ -167,7 +168,7 @@ function Planner() {
     if (data && planSlots.length > 0) {
       const { error: placesError } = await supabase
         .from('raid_plan_slots')
-        .insert(planSlots.map((s) => ({ plan_id: data.id, character_id: s.character_id, class: s.class, role: s.role })))
+        .insert(planSlots.map((s) => ({ plan_id: data.id, character_id: s.character_id, class: s.class, role: s.role, name: s.name })))
       // A copy without its places is no copy: take it away again.
       if (placesError) {
         failed = placesError
@@ -355,6 +356,7 @@ function Planner() {
               <section className="focus-card" aria-label="Selected">
                 {chosen.kind === 'player' ? (
                   <Chosen
+                    key={chosen.signup.id}
                     entry={chosen.signup}
                     role={chosen.role}
                     placeholder={isPlaceholder(chosen.signup)}
@@ -363,6 +365,8 @@ function Planner() {
                     fillWith={candidates(characters, team, null).plays.filter((c) => c.class === chosen.signup.character.class)}
                     busy={busy}
                     onRole={(r) => void setRole(chosen.signup, r)}
+                    savedName={planSlots.find((s) => s.id === chosen.signup.id)?.name ?? ''}
+                    onName={(name) => void run(() => supabase.from('raid_plan_slots').update({ name }).eq('id', chosen.signup.id))}
                     onLead={(on) => void updatePlan({ leader_character_id: on ? chosen.signup.character_id : null })}
                     onFill={(c) => void fill(chosen.signup, c)}
                     onRemove={() => void remove(chosen.signup).then(() => setSelected(null))}
@@ -543,6 +547,8 @@ function Chosen({
   fillWith,
   busy,
   onRole,
+  savedName,
+  onName,
   onLead,
   onFill,
   onRemove,
@@ -556,6 +562,9 @@ function Chosen({
   fillWith: Character[]
   busy: boolean
   onRole: (role: RaidRole) => void
+  /** A placeholder's typed name, such as a pug's. */
+  savedName: string
+  onName: (name: string | null) => void
   onLead: (on: boolean) => void
   onFill: (c: Character) => void
   onRemove: () => void
@@ -567,13 +576,14 @@ function Chosen({
       <div className="focus-who" data-class={classKey(c.class)}>
         <Token className={c.class} size="medium" ghost={placeholder} />
         <div>
-          <div className="display">{placeholder ? 'Placeholder' : c.name}</div>
+          <div className="display">{placeholder && !savedName ? 'Placeholder' : c.name}</div>
           <div className="meta">
             {c.spec && !placeholder ? `${c.spec} ` : ''}
             {c.class}
           </div>
         </div>
       </div>
+      {placeholder && <PlaceholderName saved={savedName} onSave={onName} />}
       <dl className="facts">
         <dt>Role</dt>
         <dd>

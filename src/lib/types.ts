@@ -107,6 +107,8 @@ export interface RaidPlanSlot {
   class: string | null
   /** The role played in the plan, or null for the character's own. Always set for a placeholder. */
   role: RaidRole | null
+  /** For a placeholder: who is filling the place, such as a pug. */
+  name: string | null
   created_at: string
 }
 

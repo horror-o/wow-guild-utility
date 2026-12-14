@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { ClassPicker } from '../components/ClassPicker'
+import { PlaceholderName } from '../components/PlaceholderName'
 import { ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, Icon, RoleIcon } from '../components/Icons'
 import { RaidEditor } from '../components/RaidEditor'
 import { RoleMix } from '../components/RoleMix'
@@ -654,12 +655,7 @@ function HeldPlace({
   const c = entry.character
   const pencilled = Boolean(held?.character_id)
   const saved = held?.name ?? ''
-  const [name, setName] = useState(saved)
   const roles = classRoles(c.class)
-  const save = () => {
-    const next = name.trim()
-    if (next !== saved) onName(next || null)
-  }
   return (
     <>
       <div className="focus-who" data-class={classKey(c.class)}>
@@ -672,28 +668,7 @@ function HeldPlace({
           </div>
         </div>
       </div>
-      {canEdit && !pencilled && (
-        <form
-          className="held-name"
-          onSubmit={(e) => {
-            e.preventDefault()
-            save()
-          }}
-        >
-          <label className="visually-hidden" htmlFor="held-name">
-            Name
-          </label>
-          <input
-            id="held-name"
-            value={name}
-            maxLength={24}
-            placeholder="Name"
-            autoComplete="off"
-            onChange={(e) => setName(e.target.value)}
-            onBlur={save}
-          />
-        </form>
-      )}
+      {canEdit && !pencilled && <PlaceholderName saved={saved} onSave={onName} />}
       <dl className="facts">
         <dt>Role</dt>
         <dd>
