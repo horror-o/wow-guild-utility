@@ -10,11 +10,13 @@ import {
   sortCharacters,
   type CharacterInput,
 } from '../lib/characters'
+import { usePageTitle } from '../lib/hooks'
 import { supabase } from '../lib/supabase'
 import type { Character } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
 
 export function MyCharactersPage() {
+  usePageTitle('My characters')
   const { session, loading, refreshPlayer } = useAuth()
   const classes = useClasses()
   const [characters, setCharacters] = useState<Character[]>([])

@@ -11,7 +11,7 @@ import { SignupBox } from '../components/SignupBox'
 import { Token } from '../components/Token'
 import { WaxSeal } from '../components/WaxSeal'
 import { describeSaveError, sortCharacters } from '../lib/characters'
-import { useMediaQuery, useNow } from '../lib/hooks'
+import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isPlaceholder, raidPlaceholderEntries, swapCandidates } from '../lib/placeholders'
 import { classesFor } from '../lib/plans'
@@ -75,6 +75,7 @@ export function RaidsPage() {
   const classNames = useClasses().map((c) => c.name)
 
   const raid = raids.find((r) => r.id === params.get('raid')) ?? defaultRaid(raids, now)
+  usePageTitle(raid?.title)
   // Selection and messages belong to one raid and clear when another is shown.
   const [selection, setSelection] = useState<{ raid: string; key: string | null }>({ raid: '', key: null })
   const [note, setNote] = useState<{ raid: string; text: string | null }>({ raid: '', text: null })

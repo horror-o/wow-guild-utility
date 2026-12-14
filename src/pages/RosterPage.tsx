@@ -7,12 +7,14 @@ import { DOWNLOAD, Icon } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
 import { canAddCharacter, describeSaveError, sortCharacters, type CharacterInput } from '../lib/characters'
 import { downloadGuildData } from '../lib/downloadExport'
+import { usePageTitle } from '../lib/hooks'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import type { AppRole, Character, Player, PlayerNote, WaitingPlayer } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
 
 export function RosterPage() {
+  usePageTitle('Roster')
   const { player: me, loading, refreshPlayer } = useAuth()
   const classes = useClasses()
   const [players, setPlayers] = useState<Player[]>([])

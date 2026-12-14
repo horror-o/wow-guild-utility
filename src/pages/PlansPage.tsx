@@ -10,7 +10,7 @@ import { SandTable } from '../components/SandTable'
 import { Token } from '../components/Token'
 import { WaxSeal } from '../components/WaxSeal'
 import { describeSaveError, rolesOf } from '../lib/characters'
-import { useMediaQuery } from '../lib/hooks'
+import { useMediaQuery, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { canPlanRaids } from '../lib/permissions'
 import {
@@ -44,6 +44,7 @@ function describePlanError(error: SaveError): string {
 }
 
 export function PlansPage() {
+  usePageTitle('Raid plans')
   const { player, loading } = useAuth()
   const allowed = canPlanRaids(player?.role)
   if (loading) return <PageLoading title="Raid plans" />

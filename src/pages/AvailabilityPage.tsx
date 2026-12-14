@@ -18,7 +18,7 @@ import {
   type Week,
 } from '../lib/availability'
 import { describeSaveError } from '../lib/characters'
-import { useNow } from '../lib/hooks'
+import { useNow, usePageTitle } from '../lib/hooks'
 import { canFillAvailability } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { TIME_ZONE, formatWeek, localToday, sameDay, weekStart, weekdayOf } from '../lib/time'
@@ -93,6 +93,7 @@ function cellAt(x: number, y: number): { weekday: number; slot: number } | null 
 }
 
 export function AvailabilityPage() {
+  usePageTitle('Availability')
   const { session, player, loading } = useAuth()
   const now = useNow(60_000)
   const me = session?.user.id

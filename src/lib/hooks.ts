@@ -21,3 +21,10 @@ export function useMediaQuery(query: string): boolean {
   }, [query])
   return matches
 }
+
+/** The browser tab's title. With none, the site's own name. */
+export function usePageTitle(title?: string) {
+  useEffect(() => {
+    document.title = title ? `${title} · Tree Fiddy` : 'Tree Fiddy Raids'
+  }, [title])
+}

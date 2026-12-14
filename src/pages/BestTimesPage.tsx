@@ -23,7 +23,7 @@ import {
   type Person,
 } from '../lib/availability'
 import { RAID_ROLES } from '../lib/characters'
-import { useNow } from '../lib/hooks'
+import { useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { canViewRoster, isRaider } from '../lib/permissions'
 import { composition } from '../lib/raids'
@@ -72,6 +72,7 @@ function byRole(a: Person, b: Person): number {
 }
 
 export function BestTimesPage() {
+  usePageTitle('Best times')
   const { player: me, loading } = useAuth()
   const now = useNow(60_000)
   const allowed = canViewRoster(me?.role)

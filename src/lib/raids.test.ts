@@ -122,6 +122,12 @@ describe('formation', () => {
     }
   })
 
+  it('stands a tank right below the boss a step back, clear of the ripples', () => {
+    const tanks = full(20, 6).pins.filter((p) => p.role === 'tank')
+    const middle = tanks.find((p) => p.x === 50)!
+    for (const t of tanks) if (t !== middle) expect(middle.y).toBeGreaterThan(t.y)
+  })
+
   it('never stands two people on top of each other', () => {
     for (const size of [10, 20, 40]) {
       for (const perRow of [3, 6]) {
