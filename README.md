@@ -4,7 +4,7 @@ A small website for the &lt;Tree Fiddy&gt; WoW Forever guild: roster, availabili
 
 ## What works now
 
-- Sign in with Discord. The first sign-in creates a player with the member role, unless an officer already added them (see below).
+- Sign in with Discord. The first sign-in creates a player with the member role, unless an officer already added them (see below). Their name and picture follow Discord, updating each time they sign in.
 - Ranks: member, raider, raid leader, officer and GM. Raiders are the guild's regulars. Members are pugs and anyone else who joins in now and then.
 - My characters: each Discord login can add up to 4 characters (main and alts) with a first and last name, class, spec, role and whether they're ready to raid. Only the roles the class and spec can fill can be picked. The site records which characters belong to the same person.
 - Roster, for raid leaders, officers and the GM: everyone's characters and ranks. The GM and officers can set any rank.
