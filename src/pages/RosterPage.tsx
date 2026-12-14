@@ -5,7 +5,8 @@ import { CharacterBadge } from '../components/CharacterBadge'
 import { CharacterForm } from '../components/CharacterForm'
 import { DOWNLOAD, Icon, QUILL } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
-import { canAddCharacter, describeSaveError, sortCharacters, type CharacterInput } from '../lib/characters'
+import { RoleEditor } from '../components/RoleEditor'
+import { canAddCharacter, describeSaveError, sortCharacters, type CharacterInput, type RoleSetup } from '../lib/characters'
 import { downloadGuildData } from '../lib/downloadExport'
 import { usePageTitle } from '../lib/hooks'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } from '../lib/permissions'
@@ -28,6 +29,7 @@ export function RosterPage() {
   const [adding, setAdding] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
+  const [savingRole, setSavingRole] = useState<string | null>(null)
   const [confirmElement, confirm] = useConfirm()
   const showNotes = canViewNotes(me?.role)
   const officer = isOfficer(me?.role)
@@ -78,6 +80,18 @@ export function RosterPage() {
     report(error, `${target.display_name} is now ${ROLE_LABELS[role].toLowerCase()}.`)
     await load()
     if (target.id === me?.id) await refreshPlayer()
+  }
+
+  async function changeRoles(c: Character, next: RoleSetup) {
+    setSavingRole(c.id)
+    const { error } = await supabase
+      .from('characters')
+      .update({ spec: next.spec || null, role: next.role, roles: next.roles })
+      .eq('id', c.id)
+    const noun = { tank: 'tank', healer: 'healer', damage: 'damage dealer' }[next.role]
+    report(error, `${c.name} is now a ${next.spec ? `${next.spec} ` : ''}${noun}.`)
+    await load()
+    setSavingRole(null)
   }
 
   async function download() {
@@ -280,6 +294,18 @@ export function RosterPage() {
                     </div>
                     {isOpen && (
                       <div className="ledger-drawer" id={`ledger-${p.id}`}>
+                        {officer && owned.length > 0 && (
+                          <ul className="plain role-editors" aria-label={`Roles for ${p.display_name}`}>
+                            {owned.map((c) => (
+                              <RoleEditor
+                                key={c.id}
+                                character={c}
+                                busy={savingRole === c.id}
+                                onChange={(next) => void changeRoles(c, next)}
+                              />
+                            ))}
+                          </ul>
+                        )}
                         {!p.has_login && (
                           <WaitingLine
                             key={waiting[p.id]?.discord_username ?? ''}

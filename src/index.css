@@ -1525,6 +1525,7 @@ legend {
 }
 .segmented.small {
   display: inline-flex;
+  min-height: 0;
 }
 .segmented.small > button {
   padding: 4px 9px;
@@ -3217,3 +3218,74 @@ button.ledger-name:hover {
   height: 60px;
 }
 
+
+/* Officers set each character's spec and roles from the roster */
+
+.role-editors {
+  display: grid;
+  grid-template-columns: minmax(10rem, max-content) 10rem max-content max-content;
+  align-items: center;
+  gap: 10px 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px dotted var(--line-strong);
+}
+.role-editor {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.role-editor-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.role-editor-name .token {
+  margin: 0 2px;
+}
+.role-editor-name strong {
+  color: var(--cls);
+  font-weight: 600;
+}
+.role-editor .segmented > button {
+  display: inline-flex;
+}
+.role-editor select {
+  height: 32px;
+  padding: 4px 8px;
+  font-size: var(--text-sm);
+}
+.role-editor-also {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.role-editor-also .tag {
+  color: var(--faint);
+}
+.role-editor-only {
+  grid-column: span 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--faint);
+}
+@media (max-width: 860px) {
+  .role-editors {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .role-editor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .role-editor-name {
+    flex-basis: 100%;
+  }
+  .role-editor select {
+    width: auto;
+  }
+}

@@ -26,7 +26,8 @@ export const SPECS: Record<string, Spec[]> = {
   Paladin: [spec('Holy', 'healer'), spec('Protection', 'tank'), spec('Retribution', 'damage')],
   Priest: [spec('Discipline', 'healer'), spec('Holy', 'healer'), spec('Shadow', 'damage')],
   Rogue: damage('Assassination', 'Combat', 'Subtlety'),
-  Shaman: [spec('Elemental', 'damage'), spec('Enhancement', 'tank', 'damage'), spec('Restoration', 'healer')],
+  // Shamans don't tank in this guild.
+  Shaman: [spec('Elemental', 'damage'), spec('Enhancement', 'damage'), spec('Restoration', 'healer')],
   Warlock: damage('Affliction', 'Demonology', 'Destruction'),
   Warrior: [spec('Arms', 'damage'), spec('Fury', 'damage'), spec('Protection', 'tank')],
 }
@@ -69,6 +70,34 @@ export interface CharacterInput {
 export function tidyRoles(className: string, main: RaidRole, picked: RaidRole[]): RaidRole[] {
   const can = classRoles(className)
   return RAID_ROLES.map((r) => r.value).filter((r) => r === main || (picked.includes(r) && can.includes(r)))
+}
+
+export type RoleSetup = Pick<Character, 'class' | 'spec' | 'role' | 'roles'>
+
+/**
+ * An officer moving a character to a new main role. The old main role stays as
+ * one they also play, and the spec changes to one that fills the new role when
+ * the current spec can't.
+ */
+export function withMainRole(c: RoleSetup, role: RaidRole): RoleSetup {
+  if (!classRoles(c.class).includes(role)) return c
+  const spec = c.spec ?? ''
+  const fits = rolesFor(c.class, spec).includes(role) || !specsFor(c.class).some((s) => s.name === spec)
+  const nextSpec = fits ? c.spec : (specsFor(c.class).find((s) => s.roles.includes(role))?.name ?? c.spec)
+  return { ...c, spec: nextSpec, role, roles: tidyRoles(c.class, role, [...rolesOf(c), role]) }
+}
+
+/** Turns one of the other roles on or off. The main role always stays. */
+export function withOtherRole(c: RoleSetup, role: RaidRole, on: boolean): RoleSetup {
+  const current = rolesOf(c)
+  return { ...c, roles: tidyRoles(c.class, c.role, on ? [...current, role] : current.filter((r) => r !== role)) }
+}
+
+/** A new spec keeps the main role when the spec can fill it, otherwise takes the spec's first role. */
+export function withSpec(c: RoleSetup, spec: string): RoleSetup {
+  const allowed = rolesFor(c.class, spec)
+  const role = allowed.includes(c.role) ? c.role : allowed[0]
+  return { ...c, spec, role, roles: tidyRoles(c.class, role, [...rolesOf(c), role]) }
 }
 
 export type CharacterErrors = Partial<Record<keyof CharacterInput, string>>
