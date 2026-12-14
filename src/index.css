@@ -827,6 +827,13 @@ legend {
   /* The edges of the page column, so a wide screen keeps the table centred under the header. */
   --col-l: max(24px, 50% - var(--page) / 2 + 24px);
   --col-r: max(24px, 50% - var(--page) / 2 + 24px);
+  /* The side panels and the table keep one gap between their outer frame lines, measured at the
+     table's near edge, where it is widest. Panels have a 5px frame and the table a 9px one. */
+  --side: 320px;
+  --gutter: 24px;
+  --card-room: calc(var(--side) + 5px + var(--gutter) + 9px);
+  /* The table stands this far off the bottom. The panels end on its frame line. */
+  --base: 30px;
   display: grid;
 }
 .loch-hero > .table-stage,
@@ -838,8 +845,8 @@ legend {
   z-index: 2;
   align-self: start;
   justify-self: start;
-  width: 300px;
-  margin: 28px 0 28px var(--col-l);
+  width: var(--side);
+  margin: 28px 0 calc(var(--base) - 4px) var(--col-l);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -994,15 +1001,19 @@ legend {
 /* The muster roll: everyone in the raid and whether they are coming, opposite the raid card */
 
 .loch-hero.with-roll {
-  --roll: 344px;
+  --roll: var(--card-room);
+}
+/* With the roll opposite, the card runs the same height, so the two frame the table evenly. */
+.loch-hero.with-roll > .raid-card {
+  align-self: stretch;
 }
 .roll-panel {
   position: absolute;
   z-index: 2;
   top: 28px;
-  bottom: 28px;
+  bottom: calc(var(--base) - 4px);
   right: var(--col-r);
-  width: 320px;
+  width: var(--side);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1132,7 +1143,7 @@ button.roll-line[aria-pressed='true'] {
    rather than stretch the table and move the page. Narrower, the page scrolls anyway. */
 @media (min-width: 1340px) {
   .raids:not(.planner) .raid-card {
-    max-height: calc(var(--stage) - 56px);
+    max-height: calc(var(--stage) - 28px - var(--base) + 4px);
   }
   .raid-card-body {
     overflow-y: auto;
@@ -1396,9 +1407,9 @@ button.roll-line[aria-pressed='true'] {
   min-height: calc(clamp(560px, 46vw, 660px) + var(--rise));
   overflow: hidden;
   perspective: 1500px;
-  /* Just left of the table's middle, as seen from the raid card. */
-  --mid: calc((var(--col-l) + 350px + 100% - var(--col-r) - var(--roll, 0px)) / 2);
-  perspective-origin: calc(var(--mid) - 80px) calc(var(--rise) - 0.3 * clamp(560px, 46vw, 660px));
+  /* The middle of the table. Seen from straight in front, its far end stays centred between the panels. */
+  --mid: calc((var(--col-l) + var(--card-room) + 100% - var(--col-r) - var(--roll, 0px)) / 2);
+  perspective-origin: var(--mid) calc(var(--rise) - 0.3 * clamp(560px, 46vw, 660px));
   background: radial-gradient(ellipse min(70%, 1300px) 90% at var(--mid) 100%, var(--panel-2) 0, var(--bg) 72%);
 }
 .table-mist {
@@ -1434,9 +1445,9 @@ button.roll-line[aria-pressed='true'] {
 .table-plane {
   position: absolute;
   /* Clear of the raid card. */
-  left: calc(var(--col-l) + 350px);
+  left: calc(var(--col-l) + var(--card-room));
   right: calc(var(--col-r) + var(--roll, 0px));
-  bottom: 30px;
+  bottom: var(--base);
   height: calc((100% - var(--rise)) * 1.2);
   transform-origin: 50% 100%;
   transform: rotateX(var(--tilt));
