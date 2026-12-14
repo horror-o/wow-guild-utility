@@ -128,6 +128,14 @@ describe('formation', () => {
     expect(rowWidth(40, true)).toBeGreaterThan(rowWidth(20, true))
   })
 
+  it('spreads a 20 on a phone as wide as a 10', () => {
+    const span = (size: number) => {
+      const xs = full(size, rowWidth(size, true)).pins.map((p) => p.x)
+      return Math.max(...xs) - Math.min(...xs)
+    }
+    expect(span(20)).toBeGreaterThanOrEqual(span(10))
+  })
+
   it('stands a tank right below the boss a step back, clear of the ripples', () => {
     const tanks = full(20, 6).pins.filter((p) => p.role === 'tank')
     const middle = tanks.find((p) => p.x === 50)!
