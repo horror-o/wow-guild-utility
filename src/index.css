@@ -1688,36 +1688,160 @@ dialog.confirm .actions {
 .character-form .error {
   font-size: var(--text-xs);
 }
-.roster {
+/* Roster ledger: players grouped by rank, one ruled line each */
+
+.ledger {
+  --ledger-cols: minmax(9rem, 12rem) minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+.ledger.with-notes {
+  --ledger-cols: minmax(9rem, 12rem) minmax(0, 1fr) minmax(0, 16rem);
+}
+.ledger.with-rank {
+  --ledger-cols: minmax(9rem, 12rem) minmax(0, 1fr) 9rem;
+}
+.ledger.with-notes.with-rank {
+  --ledger-cols: minmax(9rem, 12rem) minmax(0, 1fr) minmax(0, 16rem) 9rem;
+}
+.ledger-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 2px;
+  padding: 0 10px 8px;
+  border-bottom: 1px solid var(--bronze);
+  color: var(--gold-text);
+  letter-spacing: 0.06em;
+}
+.ledger-count {
+  font-family: Spectral, Georgia, serif;
+  font-weight: 400;
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+  color: var(--faint);
+}
+.ledger-row {
+  border-bottom: 1px dotted var(--line-strong);
+}
+.ledger-line {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
-  gap: 16px;
-}
-.roster-player {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.roster-player header {
-  display: flex;
+  grid-template-columns: var(--ledger-cols);
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px 22px;
+  padding: 10px;
 }
-.roster-player header select {
-  width: auto;
+.ledger-line.opens {
+  cursor: pointer;
 }
-.roster-player ul {
+.ledger-line.opens:hover {
+  background: color-mix(in srgb, var(--panel-2) 60%, transparent);
+}
+.ledger-row.open {
+  background: var(--panel);
+  box-shadow: inset 2px 0 0 var(--gold);
+}
+.ledger-row.open .ledger-line:hover {
+  background: none;
+}
+.ledger-who {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.ledger-name {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-family: Cinzel, Georgia, serif;
+  font-weight: 600;
+  font-size: var(--text-md);
+  color: var(--text-strong);
+}
+button.ledger-name:hover {
+  color: var(--gold-bright);
+}
+.ledger-row.waiting .ledger-name {
+  color: var(--muted);
+}
+.ledger-chars {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.ledger-note {
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.ledger-note span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ledger-note:hover {
+  color: var(--text);
+}
+.ledger-note.empty {
+  justify-self: start;
+  color: var(--faint);
+  opacity: 0.45;
+}
+.ledger-line:hover .ledger-note.empty,
+.ledger-note.empty:focus-visible {
+  opacity: 1;
+}
+.ledger-rank select {
+  width: 100%;
+  height: 32px;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.ledger-rank select:hover,
+.ledger-rank select:focus {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.ledger-rank .tag {
+  padding-left: 9px;
+  color: var(--faint);
+}
+.ledger-drawer {
+  display: grid;
+  grid-template-columns: var(--ledger-cols);
+  column-gap: 22px;
+  row-gap: 12px;
+  padding: 2px 10px 16px;
+}
+.ledger-drawer > * {
+  grid-column: 2 / -1;
+}
+.ledger-drawer .waiting-line {
+  margin: 0;
 }
 .note {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--line-strong);
+  gap: 8px;
+  max-width: 640px;
 }
 
 /* Week grid: Thursday to Wednesday, 9 am to 2 am in half hours */
@@ -2541,6 +2665,34 @@ dialog.confirm .actions {
 }
 
 @media (max-width: 860px) {
+  .ledger-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'who rank'
+      'chars chars'
+      'note note';
+  }
+  .ledger-who {
+    grid-area: who;
+  }
+  .ledger-rank {
+    grid-area: rank;
+  }
+  .ledger-chars {
+    grid-area: chars;
+  }
+  .ledger-note {
+    grid-area: note;
+  }
+  .ledger-note.empty {
+    display: none;
+  }
+  .ledger-drawer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger-drawer > * {
+    grid-column: 1;
+  }
   .when {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2794,11 +2946,6 @@ dialog.confirm .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.roster-player.waiting {
-  border-style: dashed;
-  border-color: var(--bronze);
-  background: color-mix(in srgb, var(--panel) 60%, transparent);
 }
 .waiting-line {
   display: flex;

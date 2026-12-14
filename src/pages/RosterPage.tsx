@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { CharacterBadge } from '../components/CharacterBadge'
 import { CharacterForm } from '../components/CharacterForm'
-import { DOWNLOAD, Icon } from '../components/Icons'
+import { DOWNLOAD, Icon, QUILL } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
 import { canAddCharacter, describeSaveError, sortCharacters, type CharacterInput } from '../lib/characters'
 import { downloadGuildData } from '../lib/downloadExport'
@@ -27,6 +27,7 @@ export function RosterPage() {
   const [downloading, setDownloading] = useState(false)
   const [adding, setAdding] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const [open, setOpen] = useState<string | null>(null)
   const [confirmElement, confirm] = useConfirm()
   const showNotes = canViewNotes(me?.role)
   const officer = isOfficer(me?.role)
@@ -58,6 +59,11 @@ export function RosterPage() {
     for (const c of characters) map.set(c.owner_id, [...(map.get(c.owner_id) ?? []), c])
     return map
   }, [characters])
+
+  const ranks = useMemo(
+    () => RANK_ORDER.map((rank) => ({ rank, players: players.filter((p) => p.role === rank) })).filter((g) => g.players.length > 0),
+    [players],
+  )
 
   if (loading) return <PageLoading title="Roster" />
   if (!canViewRoster(me?.role)) return <Navigate to="/" replace />
@@ -93,7 +99,10 @@ export function RosterPage() {
       .from('player_notes')
       .upsert({ player_id: target.id, note, updated_by: me?.id, updated_at: new Date().toISOString() })
     report(error, `Saved note for ${target.display_name}.`)
-    if (!error) setNotes((current) => ({ ...current, [target.id]: note }))
+    if (!error) {
+      setNotes((current) => ({ ...current, [target.id]: note }))
+      setOpen(null)
+    }
   }
 
   async function addWaiting(input: CharacterInput, discord: string, rank: AppRole): Promise<string | null> {
@@ -141,6 +150,7 @@ export function RosterPage() {
   }
 
   const waitingCount = players.filter((p) => !p.has_login).length
+  const roles = assignableRoles(me?.role)
 
   return (
     <section className="stack">
@@ -183,76 +193,138 @@ export function RosterPage() {
       {adding && (
         <WaitingForm
           classes={classes}
-          roles={assignableRoles(me?.role)}
+          roles={roles}
           onSave={addWaiting}
           onCancel={() => setAdding(false)}
         />
       )}
 
-      <div className="roster">
-        {players.map((p) => {
-          const owned = sortCharacters(byOwner.get(p.id) ?? [])
-          const roles = assignableRoles(me?.role)
-          return (
-            <article key={p.id} className={`panel roster-player${p.has_login ? '' : ' waiting'}`}>
-              <header>
-                <h2>{p.display_name}</h2>
-                {roles.length > 0 && p.id !== me?.id ? (
-                  <select
-                    aria-label={`Rank for ${p.display_name}`}
-                    value={p.role}
-                    onChange={(e) => void changeRole(p, e.target.value as AppRole)}
-                  >
-                    {roles.map((r) => (
-                      <option key={r} value={r}>
-                        {ROLE_LABELS[r]}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="tag">{ROLE_LABELS[p.role].toUpperCase()}</span>
-                )}
-              </header>
-              {!p.has_login && (
-                <WaitingLine
-                  key={waiting[p.id]?.discord_username ?? ''}
-                  discord={waiting[p.id]?.discord_username ?? null}
-                  canEdit={officer}
-                  onSave={(discord) => setDiscord(p, discord)}
-                />
-              )}
-              {owned.length === 0 ? (
-                <p className="hint">No characters yet.</p>
-              ) : (
-                <ul className="plain">
-                  {owned.map((c) => (
-                    <li key={c.id}>
-                      <CharacterBadge character={c} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {officer && !p.has_login && (
-                <WaitingActions
-                  classes={classes}
-                  owned={owned}
-                  onAdd={(input) => addCharacter(p, input)}
-                  onRemove={() => void removeWaiting(p)}
-                />
-              )}
-              {showNotes && (
-                <NoteEditor
-                  key={`${p.id}:${notes[p.id] ?? ''}`}
-                  initial={notes[p.id] ?? ''}
-                  onSave={(note) => saveNote(p, note)}
-                />
-              )}
-            </article>
-          )
-        })}
+      <div className={`ledger${showNotes ? ' with-notes' : ''}${roles.length > 0 ? ' with-rank' : ''}`}>
+        {ranks.map(({ rank, players: group }) => (
+          <section key={rank} className="ledger-group" aria-labelledby={`rank-${rank}`}>
+            <h2 id={`rank-${rank}`} className="ledger-head">
+              <span>{RANK_HEADINGS[rank]}</span>
+              <span className="ledger-count">{group.length}</span>
+            </h2>
+            <ul className="plain ledger-rows">
+              {group.map((p) => {
+                const owned = sortCharacters(byOwner.get(p.id) ?? [])
+                const opens = showNotes || (officer && !p.has_login)
+                const isOpen = opens && open === p.id
+                const note = notes[p.id] ?? ''
+                const toggle = () => setOpen(isOpen ? null : p.id)
+                return (
+                  <li key={p.id} className={`ledger-row${p.has_login ? '' : ' waiting'}${isOpen ? ' open' : ''}`}>
+                    <div
+                      className={`ledger-line${opens ? ' opens' : ''}`}
+                      onClick={(e) => {
+                        if (opens && !(e.target as HTMLElement).closest('button, select, a, input, textarea, label')) toggle()
+                      }}
+                    >
+                      <div className="ledger-who">
+                        {opens ? (
+                          <button
+                            type="button"
+                            className="ledger-name"
+                            aria-expanded={isOpen}
+                            aria-controls={`ledger-${p.id}`}
+                            onClick={toggle}
+                          >
+                            {p.display_name}
+                          </button>
+                        ) : (
+                          <span className="ledger-name">{p.display_name}</span>
+                        )}
+                        {!p.has_login && <span className="tag">NOT SIGNED IN</span>}
+                      </div>
+                      {owned.length === 0 ? (
+                        <p className="hint ledger-chars">No characters yet.</p>
+                      ) : (
+                        <ul className="plain ledger-chars">
+                          {owned.map((c) => (
+                            <li key={c.id}>
+                              <CharacterBadge character={c} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {showNotes && (
+                        <button
+                          type="button"
+                          className={`ledger-note${note ? '' : ' empty'}`}
+                          aria-label={note ? `Note for ${p.display_name}: ${note}` : `Add a note for ${p.display_name}`}
+                          onClick={toggle}
+                        >
+                          {note ? <span>{note}</span> : <Icon path={QUILL} size={16} />}
+                        </button>
+                      )}
+                      {roles.length > 0 && (
+                        <div className="ledger-rank">
+                          {p.id !== me?.id ? (
+                            <select
+                              aria-label={`Rank for ${p.display_name}`}
+                              value={p.role}
+                              onChange={(e) => void changeRole(p, e.target.value as AppRole)}
+                            >
+                              {roles.map((r) => (
+                                <option key={r} value={r}>
+                                  {ROLE_LABELS[r]}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="tag">YOU</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {isOpen && (
+                      <div className="ledger-drawer" id={`ledger-${p.id}`}>
+                        {!p.has_login && (
+                          <WaitingLine
+                            key={waiting[p.id]?.discord_username ?? ''}
+                            discord={waiting[p.id]?.discord_username ?? null}
+                            canEdit={officer}
+                            onSave={(discord) => setDiscord(p, discord)}
+                          />
+                        )}
+                        {officer && !p.has_login && (
+                          <WaitingActions
+                            classes={classes}
+                            owned={owned}
+                            onAdd={(input) => addCharacter(p, input)}
+                            onRemove={() => void removeWaiting(p)}
+                          />
+                        )}
+                        {showNotes && (
+                          <NoteEditor
+                            key={`${p.id}:${note}`}
+                            name={p.display_name}
+                            initial={note}
+                            onSave={(text) => saveNote(p, text)}
+                            onClose={() => setOpen(null)}
+                          />
+                        )}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
       </div>
     </section>
   )
+}
+
+const RANK_ORDER: AppRole[] = ['gm', 'officer', 'raid_leader', 'raider', 'member']
+const RANK_HEADINGS: Record<AppRole, string> = {
+  gm: 'Guild master',
+  officer: 'Officers',
+  raid_leader: 'Raid leaders',
+  raider: 'Raiders',
+  member: 'Members',
 }
 
 /** Waiting players go by their main until they sign in. */
@@ -319,7 +391,7 @@ function WaitingForm({
   )
 }
 
-/** Not signed in yet, and the Discord username that will link them. */
+/** The Discord username that will link a player who has not signed in yet. */
 function WaitingLine({
   discord,
   canEdit,
@@ -370,7 +442,6 @@ function WaitingLine({
 
   return (
     <p className="waiting-line">
-      <span className="tag">NOT SIGNED IN</span>
       {canEdit && (
         <>
           <span className="meta">{discord ? `Discord: ${discord}` : 'Links by character name'}</span>
@@ -424,26 +495,59 @@ function WaitingActions({
   )
 }
 
-function NoteEditor({ initial, onSave }: { initial: string; onSave: (note: string) => Promise<void> }) {
+function NoteEditor({
+  name,
+  initial,
+  onSave,
+  onClose,
+}: {
+  name: string
+  initial: string
+  onSave: (note: string) => Promise<void>
+  onClose: () => void
+}) {
   const [note, setNote] = useState(initial)
+  const box = useRef<HTMLTextAreaElement>(null)
   const changed = note !== initial
+  // Open with the caret after the note, ready to add to it.
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [])
   return (
-    <div className="note">
+    <form
+      className="note"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void onSave(note)
+      }}
+    >
       <label>
-        Officer note (private)
+        <span className="visually-hidden">Officer note for {name}</span>
         <textarea
           rows={2}
           maxLength={2000}
           value={note}
-          placeholder="e.g. prefers to raid with Sam"
+          placeholder="Officer note"
+          ref={box}
           onChange={(e) => setNote(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') onClose()
+          }}
         />
       </label>
-      {changed && (
-        <button type="button" className="button quiet" onClick={() => void onSave(note)}>
-          Save note
+      <div className="actions">
+        {changed && (
+          <button type="submit" className="button small">
+            Save note
+          </button>
+        )}
+        <button type="button" className="link-button" onClick={onClose}>
+          Close
         </button>
-      )}
-    </div>
+      </div>
+    </form>
   )
 }
