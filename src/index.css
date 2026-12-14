@@ -2869,6 +2869,225 @@ button.ledger-name:hover {
   background: color-mix(in srgb, var(--red) 85%, var(--gold));
 }
 
+/* The ? by the heading, set in a diamond like the pegs on the route. */
+.when-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.help-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: Cinzel, Georgia, serif;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  line-height: 1;
+  color: var(--gold-text);
+}
+.help-button::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--bronze);
+  transform: rotate(45deg);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.help-button span {
+  position: relative;
+  margin-top: 1px;
+}
+.help-button:hover:not(:disabled) {
+  color: var(--gold-bright);
+}
+.help-button:hover:not(:disabled)::before {
+  border-color: var(--gold);
+  background: var(--panel-2);
+}
+
+/* Walkthrough: a white hand shows how the page works. Clicks are held back while it plays. */
+
+.tour-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.tour-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 62;
+  pointer-events: none;
+}
+.tour-hand {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition-property: transform, opacity;
+}
+.tour-hand.shown {
+  opacity: 1;
+}
+.tour-hand svg {
+  display: block;
+  width: 39px;
+  height: 48px;
+  /* The fingertip sits on the point. */
+  margin: -2px 0 0 -14px;
+  overflow: visible;
+  transform-origin: 14px 2px;
+  filter: drop-shadow(0 3px 4px #00000066);
+  transition: transform 0.14s ease-out;
+}
+.tour-hand.down svg {
+  transform: scale(0.88) translateY(1px);
+}
+.tour-hand-body {
+  fill: #ffffff;
+  fill-opacity: 0.86;
+  stroke: #1a120c;
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.tour-hand-folds {
+  fill: none;
+  stroke: #1a120c;
+  stroke-opacity: 0.3;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+/* Rings spread from each click and fade slowly. */
+.tour-ripple {
+  position: absolute;
+}
+.tour-ripple i {
+  position: absolute;
+  top: -34px;
+  left: -34px;
+  width: 68px;
+  height: 68px;
+  border: 2px solid #ffffffd9;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #1a120c26,
+    inset 0 0 0 1px #1a120c26;
+  opacity: 0;
+  animation: tour-ring 1.9s cubic-bezier(0.15, 0.55, 0.3, 1) forwards;
+}
+.tour-ripple i:nth-child(2) {
+  animation-delay: 0.28s;
+}
+.tour-ripple i:nth-child(3) {
+  animation-delay: 0.56s;
+}
+@keyframes tour-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.12);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+.tour-plaque {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 61;
+  width: min(480px, calc(100vw - 32px));
+  padding: 16px 22px 12px;
+  border: 1px solid var(--gold);
+  background: var(--panel);
+  box-shadow: var(--card-shadow);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: tour-plaque-in 0.4s ease-out;
+  transition: opacity 0.4s;
+}
+.tour-plaque.leaving {
+  opacity: 0;
+}
+@keyframes tour-plaque-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+.tour-line {
+  min-height: 3em;
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--text-strong);
+  animation: tour-line 0.45s ease-out;
+}
+@keyframes tour-line {
+  from {
+    opacity: 0;
+  }
+}
+.tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.tour-pips {
+  display: flex;
+  gap: 9px;
+  padding-left: 2px;
+}
+.tour-pips i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--bronze);
+  transform: rotate(45deg);
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+.tour-pips i.done {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+.tour-pips i.now {
+  border-color: var(--gold-bright);
+  background: var(--gold-bright);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--gold-bright) 60%, transparent);
+}
+.tour-skip {
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--faint);
+  transition: color 0.2s;
+}
+.tour-skip.nudge {
+  color: var(--gold-text);
+}
+@media (max-width: 600px) {
+  .tour-plaque {
+    bottom: 12px;
+    padding: 12px 16px 10px;
+  }
+  .tour-pips {
+    gap: 7px;
+  }
+}
+
 /* Best times: the heatmap */
 
 .best {
@@ -3460,7 +3679,7 @@ button.ledger-name:hover {
     order: -1;
     padding: 6px 0;
   }
-  .when h1 {
+  .when-title {
     order: -2;
   }
   .when-tools {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { PageLoading } from '../components/Loading'
+import { Walkthrough, type Scene, type Tour } from '../components/Walkthrough'
 import { WeekGrid } from '../components/WeekGrid'
 import { markLook, weekSlots } from '../components/weekMarks'
 import {
@@ -9,6 +10,7 @@ import {
   alternates,
   cycleStarts,
   cycleWeekOf,
+  gridHours,
   rowsIn,
   slotKey,
   weekFromRows,
@@ -23,6 +25,7 @@ import { canFillAvailability } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { TIME_ZONE, formatWeek, localToday, sameDay, weekStart, weekdayOf } from '../lib/time'
 import { useConfirm } from '../lib/useConfirm'
+import { availabilityDemo, dragPath, markWalkthroughSeen, seenWalkthrough, type Cell } from '../lib/walkthrough'
 
 type Brush = Level | 'clear'
 
@@ -81,6 +84,36 @@ function paint(base: Week, keys: number[], level: Level | null): Week {
   return next
 }
 
+/** What a stroke starting on `key` paints. Painting over the same mark rubs it out, so a tap toggles. */
+function strokeLevel(brush: Brush, week: Week, key: number): Level | null {
+  if (brush === 'clear') return null
+  return week.get(key) === brush ? null : brush
+}
+
+/** The practice week the walkthrough paints. Brush is null until the hand picks one. */
+interface Demo {
+  week: Week
+  brush: Brush | null
+}
+
+function cellEl(c: Cell): Element {
+  const el = document.querySelector(`.week-grid .wg-cell[data-weekday="${c.weekday}"][data-slot="${c.slot}"]`)
+  if (!el) throw new Error(`No cell for ${c.weekday} ${c.slot}`)
+  return el
+}
+
+function find(selector: string): Element {
+  const el = document.querySelector(selector)
+  if (!el) throw new Error(`Nothing at ${selector}`)
+  return el
+}
+
+/** On phones the brushes stick to the top of the window, so keep clear of them. */
+function stuckTools(): number {
+  const tools = document.querySelector('.when-tools')
+  return tools && getComputedStyle(tools).position === 'sticky' ? tools.getBoundingClientRect().height : 0
+}
+
 function hours(week: Week, level: Level): string {
   const n = [...week.values()].filter((l) => l === level).length / 2
   return `${n} ${n === 1 ? 'hour' : 'hours'}`
@@ -112,6 +145,9 @@ export function AvailabilityPage() {
   const stroke = useRef<Stroke | null>(null)
   const latest = useRef(schedule)
   const queue = useRef<Promise<void>>(Promise.resolve())
+  const [demo, setDemo] = useState<Demo | null>(null)
+  const demoNow = useRef<Demo | null>(null)
+  const canFill = canFillAvailability(player?.role)
 
   useEffect(() => {
     if (!me) return
@@ -156,6 +192,31 @@ export function AvailabilityPage() {
     setSchedule(next)
   }, [])
 
+  const showDemo = useCallback((next: Demo | null) => {
+    demoNow.current = next
+    setDemo(next)
+  }, [])
+
+  // The walkthrough plays by itself the first time a player opens the page on this device.
+  useEffect(() => {
+    if (!loaded || !me || !canFill || seenWalkthrough('availability', me)) return
+    let timer = 0
+    const begin = () => {
+      if (document.hidden) return
+      document.removeEventListener('visibilitychange', begin)
+      timer = window.setTimeout(() => {
+        markWalkthroughSeen('availability', me)
+        showDemo({ week: new Map(), brush: null })
+      }, 900)
+    }
+    document.addEventListener('visibilitychange', begin)
+    begin()
+    return () => {
+      document.removeEventListener('visibilitychange', begin)
+      window.clearTimeout(timer)
+    }
+  }, [loaded, me, canFill, showDemo])
+
   const endStroke = useCallback(() => {
     if (!stroke.current) return
     const changed = stroke.current.base !== weekOf(latest.current, stroke.current.cycle)
@@ -174,7 +235,7 @@ export function AvailabilityPage() {
 
   if (loading) return <PageLoading title="Availability" />
   if (!session) return <Navigate to="/" replace />
-  if (!canFillAvailability(player?.role)) {
+  if (!canFill) {
     return (
       <section className="stack">
         <h1>Availability</h1>
@@ -190,9 +251,7 @@ export function AvailabilityPage() {
   const isThisWeek = (c: Cycle) => sameDay(starts[c], thisWeek)
 
   function levelFor(key: number): Level | null {
-    if (brush === 'clear') return null
-    // Painting over the same mark rubs it out, so a tap toggles.
-    return weekOf(latest.current, cycle).get(key) === brush ? null : brush
+    return strokeLevel(brush, weekOf(latest.current, cycle), key)
   }
 
   function paintWeek(c: Cycle, base: Week, keys: number[], level: Level | null) {
@@ -200,7 +259,7 @@ export function AvailabilityPage() {
   }
 
   function start(e: ReactPointerEvent<HTMLDivElement>) {
-    if (e.button !== 0 || !loaded) return
+    if (e.button !== 0 || !loaded || demo) return
     const cell = cellAt(e.clientX, e.clientY)
     if (!cell) return
     e.preventDefault()
@@ -217,7 +276,7 @@ export function AvailabilityPage() {
   }
 
   function key(weekday: number, slot: number, keyboard: boolean) {
-    if (!keyboard || !loaded) return
+    if (!keyboard || !loaded || demo) return
     const k = slotKey(weekday, slot)
     paintWeek(cycle, weekOf(latest.current, cycle), [k], levelFor(k))
     save()
@@ -252,15 +311,138 @@ export function AvailabilityPage() {
     save()
   }
 
+  // Rows follow the saved week, so the grid keeps its shape while the walkthrough paints.
   const slots = weekSlots(week, now)
-  const look = markLook(week, slots)
+  const shown = demo ? demo.week : week
+  // No brush is lit in the walkthrough until the hand picks one.
+  const shownBrush = demo ? demo.brush : brush
+  const look = markLook(shown, slots)
   const showsThisWeek = !schedule.split || isThisWeek(cycle)
 
+  /** The walkthrough: a white hand paints a practice week, then points out the rest of the page. */
+  function scenes(): Scene[] {
+    const plan = availabilityDemo(gridHours(TIME_ZONE, thisWeek).first)
+    const verb = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'
+    const pick = (b: Brush) => () => showDemo({ week: demoNow.current?.week ?? new Map(), brush: b })
+
+    /** Starts a stroke on `from` the way a real one would, returning a painter for wherever it reaches. */
+    function strokeFrom(from: Cell): (to: Cell) => void {
+      const base = demoNow.current?.week ?? new Map<number, Level>()
+      const level = strokeLevel(demoNow.current?.brush ?? brush, base, slotKey(from.weekday, from.slot))
+      const to = (c: Cell) => showDemo({ brush: demoNow.current?.brush ?? null, week: paint(base, box(from, c), level) })
+      to(from)
+      return to
+    }
+
+    async function drag(t: Tour, [from, to]: Cell[]) {
+      const path = dragPath(from, to)
+      await t.reveal(cellEl(from), cellEl(to))
+      await t.move(cellEl(from))
+      await t.wait(250)
+      await t.press()
+      const reach = strokeFrom(from)
+      let prev = from
+      for (const c of path.slice(1)) {
+        // Paint each cell as the fingertip crosses into it.
+        const across = Math.sign(WEEK_ORDER.indexOf(c.weekday) - WEEK_ORDER.indexOf(prev.weekday))
+        const down = Math.sign(c.slot - prev.slot)
+        await t.slide(cellEl(c), 150, [0.5 - across / 2, 0.5 - down / 2])
+        reach(c)
+        await t.slide(cellEl(c), 150)
+        prev = c
+      }
+      await t.wait(250)
+      await t.release()
+    }
+
+    async function tap(t: Tour, c: Cell) {
+      await t.move(cellEl(c))
+      await t.wait(250)
+      await t.press()
+      strokeFrom(c)
+      await t.wait(150)
+      await t.release()
+    }
+
+    return [
+      {
+        line: "Here's how to mark the times you can raid. It's only practice, so nothing gets saved.",
+        act: (t) => t.appear(cellEl({ weekday: 0, slot: plan.free[0].slot - 6 })),
+      },
+      {
+        line: 'Pick Free for the times you can raid.',
+        act: (t) => t.click(find('.brushes .brush-free'), pick('free')),
+      },
+      {
+        line: 'Press and drag down the grid to paint them in.',
+        act: (t) => drag(t, plan.free),
+      },
+      {
+        line: 'Drag across to paint more than one day at once.',
+        act: (t) => drag(t, plan.across),
+      },
+      {
+        line: 'If needed is for times you could make at a push.',
+        act: async (t) => {
+          await t.click(find('.brushes .brush-maybe'), pick('maybe'))
+          await drag(t, plan.maybe)
+        },
+      },
+      {
+        line: `${verb} a mark with the same brush to rub it out.`,
+        act: (t) => tap(t, plan.rubOut),
+      },
+      {
+        line: 'Clear rubs out whatever you drag over.',
+        act: async (t) => {
+          await t.click(find('.brushes .brush-clear'), pick('clear'))
+          await drag(t, plan.clear)
+        },
+      },
+      {
+        line: schedule.split
+          ? `${verb} Clear ${CYCLE_NAME[cycle]} to wipe that week and start over.`
+          : `${verb} Clear my week to wipe the lot and start over.`,
+        act: (t) => t.move(find('.when-links .link-button'), 1100, [0.5, 0.65]),
+      },
+      {
+        line: "Your hours add up here. When it's for real, every change saves by itself.",
+        act: (t) => t.move(find('.when-sum'), 1100, [0.3, 0.5]),
+      },
+      schedule.split
+        ? {
+            line: 'Your weeks alternate, so Week A and Week B each get a grid of their own.',
+            act: (t) => t.move(find('.cycle-tabs'), 1100, [0.5, 0.3]),
+          }
+        : {
+            line: 'If your weeks alternate, tick this and fill in a Week A and a Week B.',
+            act: (t) => t.move(find('.alternate input')),
+          },
+      {
+        line: `${verb} ? any time to watch this again.`,
+        act: (t) => t.move(find('.help-button')),
+      },
+    ]
+  }
+
   return (
-    <div className="when">
+    <div className="when" inert={demo !== null}>
       {confirmElement}
+      {demo && <Walkthrough scenes={scenes()} onEnd={() => showDemo(null)} topInset={stuckTools} />}
       <section className="when-head">
-        <h1>Availability</h1>
+        <div className="when-title">
+          <h1>Availability</h1>
+          <button
+            type="button"
+            className="help-button"
+            aria-label="Show me how"
+            title="Show me how"
+            disabled={!loaded}
+            onClick={() => showDemo({ week: new Map(), brush: null })}
+          >
+            <span aria-hidden="true">?</span>
+          </button>
+        </div>
         <label className="alternate">
           <input
             type="checkbox"
@@ -304,9 +486,9 @@ export function AvailabilityPage() {
           </div>
         )}
         <p className="when-sum" style={loaded ? undefined : { visibility: 'hidden' }}>
-          <span className="free-key" aria-hidden="true" /> {hours(week, 'free')} free
+          <span className="free-key" aria-hidden="true" /> {hours(shown, 'free')} free
           <br />
-          <span className="maybe-key" aria-hidden="true" /> {hours(week, 'maybe')} if needed
+          <span className="maybe-key" aria-hidden="true" /> {hours(shown, 'maybe')} if needed
         </p>
         <div className="when-tools">
           <div className="segmented brushes" role="group" aria-label="Brush">
@@ -314,7 +496,7 @@ export function AvailabilityPage() {
               <button
                 key={b.value}
                 type="button"
-                aria-pressed={brush === b.value}
+                aria-pressed={shownBrush === b.value}
                 className={`brush-${b.value}`}
                 onClick={() => setBrush(b.value)}
               >
@@ -334,7 +516,7 @@ export function AvailabilityPage() {
             )}
           </p>
         </div>
-        {week.size > 0 && (
+        {shown.size > 0 && (
           <div className="when-links">
             <button type="button" className="link-button" onClick={() => void clearAll()}>
               {schedule.split ? `Clear ${CYCLE_NAME[cycle]}` : 'Clear my week'}
