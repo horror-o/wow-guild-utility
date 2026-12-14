@@ -18,6 +18,7 @@ import {
 } from '../lib/availability'
 import { describeSaveError } from '../lib/characters'
 import { useNow } from '../lib/hooks'
+import { canFillAvailability } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { TIME_ZONE, formatWeek, localToday, sameDay, weekStart, weekdayOf } from '../lib/time'
 
@@ -91,7 +92,7 @@ function cellAt(x: number, y: number): { weekday: number; slot: number } | null 
 }
 
 export function AvailabilityPage() {
-  const { session, loading } = useAuth()
+  const { session, player, loading } = useAuth()
   const now = useNow(60_000)
   const me = session?.user.id
   const [schedule, setSchedule] = useState<Schedule>({ split: false, a: new Map(), b: new Map() })
@@ -169,6 +170,14 @@ export function AvailabilityPage() {
 
   if (loading) return null
   if (!session) return <Navigate to="/" replace />
+  if (!canFillAvailability(player?.role)) {
+    return (
+      <section className="stack">
+        <h1>Availability</h1>
+        <p className="hint">Only raiders fill in availability.</p>
+      </section>
+    )
+  }
 
   const cycle: Cycle = schedule.split ? tab : 1
   const week = weekOf(schedule, cycle)

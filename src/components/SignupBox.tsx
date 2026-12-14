@@ -11,6 +11,8 @@ const ANSWERS: { value: SignupAnswer; label: string }[] = [
 
 interface Props {
   signedIn: boolean
+  /** Raiders are signed up for every raid and say when they can't make it, so they don't withdraw. */
+  raider: boolean
   onSignIn: () => void
   characters: Character[]
   mine: SignupWithCharacter | undefined
@@ -91,7 +93,7 @@ export function SignupBox(props: Props) {
           </button>
         ))}
       </div>
-      {mine && (
+      {mine && !props.raider && (
         <button type="button" className="link-button" style={{ alignSelf: 'flex-start' }} onClick={props.onWithdraw}>
           Withdraw
         </button>

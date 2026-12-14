@@ -158,7 +158,7 @@ begin
   end loop;
   begin
     perform public.place_signup((select id from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a3'
-      and placement = 'reserve'), 'team');
+      and placement = 'reserve' order by reserve_order limit 1), 'team');
     raise exception 'FAIL: team went over the raid size';
   exception when check_violation then null;
   end;

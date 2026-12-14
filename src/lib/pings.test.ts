@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firstCharacter, isNew, pingsByDay } from './pings'
+import { firstCharacter, isNew, pingSummary, pingsByDay } from './pings'
 
 const chars = [
   { owner_id: 'a', name: 'Grom Hellscream', created_at: '2026-12-04T05:00:00Z' },
@@ -48,5 +48,28 @@ describe('isNew', () => {
   it('compares instants, not text', () => {
     expect(isNew(ping, '2026-12-05T12:00:00+00:00')).toBe(false)
     expect(isNew(ping, '2026-12-05T11:59:59.999Z')).toBe(true)
+  })
+})
+
+describe('pingSummary', () => {
+  // Thursday 17 December 2026, 8 pm in Adelaide.
+  const raid = { title: 'Team A', starts_at: '2026-12-17T09:30:00Z' }
+  const zone = 'Australia/Adelaide'
+  it('names the raid and day for signups', () => {
+    expect(pingSummary({ kind: 'signup', answer: 'absent' }, raid, zone)).toBe("can't make Team A, Thu 17")
+    expect(pingSummary({ kind: 'signup', answer: 'coming' }, raid, zone)).toBe('back in for Team A, Thu 17')
+    expect(pingSummary({ kind: 'signup', answer: 'maybe' }, raid, zone)).toBe('maybe for Team A, Thu 17')
+  })
+  it('uses the viewer time zone for the day', () => {
+    expect(pingSummary({ kind: 'signup', answer: 'absent' }, raid, 'America/Los_Angeles')).toBe(
+      "can't make Team A, Thu 17",
+    )
+    expect(pingSummary({ kind: 'signup', answer: 'absent' }, { ...raid, starts_at: '2026-12-17T14:00:00Z' }, 'Asia/Tokyo')).toBe(
+      "can't make Team A, Thu 17",
+    )
+  })
+  it('covers availability and claims', () => {
+    expect(pingSummary({ kind: 'availability', answer: null })).toBe('changed availability')
+    expect(pingSummary({ kind: 'claim', answer: null })).toBe('linked by character name')
   })
 })
