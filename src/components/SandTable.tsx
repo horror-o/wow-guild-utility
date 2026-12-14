@@ -72,7 +72,7 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
   if (chosen?.kind === 'player' && chosen.role === 'healer') focus = tanks.map((t) => segment(chosen, t)).join('')
 
   return (
-    <div className={`table-stage${pins.length > 20 ? ' big-raid' : ''}${opening ? ' opening' : ''}`}>
+    <div className={`table-stage${pins.length > 20 ? ' big-raid' : pins.length > 10 ? ' mid-raid' : ''}${opening ? ' opening' : ''}`}>
       <div className="table-mist" aria-hidden="true" />
       <div className="table-fog" aria-hidden="true" />
       {!waiting && (
