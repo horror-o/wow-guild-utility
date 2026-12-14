@@ -6,11 +6,12 @@ type Pencilled = Pick<Character, 'id' | 'owner_id' | 'name'>
 
 /**
  * A placeholder as a team entry, so the sand table and the role counts treat it
- * like anyone else. It is named after its class, or after the character
- * pencilled in for it. Its character_id is empty, which is how it is told apart.
+ * like anyone else. It is named after the character pencilled in for it, the
+ * name a leader typed, or its class. Its character_id is empty, which is how it
+ * is told apart.
  */
 export function placeholderEntry(
-  p: { id: string; raid_id: string; class: string; role: RaidRole; created_at: string },
+  p: { id: string; raid_id: string; class: string; role: RaidRole; created_at: string; name?: string | null },
   pencilled?: Pencilled,
 ): SignupWithCharacter {
   return {
@@ -26,7 +27,7 @@ export function placeholderEntry(
     character: {
       id: pencilled?.id ?? '',
       owner_id: pencilled?.owner_id ?? '',
-      name: pencilled?.name ?? p.class,
+      name: pencilled?.name ?? p.name ?? p.class,
       class: p.class,
       spec: null,
       role: p.role,

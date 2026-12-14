@@ -94,6 +94,8 @@ insert into public.raid_plan_slots (plan_id, character_id, class, role) values
   ('00000000-0000-0000-0000-0000000004b1', '00000000-0000-0000-0000-0000000004c3', null, null),
   ('00000000-0000-0000-0000-0000000004b1', '00000000-0000-0000-0000-0000000004c4', null, null),
   ('00000000-0000-0000-0000-0000000004b1', null, 'Shaman', 'damage');
+update public.raid_plan_slots set name = 'Zapp' where class = 'Shaman'
+  and plan_id = '00000000-0000-0000-0000-0000000004b1';
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000062', false);
 do $$ begin
@@ -126,7 +128,8 @@ do $$ begin
     'three placeholders';
   assert exists (select 1 from public.raid_placeholders where character_id = '00000000-0000-0000-0000-0000000004c3'
                  and class = 'Mage' and role = 'damage'), 'late lark pencilled in';
-  assert exists (select 1 from public.raid_placeholders where character_id is null and class = 'Shaman'), 'shaman placeholder';
+  assert exists (select 1 from public.raid_placeholders where character_id is null and class = 'Shaman'
+                 and name = 'Zapp'), 'shaman placeholder, with its name';
   assert (select tanks = 1 and healers = 1 and leader_character_id = '00000000-0000-0000-0000-0000000004c4'
           from public.raids where id = '00000000-0000-0000-0000-0000000004a1'), 'mix and leader copied';
 end $$;
@@ -157,6 +160,28 @@ do $$ begin
   assert (select placement from public.raid_signups where character_id = '00000000-0000-0000-0000-0000000004c4'
           and raid_id = '00000000-0000-0000-0000-0000000004a1') = 'reserve',
     'absent player stays out';
+end $$;
+
+-- Leaders can name a placeholder for a pug. Members can't, and names stay short.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000062', false);
+update public.raid_placeholders set name = 'Grimbo'
+  where raid_id = '00000000-0000-0000-0000-0000000004a1' and class = 'Shaman';
+do $$ begin
+  assert (select name from public.raid_placeholders where raid_id = '00000000-0000-0000-0000-0000000004a1'
+          and class = 'Shaman') = 'Grimbo', 'leader named a placeholder';
+  begin
+    update public.raid_placeholders set name = repeat('x', 25) where class = 'Shaman';
+    raise exception 'FAIL: name over 24 letters';
+  exception when check_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000063', false);
+update public.raid_placeholders set name = 'Sneaky' where class = 'Shaman';
+reset role;
+do $$ begin
+  assert (select name from public.raid_placeholders where class = 'Shaman'
+          and raid_id = '00000000-0000-0000-0000-0000000004a1') = 'Grimbo', 'member could not rename';
 end $$;
 
 -- The public sees placeholders.

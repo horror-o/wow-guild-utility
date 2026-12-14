@@ -21,7 +21,7 @@ function character(id: string, owner: string, cls: string, role: RaidRole, extra
 }
 
 function slot(id: string, extra: Partial<RaidPlanSlot>): RaidPlanSlot {
-  return { id, plan_id: 'plan', character_id: null, class: null, role: null, created_at: '', ...extra }
+  return { id, plan_id: 'plan', character_id: null, class: null, role: null, name: null, created_at: '', ...extra }
 }
 
 const grim = character('Grim', 'p1', 'Warrior', 'tank')
@@ -43,6 +43,12 @@ describe('planTeam', () => {
     expect(team[0].player_id).toBe('p1')
     expect(team[1].player_id).toBe('')
     expect(team[2].role).toBe('healer')
+  })
+
+  it('shows a placeholder by its typed name', () => {
+    const [entry] = planTeam([slot('s1', { class: 'Rogue', role: 'damage', name: 'Stabbo' })], byId)
+    expect(entry.character.name).toBe('Stabbo')
+    expect(isPlaceholder(entry)).toBe(true)
   })
 
   it('leaves out places whose character has gone', () => {

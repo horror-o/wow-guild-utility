@@ -99,7 +99,7 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview, pl
           const label = stand
             ? player!.character.name === player!.character.class
               ? `Placeholder ${player!.character.class}, ${ROLE_WORDS[pin.role]}`
-              : `${player!.character.name}, pencilled in, ${player!.character.class} ${ROLE_WORDS[pin.role]}`
+              : `${player!.character.name}, not signed up, ${player!.character.class} ${ROLE_WORDS[pin.role]}`
             : player
             ? `${player.character.name}, ${player.character.spec ? player.character.spec + ' ' : ''}${player.character.class}${lead ? ', raid leader' : ''}${maybe ? ', maybe' : ''}`
             : `Open place, ${ROLE_WORDS[pin.role]} wanted`

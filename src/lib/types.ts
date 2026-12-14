@@ -117,6 +117,8 @@ export interface RaidPlanSlot {
   class: string | null
   /** The role played in the plan, or null for the character's own. Always set for a placeholder. */
   role: RaidRole | null
+  /** For a placeholder: who is filling the place, such as a pug. */
+  name: string | null
   created_at: string
 }
 
@@ -128,5 +130,7 @@ export interface RaidPlaceholder {
   role: RaidRole
   /** Someone pencilled in who hasn't signed up yet, or null for anyone of the class. */
   character_id: string | null
+  /** Who is filling the place, typed by a leader, such as a pug. */
+  name: string | null
   created_at: string
 }
