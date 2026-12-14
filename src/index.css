@@ -120,6 +120,7 @@
   --tree-shade: #1c2a19;
   --tree-edge: #7d9b5c;
   --trunk: #3a2a1c;
+  --bark: #291d13;
   --wisp: #c4ec98;
   --wisp-glow: #8fd45a4d;
   --cave-far: #1e2a30;
@@ -212,6 +213,7 @@
   --tree-shade: #566f3a;
   --tree-edge: #3b5124;
   --trunk: #7a5a36;
+  --bark: #614628;
   --wisp: #d4f08a;
   --wisp-glow: #6aa52e66;
   --cave-far: #9fb1b8;
@@ -1743,6 +1745,17 @@ button.roll-line[aria-pressed='true'] {
 }
 .prop .shade {
   fill: var(--prop-shade);
+}
+/* The big Hyjal pine: shaded bark and faint lines between its tiers. */
+.prop .bark {
+  fill: var(--bark);
+}
+.prop .line {
+  fill: none;
+  stroke: var(--prop-edge);
+  stroke-opacity: 0.35;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 .prop.tall,
 .prop.squat,

@@ -388,31 +388,21 @@ function Drawing({ kind }: { kind: Kind }) {
   }
 }
 
-/** Nordrassil: a broad trunk holding up layer on layer of canopy. */
+/** The big tree on Hyjal: a great pine with drooping tiers on a thick trunk. */
 function WorldTree() {
   return (
-    <svg viewBox="0 26 160 124">
+    <svg viewBox="0 0 160 124">
+      <path className="trunk" d="M70 92C70 104 68 114 58 124H102C92 114 90 104 90 92Z" />
+      <path className="bark" d="M80 92H90C90 104 92 114 102 124H80Z" />
       <path
-        className="trunk"
-        d="M42 150C60 147 68 138 70 126 72 112 72 100 75 80H85C88 100 88 112 90 126 92 138 100 147 118 150Z"
+        className="body"
+        d="M80 0C84 9 90 16 100 21L94 23C100 32 110 39 122 44L114 47C122 57 134 64 146 69L136 72C144 82 152 88 158 94 140 98 110 95 80 98 50 95 20 98 2 94 8 88 16 82 24 72L14 69C26 64 38 57 46 47L38 44C50 39 60 32 66 23L60 21C70 16 76 9 80 0Z"
       />
-      <g transform="translate(0 20)">
-        <path
-          className="body"
-          d="M10 88C2 84 4 76 14 74 12 66 26 62 36 66 42 58 58 58 66 62 74 56 90 56 96 62 106 56 122 58 126 66 138 64 150 70 146 78 158 82 154 90 144 92 124 90 104 92 80 90S28 94 10 88Z"
-        />
-        <path className="shade" d="M10 88C28 94 60 90 80 90S130 92 154 90C134 86 104 86 80 86S30 86 10 88Z" />
-        <path
-          className="body"
-          d="M24 62C16 58 20 50 30 50 30 42 44 38 52 42 58 34 74 34 80 40 88 34 104 36 108 44 118 42 128 48 124 54 136 56 136 64 124 66 106 68 94 64 80 66S40 68 24 62Z"
-        />
-        <path className="shade" d="M24 62C40 68 66 66 80 66S112 68 128 65C112 62 96 61 80 62S40 62 24 62Z" />
-        <path
-          className="body"
-          d="M44 38C38 34 42 26 52 26 54 18 64 14 72 18 78 10 92 12 94 20 104 18 112 26 108 32 116 36 110 42 100 42 90 44 86 40 78 42S54 44 44 38Z"
-        />
-        <path className="shade" d="M44 38C54 44 70 42 78 42S98 44 110 41C98 38 88 38 78 38S56 39 44 38Z" />
-      </g>
+      <path
+        className="shade"
+        d="M80 0C84 9 90 16 100 21L94 23C100 32 110 39 122 44L114 47C122 57 134 64 146 69L136 72C144 82 152 88 158 94 140 98 110 95 80 98Z"
+      />
+      <path className="line" d="M60 21C70 24 90 24 100 21M38 44C54 49 106 49 122 44M14 69C40 75 120 75 146 69" />
     </svg>
   )
 }
