@@ -212,6 +212,31 @@ do $$ begin
   assert public.claim_character('Held Back') = 'held', 'held for someone else';
 end $$;
 
+-- Changing your own profile to that Discord username doesn't help. Only the
+-- Discord login record counts.
+reset role;
+update auth.users set raw_user_meta_data = raw_user_meta_data || '{"name":"someoneelse#0","full_name":"someoneelse"}'
+  where id = '00000000-0000-0000-0000-000000000053';
+set role authenticated;
+do $$ begin
+  assert public.claim_character('Held Back') = 'held', 'a changed profile does not claim';
+end $$;
+reset role;
+
+-- A login with no Discord login record, such as an email sign-up, never links.
+alter table auth.users disable trigger zz_stub_discord_identity;
+insert into auth.users (id, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000056', '{"provider_id":"1056","full_name":"someoneelse","name":"someoneelse#0"}');
+alter table auth.users enable trigger zz_stub_discord_identity;
+do $$ begin
+  assert (select p.has_login = false from public.characters c join public.players p on p.id = c.owner_id
+    where c.name = 'Held Back'), 'still waiting';
+  assert (select discord_id from public.players where id = '00000000-0000-0000-0000-000000000056') is null,
+    'no Discord id without a Discord login record';
+end $$;
+delete from auth.users where id = '00000000-0000-0000-0000-000000000056';
+set role authenticated;
+
 -- Officers remove waiting players, but never players with a login.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000051', false);
 select public.remove_waiting_player((select owner_id from public.characters where name = 'Held Back'));
