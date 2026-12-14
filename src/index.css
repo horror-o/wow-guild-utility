@@ -281,6 +281,7 @@
 
 /* One type scale for the whole site. Pins on the table keep their own pixel sizes, which scale with the table. */
 :root {
+  --text-3xs: 0.62rem;
   --text-2xs: 0.72rem;
   --text-xs: 0.8rem;
   --text-sm: 0.9rem;
@@ -3990,8 +3991,8 @@ button.ledger-name:hover {
     font-size: var(--text-2xs);
   }
   .wg-corner {
-    padding: 0 4px 7px;
-    font-size: var(--text-2xs);
+    padding: 0 3px 7px;
+    font-size: var(--text-3xs);
   }
   .wg-day {
     font-size: var(--text-xs);
