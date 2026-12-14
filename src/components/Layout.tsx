@@ -60,7 +60,8 @@ export function Layout() {
               </>
             ) : (
               <button type="button" className="button small" onClick={() => void signIn()}>
-                Sign in with Discord
+                <span className="sign-in-long">Sign in with Discord</span>
+                <span className="sign-in-short">Sign in</span>
               </button>
             )}
             <button

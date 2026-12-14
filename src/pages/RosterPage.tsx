@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { CharacterBadge } from '../components/CharacterBadge'
 import { CharacterForm } from '../components/CharacterForm'
+import { useConfirm } from '../components/Confirm'
 import { DOWNLOAD, Icon } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
 import { canAddCharacter, describeSaveError, sortCharacters, type CharacterInput } from '../lib/characters'
@@ -26,6 +27,7 @@ export function RosterPage() {
   const [downloading, setDownloading] = useState(false)
   const [adding, setAdding] = useState(false)
   const [loaded, setLoaded] = useState(false)
+  const [confirmElement, confirm] = useConfirm()
   const showNotes = canViewNotes(me?.role)
   const officer = isOfficer(me?.role)
 
@@ -132,7 +134,7 @@ export function RosterPage() {
 
   async function removeWaiting(target: Player) {
     const name = firstName(target, byOwner)
-    if (!window.confirm(`Remove ${name} and their characters?`)) return
+    if (!(await confirm(`Remove ${name} and their characters?`, { confirm: 'Remove' }))) return
     const { error } = await supabase.rpc('remove_waiting_player', { player: target.id })
     report(error, `Removed ${name}.`)
     await load()
@@ -142,6 +144,7 @@ export function RosterPage() {
 
   return (
     <section className="stack">
+      {confirmElement}
       <div className="page-head roster-head">
         <h1>Roster</h1>
         <div className="roster-tools">
