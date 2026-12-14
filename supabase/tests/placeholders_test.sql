@@ -192,4 +192,26 @@ do $$ begin
 end $$;
 reset role;
 
+-- Shamans don't tank, as characters or placeholders.
+do $$ begin
+  begin
+    insert into public.characters (owner_id, name, class, spec, role)
+    values ('00000000-0000-0000-0000-000000000065', 'Storm Hide', 'Shaman', 'Enhancement', 'tank');
+    raise exception 'FAIL: shaman tank character';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.characters (owner_id, name, class, spec, role, roles)
+    values ('00000000-0000-0000-0000-000000000065', 'Storm Hide', 'Shaman', 'Enhancement', 'damage', '{tank,damage}');
+    raise exception 'FAIL: shaman who also tanks';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.raid_placeholders (raid_id, class, role)
+    values ('00000000-0000-0000-0000-0000000004a1', 'Shaman', 'tank');
+    raise exception 'FAIL: shaman tank placeholder';
+  exception when check_violation then null;
+  end;
+end $$;
+
 \echo 'All placeholder tests passed'

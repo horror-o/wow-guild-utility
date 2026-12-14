@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   canAddCharacter,
+  classRoles,
   describeSaveError,
   firstName,
   normaliseName,
@@ -10,6 +11,9 @@ import {
   tidyRoles,
   sortCharacters,
   validateCharacter,
+  withMainRole,
+  withOtherRole,
+  withSpec,
   type CharacterInput,
 } from './characters'
 
@@ -88,6 +92,43 @@ describe('specsFor', () => {
   })
   it('has nothing for a class added later', () => {
     expect(specsFor('Monk')).toEqual([])
+  })
+})
+
+describe('shamans', () => {
+  it('never tank', () => {
+    expect(classRoles('Shaman')).toEqual(['healer', 'damage'])
+    expect(rolesFor('Shaman', 'Enhancement')).toEqual(['damage'])
+    expect(withMainRole({ class: 'Shaman', spec: 'Enhancement', role: 'damage', roles: ['damage'] }, 'tank').role).toBe('damage')
+  })
+})
+
+describe('officers changing roles', () => {
+  const fury = { class: 'Warrior', spec: 'Fury', role: 'damage' as const, roles: ['damage' as const] }
+
+  it('moves to a spec that fills the new main role, keeping the old role as another', () => {
+    expect(withMainRole(fury, 'tank')).toEqual({ class: 'Warrior', spec: 'Protection', role: 'tank', roles: ['tank', 'damage'] })
+  })
+  it('keeps the spec when it already fills the role', () => {
+    const feral = { class: 'Druid', spec: 'Feral', role: 'damage' as const, roles: ['damage' as const] }
+    expect(withMainRole(feral, 'tank').spec).toBe('Feral')
+  })
+  it('refuses a role the class cannot fill', () => {
+    expect(withMainRole({ ...fury, class: 'Mage', spec: 'Frost' }, 'healer').role).toBe('damage')
+  })
+  it('turns other roles on and off but never the main one', () => {
+    const druid = { class: 'Druid', spec: 'Restoration', role: 'healer' as const, roles: ['healer' as const] }
+    expect(withOtherRole(druid, 'tank', true).roles).toEqual(['tank', 'healer'])
+    expect(withOtherRole({ ...druid, roles: ['tank', 'healer'] }, 'tank', false).roles).toEqual(['healer'])
+    expect(withOtherRole(druid, 'healer', false).roles).toEqual(['healer'])
+  })
+  it('takes the first role of a new spec that cannot fill the main role', () => {
+    expect(withSpec({ class: 'Priest', spec: 'Holy', role: 'healer', roles: ['healer'] }, 'Shadow')).toEqual({
+      class: 'Priest',
+      spec: 'Shadow',
+      role: 'damage',
+      roles: ['healer', 'damage'],
+    })
   })
 })
 
