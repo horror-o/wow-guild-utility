@@ -4,6 +4,29 @@ import { supabase } from '../lib/supabase'
 import type { Player } from '../lib/types'
 import { AuthContext } from './context'
 
+// The last player row this browser saw, so a returning visitor's pages and nav
+// draw straight away instead of waiting on the database.
+const CACHE_KEY = 'tf-player'
+
+function cachedPlayer(userId: string | undefined): Player | null {
+  if (!userId) return null
+  try {
+    const saved = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as Player | null
+    return saved?.id === userId ? saved : null
+  } catch {
+    return null
+  }
+}
+
+function cachePlayer(player: Player | null) {
+  try {
+    if (player) localStorage.setItem(CACHE_KEY, JSON.stringify(player))
+    else localStorage.removeItem(CACHE_KEY)
+  } catch {
+    // Private windows can refuse storage. Pages then wait on the database as before.
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [player, setPlayer] = useState<Player | null>(null)
@@ -14,13 +37,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPlayer(null)
       return
     }
-    const { data } = await supabase.from('players').select('*').eq('id', userId).maybeSingle()
+    const { data, error } = await supabase.from('players').select('*').eq('id', userId).maybeSingle()
+    if (error) return
     setPlayer(data as Player | null)
+    cachePlayer(data as Player | null)
   }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session)
+      const saved = cachedPlayer(data.session?.user.id)
+      if (saved) {
+        setPlayer(saved)
+        setLoading(false)
+      }
       await loadPlayer(data.session?.user.id)
       setLoading(false)
     })
@@ -42,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await supabase.auth.signOut()
     setPlayer(null)
+    cachePlayer(null)
   }, [])
 
   const refreshPlayer = useCallback(() => loadPlayer(session?.user.id), [loadPlayer, session])

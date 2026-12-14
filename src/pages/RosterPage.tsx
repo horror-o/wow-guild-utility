@@ -4,6 +4,7 @@ import { useAuth } from '../auth/context'
 import { CharacterBadge } from '../components/CharacterBadge'
 import { CharacterForm } from '../components/CharacterForm'
 import { DOWNLOAD, Icon } from '../components/Icons'
+import { LoadingRule, PageLoading } from '../components/Loading'
 import { canAddCharacter, describeSaveError, sortCharacters, type CharacterInput } from '../lib/characters'
 import { downloadGuildData } from '../lib/downloadExport'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } from '../lib/permissions'
@@ -22,6 +23,7 @@ export function RosterPage() {
   const [error, setError] = useState<string | null>(null)
   const [downloading, setDownloading] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const showNotes = canViewNotes(me?.role)
   const officer = isOfficer(me?.role)
 
@@ -40,6 +42,7 @@ export function RosterPage() {
       setNotes(Object.fromEntries(((n.data ?? []) as PlayerNote[]).map((x) => [x.player_id, x.note])))
       setWaiting(Object.fromEntries(((w.data ?? []) as WaitingPlayer[]).map((x) => [x.player_id, x])))
     }
+    setLoaded(true)
   }, [showNotes])
 
   useEffect(() => {
@@ -52,7 +55,7 @@ export function RosterPage() {
     return map
   }, [characters])
 
-  if (loading) return null
+  if (loading) return <PageLoading title="Roster" />
   if (!canViewRoster(me?.role)) return <Navigate to="/" replace />
 
   function report(failed: { code?: string; message: string } | null, done: string) {
@@ -153,10 +156,14 @@ export function RosterPage() {
           )}
         </div>
       </div>
-      <p className="hint">
-        {players.length} players, {characters.length} characters
-        {waitingCount > 0 ? `, ${waitingCount} not signed in yet` : ''}.
-      </p>
+      {loaded ? (
+        <p className="hint">
+          {players.length} players, {characters.length} characters
+          {waitingCount > 0 ? `, ${waitingCount} not signed in yet` : ''}.
+        </p>
+      ) : (
+        <LoadingRule />
+      )}
       {message && (
         <p className="notice" role="status">
           {message}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { RoleIcon } from '../components/Icons'
+import { LoadingRule, PageLoading } from '../components/Loading'
 import { Token } from '../components/Token'
 import { WeekGrid } from '../components/WeekGrid'
 import {
@@ -84,6 +85,7 @@ export function BestTimesPage() {
   const [which, setWhich] = useState<Which>('every')
   const [picked, setPicked] = useState<Spot | null>(null)
   const [hovered, setHovered] = useState<Spot | null>(null)
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
     if (!allowed) return
@@ -96,6 +98,7 @@ export function BestTimesPage() {
       setCharacters((c.data ?? []) as Character[])
       setRows((a.data ?? []) as AvailabilityRow[])
       setError(p.error?.message ?? c.error?.message ?? a.error?.message ?? null)
+      setLoaded(true)
     })
   }, [allowed])
 
@@ -150,7 +153,7 @@ export function BestTimesPage() {
     return { map, max }
   }, [index, people, view, size, length, slots, range])
 
-  if (loading) return null
+  if (loading) return <PageLoading title="Best times" />
   if (!allowed) return <Navigate to="/" replace />
 
   const focus = hovered ?? picked ?? (starts[0] ? { weekday: starts[0].weekday, slot: starts[0].slot } : null)
@@ -179,9 +182,13 @@ export function BestTimesPage() {
     <div className="best">
       <header className="best-head">
         <h1>Best times</h1>
-        <p className="meta">
-          {responded.size} of {people.length} have filled in their week
-        </p>
+        {loaded ? (
+          <p className="meta">
+            {responded.size} of {people.length} have filled in their week
+          </p>
+        ) : (
+          <LoadingRule />
+        )}
       </header>
 
       <div className="best-tools">
@@ -234,7 +241,7 @@ export function BestTimesPage() {
       <aside className="best-side">
         <section>
           <h2 className="section-label">Best starts</h2>
-          {starts.length === 0 ? (
+          {!loaded ? null : starts.length === 0 ? (
             <p className="hint">Nobody has marked a time yet.</p>
           ) : (
             <ol className="starts">

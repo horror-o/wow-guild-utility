@@ -4,6 +4,7 @@ import { useAuth } from '../auth/context'
 import { ClassPicker } from '../components/ClassPicker'
 import { PlaceholderName } from '../components/PlaceholderName'
 import { RoleIcon } from '../components/Icons'
+import { PageLoading } from '../components/Loading'
 import { RoleMix } from '../components/RoleMix'
 import { SandTable } from '../components/SandTable'
 import { Token } from '../components/Token'
@@ -45,7 +46,7 @@ function describePlanError(error: SaveError): string {
 export function PlansPage() {
   const { player, loading } = useAuth()
   const allowed = canPlanRaids(player?.role)
-  if (loading) return null
+  if (loading) return <PageLoading title="Raid plans" />
   if (!allowed) return <Navigate to="/" replace />
   return <Planner />
 }

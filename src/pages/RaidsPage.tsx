@@ -304,7 +304,11 @@ export function RaidsPage() {
                         aria-current={r.id === raid?.id}
                         onClick={() => go({ raid: r.id })}
                       >
-                        {r.title}, {formatShortTime(new Date(r.starts_at))}
+                        <span className="week-raid-title">{r.title}</span>
+                        <span className="week-raid-time">
+                          <span className="week-raid-comma">, </span>
+                          {formatShortTime(new Date(r.starts_at))}
+                        </span>
                       </button>
                     ))}
                   </span>
