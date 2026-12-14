@@ -25,7 +25,7 @@ import {
   planTeam,
   storedRole,
 } from '../lib/plans'
-import { classRoles, composition, formation, pinKey, playedRole, raidComposition, switchRoles } from '../lib/raids'
+import { classRoles, composition, formation, pinKey, playedRole, raidComposition, rowWidth, switchRoles } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import { RAID_LENGTH_MS, dayKey, formatShortTime, localToday, monthName, weekStart, weekdayName } from '../lib/time'
 import type { Character, Raid, RaidPlan, RaidRole, SignupWithCharacter } from '../lib/types'
@@ -77,7 +77,7 @@ function Planner() {
   const placeholders = new Set(team.filter(isPlaceholder).map((s) => s.id))
   const want = plan ? raidComposition(plan) : composition(10)
   const summary = plan ? planSummary(plan, team, want, playerName) : null
-  const table = formation(team, summary?.open ?? composition(10), narrow ? 3 : 6)
+  const table = formation(team, summary?.open ?? composition(10), rowWidth(plan?.size ?? 10, narrow))
   const chosen = table.pins.find((p) => pinKey(p) === selected)
   const full = plan ? team.length >= plan.size : true
   const leader = plan ? team.find((s) => s.character_id === plan.leader_character_id) : undefined
@@ -198,7 +198,7 @@ function Planner() {
     <div className="raids planner">
       <section className="loch-hero" aria-label={plan ? `${plan.name} line-up` : 'Line-up'}>
         <SandTable
-          key={plan?.id ?? 'empty'}
+          board={plan?.id ?? 'empty'}
           formation={table}
           selected={selected}
           onSelect={(key) => setSelected(selected === key ? null : key)}

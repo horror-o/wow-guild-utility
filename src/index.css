@@ -851,6 +851,18 @@ legend {
     0 0 0 5px var(--bronze),
     var(--card-shadow);
 }
+/* On the raids page the card's contents sit in a box of their own, so on a short screen a long card
+   scrolls inside rather than stretch the table. */
+.raid-card:has(> .raid-card-body) {
+  padding: 0;
+}
+.raid-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 26px 22px 22px;
+}
 .wax-seal {
   position: absolute;
   top: -14px;
@@ -1363,10 +1375,14 @@ button.roll-line[aria-pressed='true'] {
   --tilt: 50deg;
   /* Headroom over the far end of the table, where Nessie stands. */
   --rise: 60px;
-  /* How far the table runs back. A big team gets a longer table, set from the formation. */
-  --depth: var(--length, 1);
+  /* Pieces rise out of the sand on a new raid. The first table of a session drops them in from above. */
+  --from: 18px;
+  --settle: -2px;
+  --pin-time: 0.45s;
+  --ink-delay: 0.3s;
   position: relative;
-  min-height: calc(clamp(560px, 46vw, 660px) * var(--depth) + var(--rise));
+  /* One size for every team, so the page around it stays put. */
+  min-height: calc(clamp(560px, 46vw, 660px) + var(--rise));
   overflow: hidden;
   perspective: 1500px;
   /* Just left of the table's middle, as seen from the raid card. */
@@ -1419,12 +1435,29 @@ button.roll-line[aria-pressed='true'] {
     0 0 0 1px var(--bronze),
     0 0 0 8px var(--panel-2),
     0 0 0 9px var(--bronze);
-  animation: lay-table 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 /* No opacity here or on any element between the table and the pins: it flattens the 3D and the pins lie down. */
+.table-stage.opening {
+  --from: -28px;
+  --settle: 3px;
+  --pin-time: 0.7s;
+  --ink-delay: 1s;
+}
+.table-stage.opening .table-plane {
+  animation: lay-table 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
 @keyframes lay-table {
   from {
     transform: rotateX(0deg);
+  }
+}
+/* The lines and painted labels of a new raid come up once its pieces are standing. */
+.table-ink {
+  animation: ink 0.5s ease-out var(--ink-delay) both;
+}
+@keyframes ink {
+  from {
+    opacity: 0;
   }
 }
 .table-grid {
@@ -1433,7 +1466,7 @@ button.roll-line[aria-pressed='true'] {
   background-image:
     linear-gradient(var(--table-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--table-grid) 1px, transparent 1px);
-  background-size: 6% calc(6% / var(--depth, 1));
+  background-size: 6% 6%;
 }
 .table-lines {
   position: absolute;
@@ -1558,6 +1591,13 @@ button.roll-line[aria-pressed='true'] {
   height: 20px;
   border-radius: 50%;
   background: radial-gradient(var(--ground-shadow), transparent 70%);
+  animation: shadow-in var(--pin-time) ease-out var(--delay, 0s) both;
+}
+@keyframes shadow-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
 }
 .table-spot.selected .table-shadow {
   background: radial-gradient(color-mix(in srgb, var(--gold-bright) 45%, transparent), transparent 70%);
@@ -1580,15 +1620,16 @@ button.roll-line[aria-pressed='true'] {
   background: none;
   color: var(--cls, var(--faint));
   text-align: center;
-  animation: stand 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0s) both;
+  animation: stand var(--pin-time) cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay, 0s) both;
 }
+/* One animation for both ways in, so the end of the opening doesn't start it again. */
 @keyframes stand {
   from {
     opacity: 0;
-    transform: translateY(-28px);
+    transform: translateY(var(--from));
   }
   70% {
-    transform: translateY(3px);
+    transform: translateY(var(--settle));
   }
   to {
     opacity: 1;
@@ -1659,6 +1700,32 @@ button.roll-line[aria-pressed='true'] {
   height: 16px;
   margin-top: 5px;
   background: linear-gradient(var(--cls, var(--faint)), var(--bronze));
+}
+/* A 40 stands closer together on the same table, so its markers are smaller. */
+.table-stage.big-raid .standee:not(.boss) {
+  left: -50px;
+  width: 100px;
+}
+.table-stage.big-raid .table-shadow {
+  left: -20px;
+  top: -8px;
+  width: 40px;
+  height: 16px;
+}
+.table-stage.big-raid .pin {
+  --token: 30px;
+}
+.table-stage.big-raid .pin-name {
+  margin-bottom: calc(var(--token) * 0.21 + 5px);
+  font-size: 13px;
+}
+.table-stage.big-raid .pin .token svg {
+  width: 17px;
+  height: 17px;
+}
+.table-stage.big-raid .pin-stake {
+  height: 9px;
+  margin-top: 4px;
 }
 /* Room for the seal's glow. Keep this box inside the stage or the seal is drawn cut off. */
 .standee.boss {
@@ -2751,18 +2818,25 @@ button.ledger-name:hover {
 }
 
 /* Desktop: markers and the boss grow with the window, up to half as big again
-   from about 1730px wide. A 40 player raid keeps the smaller markers on a shorter table. */
+   from about 1730px wide. A 40 player raid keeps the smaller markers. */
 
 @media (min-width: 1001px) {
   .table-stage {
     --rise: clamp(60px, 7.6vw, 110px);
   }
-  /* With the roll beside it the table is narrower, so it is shallower too, and the page fits on one screen. */
-  .loch-hero.with-roll .table-stage {
-    min-height: min(calc(clamp(480px, 36vw, 640px) * var(--depth) + var(--rise)), max(520px, 100dvh - 220px));
+  /* With the roll beside it the table is narrower, so it is shallower too, and the page fits on one screen.
+     A week with nothing booked keeps the same table, so flipping weeks doesn't move the page either. */
+  .raids:not(.planner) .loch-hero {
+    --stage: min(calc(clamp(480px, 36vw, 640px) + clamp(60px, 7.6vw, 110px)), max(520px, 100dvh - 220px));
   }
-  .table-stage.big-raid {
-    --depth: max(1, calc(var(--length, 1) * 0.8));
+  .raids:not(.planner) .table-stage {
+    min-height: var(--stage);
+  }
+  .raids:not(.planner) .raid-card {
+    max-height: calc(var(--stage) - 56px);
+  }
+  .raid-card-body {
+    overflow-y: auto;
   }
   .table-stage:not(.big-raid) .table-shadow {
     --w: clamp(52px, 4.49vw, 78px);
@@ -2861,7 +2935,7 @@ button.ledger-name:hover {
   .table-stage {
     --rise: 72px;
     --mid: 50%;
-    min-height: calc(clamp(400px, 52vw, 520px) * var(--length, 1) + var(--rise));
+    min-height: calc(clamp(400px, 52vw, 520px) + var(--rise));
     perspective-origin: 50% calc(var(--rise) - 0.2 * clamp(400px, 52vw, 520px));
   }
   .table-plane {
@@ -3009,13 +3083,16 @@ button.ledger-name:hover {
     margin: 26px 16px 18px;
     padding: 24px 18px 18px;
   }
+  .raid-card-body {
+    padding: 24px 18px 18px;
+  }
   .roll-panel {
     margin: 0 16px 22px;
   }
   .table-stage {
     --tilt: 28deg;
     --rise: 68px;
-    min-height: calc(380px * var(--length, 1) + var(--rise));
+    min-height: calc(420px + var(--rise));
     perspective: 900px;
     perspective-origin: 50% var(--rise);
   }
@@ -3100,6 +3177,27 @@ button.ledger-name:hover {
   }
   .pin-stake {
     height: 10px;
+  }
+  /* Forty names can't be read on a phone's table, so a 40 shows medallions and the roll under it has the names. */
+  .table-stage.big-raid .pin {
+    --token: 22px;
+  }
+  .table-stage.big-raid .pin-name {
+    display: none;
+  }
+  .table-stage.big-raid .pin .token svg {
+    width: 13px;
+    height: 13px;
+  }
+  .table-stage.big-raid .pin-stake {
+    height: 7px;
+    margin-top: 3px;
+  }
+  .table-stage.big-raid .table-shadow {
+    left: -15px;
+    top: -6px;
+    width: 30px;
+    height: 12px;
   }
   .boss-seal {
     width: 92px;
