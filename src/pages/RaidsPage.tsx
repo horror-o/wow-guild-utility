@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { ClassPicker } from '../components/ClassPicker'
+import { MusterRoll } from '../components/MusterRoll'
 import { PlaceholderName } from '../components/PlaceholderName'
-import { ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT, ARROW_UP, Icon, RoleIcon } from '../components/Icons'
+import { ARROW_LEFT, ARROW_RIGHT, Icon, RoleIcon } from '../components/Icons'
 import { RaidEditor } from '../components/RaidEditor'
 import { RoleMix } from '../components/RoleMix'
 import { SandTable } from '../components/SandTable'
@@ -23,7 +24,6 @@ import {
   firstReserveWhoCould,
   formation,
   pinKey,
-  playedRole,
   raidComposition,
   reserveList,
   switchRoles,
@@ -180,7 +180,7 @@ export function RaidsPage() {
 
   return (
     <div className="raids">
-      <section className="loch-hero" aria-label={raid ? `${raid.title} line-up` : 'Line-up'}>
+      <section className={`loch-hero${raid ? ' with-roll' : ''}`} aria-label={raid ? `${raid.title} line-up` : 'Line-up'}>
         <SandTable
           key={raid?.id ?? 'empty'}
           formation={table}
@@ -259,6 +259,119 @@ export function RaidsPage() {
             </>
           )}
         </section>
+
+        {raid && (
+          <aside className="roll-panel" aria-label="Who is coming">
+            {chosen ? (
+              <>
+                <button type="button" className="link-button roll-back" onClick={() => setSelected(null)}>
+                  <Icon path={ARROW_LEFT} size={13} />
+                  Everyone
+                </button>
+                <section className="focus-card" aria-label="Selected">
+                {chosen.kind === 'player' && isPlaceholder(chosen.signup) ? (
+                  <HeldPlace
+                    key={chosen.signup.id}
+                    entry={chosen.signup}
+                    held={held.find((p) => p.id === chosen.signup.id)}
+                    role={chosen.role}
+                    swaps={swapCandidates({ class: chosen.signup.character.class, role: chosen.role }, reserves)}
+                    canEdit={leads}
+                    busy={busy}
+                    onRole={(r) => void setHeldRole(chosen.signup.id, r)}
+                    onName={(name) => void setHeldName(chosen.signup.id, name)}
+                    onSwap={(s) => void swapIn(chosen.signup.id, s).then(() => setSelected(null))}
+                    onRemove={() => void removeHeld(chosen.signup.id).then(() => setSelected(null))}
+                  />
+                ) : chosen.kind === 'player' ? (
+                  <>
+                    <div className="focus-who" data-class={classKey(chosen.signup.character.class)}>
+                      <Token className={chosen.signup.character.class} size="medium" />
+                      <div>
+                        <div className="display">{chosen.signup.character.name}</div>
+                        <div className="meta">
+                          {chosen.signup.character.spec ? `${chosen.signup.character.spec} ` : ''}
+                          {chosen.signup.character.class}
+                        </div>
+                      </div>
+                    </div>
+                    <dl className="facts">
+                      <dt>Role</dt>
+                      <dd>
+                        {roleChoices.length > 1 ? (
+                          <div className="segmented small" role="group" aria-label="Role in this raid">
+                            {roleChoices.map((r) => (
+                              <button
+                                key={r}
+                                type="button"
+                                aria-pressed={chosen.role === r}
+                                disabled={busy}
+                                onClick={() => chosen.role !== r && void setRole(chosen.signup, r)}
+                              >
+                                <RoleIcon role={r} size={14} />
+                                {ROLE_LABEL[r]}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          ROLE_LABEL[chosen.role]
+                        )}
+                        {chosen.signup.player_id === raid.leader_id && (
+                          roleChoices.length > 1 ? <span className="role-note">Raid leader</span> : ', raid leader'
+                        )}
+                      </dd>
+                      <dt>Signup</dt>
+                      <dd style={{ color: chosen.signup.answer === 'maybe' ? 'var(--maybe)' : 'var(--good)' }}>
+                        {chosen.signup.answer === 'maybe' ? 'Maybe' : 'Coming'}
+                      </dd>
+                      <dt>Player</dt>
+                      <dd>{players.find((p) => p.id === chosen.signup.player_id)?.display_name ?? ''}</dd>
+                    </dl>
+                    {leads && (
+                      <button
+                        type="button"
+                        className="button quiet small"
+                        style={{ alignSelf: 'flex-start' }}
+                        disabled={busy}
+                        onClick={() => void place(chosen.signup, 'reserve').then(() => setSelected(null))}
+                      >
+                        Move to reserves
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <OpenPlace
+                    role={chosen.role}
+                    next={firstReserveFor(chosen.role, reserves)}
+                    could={firstReserveWhoCould(chosen.role, reserves)}
+                    canPlace={leads}
+                    busy={busy}
+                    onPlace={(s) => void place(s, 'team').then(() => setSelected(null))}
+                    onPlaceAs={(s) => void placeAs(s, chosen.role).then(() => setSelected(null))}
+                    classes={classesFor(chosen.role, classNames)}
+                    onHold={(name) => void addHeld(name, chosen.role).then(() => setSelected(null))}
+                  />
+                )}
+              </section>
+              </>
+            ) : (
+              <MusterRoll
+                size={raid.size}
+                team={lineUp}
+                reserves={reserves}
+                absent={absent}
+                leaderCharacterId={raid.leader_character_id}
+                selected={selected}
+                onSelect={(key) => setSelected(selected === key ? null : key)}
+                leads={leads}
+                busy={busy}
+                full={(summary?.placed ?? 0) >= raid.size}
+                onMove={(i, by) => void move(i, by)}
+                onAdd={(s) => void place(s, 'team')}
+              />
+            )}
+          </aside>
+        )}
       </section>
 
       <nav className="route" aria-label="Raid week">
@@ -347,158 +460,6 @@ export function RaidsPage() {
           </p>
         )}
 
-        {raid && (
-          <div className="table-notes">
-            {chosen && (
-              <section className="focus-card" aria-label="Selected">
-                {chosen.kind === 'player' && isPlaceholder(chosen.signup) ? (
-                  <HeldPlace
-                    key={chosen.signup.id}
-                    entry={chosen.signup}
-                    held={held.find((p) => p.id === chosen.signup.id)}
-                    role={chosen.role}
-                    swaps={swapCandidates({ class: chosen.signup.character.class, role: chosen.role }, reserves)}
-                    canEdit={leads}
-                    busy={busy}
-                    onRole={(r) => void setHeldRole(chosen.signup.id, r)}
-                    onName={(name) => void setHeldName(chosen.signup.id, name)}
-                    onSwap={(s) => void swapIn(chosen.signup.id, s).then(() => setSelected(null))}
-                    onRemove={() => void removeHeld(chosen.signup.id).then(() => setSelected(null))}
-                  />
-                ) : chosen.kind === 'player' ? (
-                  <>
-                    <div className="focus-who" data-class={classKey(chosen.signup.character.class)}>
-                      <Token className={chosen.signup.character.class} size="medium" />
-                      <div>
-                        <div className="display">{chosen.signup.character.name}</div>
-                        <div className="meta">
-                          {chosen.signup.character.spec ? `${chosen.signup.character.spec} ` : ''}
-                          {chosen.signup.character.class}
-                        </div>
-                      </div>
-                    </div>
-                    <dl className="facts">
-                      <dt>Role</dt>
-                      <dd>
-                        {roleChoices.length > 1 ? (
-                          <div className="segmented small" role="group" aria-label="Role in this raid">
-                            {roleChoices.map((r) => (
-                              <button
-                                key={r}
-                                type="button"
-                                aria-pressed={chosen.role === r}
-                                disabled={busy}
-                                onClick={() => chosen.role !== r && void setRole(chosen.signup, r)}
-                              >
-                                <RoleIcon role={r} size={14} />
-                                {ROLE_LABEL[r]}
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          ROLE_LABEL[chosen.role]
-                        )}
-                        {chosen.signup.player_id === raid.leader_id && (
-                          roleChoices.length > 1 ? <span className="role-note">Raid leader</span> : ', raid leader'
-                        )}
-                      </dd>
-                      <dt>Signup</dt>
-                      <dd style={{ color: chosen.signup.answer === 'maybe' ? 'var(--maybe)' : 'var(--good)' }}>
-                        {chosen.signup.answer === 'maybe' ? 'Maybe' : 'Coming'}
-                      </dd>
-                      <dt>Player</dt>
-                      <dd>{players.find((p) => p.id === chosen.signup.player_id)?.display_name ?? ''}</dd>
-                    </dl>
-                    {leads && (
-                      <button
-                        type="button"
-                        className="button quiet small"
-                        style={{ alignSelf: 'flex-start' }}
-                        disabled={busy}
-                        onClick={() => void place(chosen.signup, 'reserve').then(() => setSelected(null))}
-                      >
-                        Move to reserves
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <OpenPlace
-                    role={chosen.role}
-                    next={firstReserveFor(chosen.role, reserves)}
-                    could={firstReserveWhoCould(chosen.role, reserves)}
-                    canPlace={leads}
-                    busy={busy}
-                    onPlace={(s) => void place(s, 'team').then(() => setSelected(null))}
-                    onPlaceAs={(s) => void placeAs(s, chosen.role).then(() => setSelected(null))}
-                    classes={classesFor(chosen.role, classNames)}
-                    onHold={(name) => void addHeld(name, chosen.role).then(() => setSelected(null))}
-                  />
-                )}
-              </section>
-            )}
-
-            <section aria-labelledby="reserves-title">
-              <div id="reserves-title" className="section-label">
-                Reserves
-              </div>
-              {reserves.length === 0 ? (
-                <p className="hint">None yet.</p>
-              ) : (
-                <ol className="reserves">
-                  {reserves.map((s, i) => (
-                    <li key={s.id} className="reserve" data-class={classKey(s.character.class)}>
-                      <span className="pos">{i + 1}</span>
-                      <Token className={s.character.class} size="small" />
-                      <span className="name">
-                        <strong>{s.character.name}</strong>{' '}
-                        <span className="meta">
-                          <RoleIcon role={playedRole(s)} size={13} />{' '}
-                          <span className="visually-hidden">{ROLE_LABEL[playedRole(s)]}</span>
-                        </span>
-                        {s.answer === 'maybe' && <em> maybe</em>}
-                      </span>
-                      {leads && (
-                        <span className="reserve-tools">
-                          <button
-                            type="button"
-                            className="icon-button bare"
-                            aria-label={`Move ${s.character.name} up`}
-                            disabled={busy || i === 0}
-                            onClick={() => void move(i, -1)}
-                          >
-                            <Icon path={ARROW_UP} size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-button bare"
-                            aria-label={`Move ${s.character.name} down`}
-                            disabled={busy || i === reserves.length - 1}
-                            onClick={() => void move(i, 1)}
-                          >
-                            <Icon path={ARROW_DOWN} size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            className="button quiet small"
-                            disabled={busy || (summary?.placed ?? 0) >= raid.size}
-                            onClick={() => void place(s, 'team')}
-                          >
-                            Add
-                          </button>
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {absent.length > 0 && (
-                <p className="hint" style={{ marginTop: 10 }}>
-                  Can't make it: {absent.map((s) => s.character.name).join(', ')}
-                </p>
-              )}
-            </section>
-          </div>
-        )}
       </div>
 
       {editing && (
