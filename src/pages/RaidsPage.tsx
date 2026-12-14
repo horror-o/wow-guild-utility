@@ -15,7 +15,7 @@ import { useMediaQuery, useNow } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isPlaceholder, raidPlaceholderEntries, swapCandidates } from '../lib/placeholders'
 import { classesFor } from '../lib/plans'
-import { canManageRaids, canManageTeams } from '../lib/permissions'
+import { canManageRaids, canManageTeams, isRaider } from '../lib/permissions'
 import {
   classRoles,
   composition,
@@ -234,6 +234,7 @@ export function RaidsPage() {
               {countdown(new Date(raid.starts_at), now).state !== 'over' && (
                 <SignupBox
                   signedIn={Boolean(session)}
+                  raider={isRaider(player?.role)}
                   onSignIn={() => void signIn()}
                   characters={myCharacters}
                   mine={mine}

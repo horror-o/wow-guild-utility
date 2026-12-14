@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import { canPlanRaids, canViewRoster, isOfficer, ROLE_LABELS } from '../lib/permissions'
+import { canFillAvailability, canPlanRaids, canViewRoster, isOfficer, ROLE_LABELS } from '../lib/permissions'
 import { useNewPingCount } from '../lib/pings'
 import { useTheme } from '../lib/theme'
 import { Icon, MOON, SUN, Tabard } from './Icons'
@@ -24,20 +24,27 @@ export function Layout() {
               Raids
             </NavLink>
             {session && <NavLink to="/me">My characters</NavLink>}
-            {session && <NavLink to="/availability">Availability</NavLink>}
-            {canViewRoster(player?.role) && <NavLink to="/roster">Roster</NavLink>}
-            {canViewRoster(player?.role) && <NavLink to="/best-times">Best times</NavLink>}
-            {canPlanRaids(player?.role) && <NavLink to="/plans">Plans</NavLink>}
-            {isOfficer(player?.role) && (
-              <NavLink to="/pings">
-                Pings
-                {newPings > 0 && (
-                  <span className="nav-count">
-                    {newPings}
-                    <span className="visually-hidden"> new</span>
-                  </span>
+            {canFillAvailability(player?.role) && <NavLink to="/availability">Availability</NavLink>}
+            {canViewRoster(player?.role) && (
+              <div className="war-room" role="group" aria-labelledby="war-room-name">
+                <span className="war-room-name" id="war-room-name">
+                  War Room
+                </span>
+                <NavLink to="/roster">Roster</NavLink>
+                <NavLink to="/best-times">Best times</NavLink>
+                {canPlanRaids(player?.role) && <NavLink to="/plans">Plans</NavLink>}
+                {isOfficer(player?.role) && (
+                  <NavLink to="/pings">
+                    Pings
+                    {newPings > 0 && (
+                      <span className="nav-count">
+                        {newPings}
+                        <span className="visually-hidden"> new</span>
+                      </span>
+                    )}
+                  </NavLink>
                 )}
-              </NavLink>
+              </div>
             )}
           </nav>
           <div className="account">

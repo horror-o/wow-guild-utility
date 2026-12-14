@@ -157,7 +157,8 @@ reset role;
 do $$ begin
   assert exists (select 1 from public.raid_placeholders where class = 'Warrior' and character_id is null
                  and raid_id = '00000000-0000-0000-0000-0000000004a1'), 'place kept for a warrior';
-  assert (select placement from public.raid_signups where character_id = '00000000-0000-0000-0000-0000000004c4') = 'reserve',
+  assert (select placement from public.raid_signups where character_id = '00000000-0000-0000-0000-0000000004c4'
+          and raid_id = '00000000-0000-0000-0000-0000000004a1') = 'reserve',
     'absent player stays out';
 end $$;
 

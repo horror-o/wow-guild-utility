@@ -5,9 +5,20 @@ import type { AppRole } from './types'
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   member: 'Member',
+  raider: 'Raider',
   raid_leader: 'Raid leader',
   officer: 'Officer',
   gm: 'GM',
+}
+
+/** Raiders, raid leaders, officers and the GM are the regular raiders. Members are pugs. */
+export function isRaider(role: AppRole | undefined): boolean {
+  return role !== undefined && role !== 'member'
+}
+
+/** Only regular raiders fill in availability. */
+export function canFillAvailability(role: AppRole | undefined): boolean {
+  return isRaider(role)
 }
 
 export function isOfficer(role: AppRole | undefined): boolean {
@@ -26,7 +37,7 @@ export function canViewNotes(role: AppRole | undefined): boolean {
 
 /** Which roles `actor` may hand out. The GM and officers can set any role. */
 export function assignableRoles(actor: AppRole | undefined): AppRole[] {
-  return isOfficer(actor) ? ['member', 'raid_leader', 'officer', 'gm'] : []
+  return isOfficer(actor) ? ['member', 'raider', 'raid_leader', 'officer', 'gm'] : []
 }
 
 /** Raid leaders, officers and the GM put people in teams and order the reserves. */
