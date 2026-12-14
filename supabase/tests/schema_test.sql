@@ -80,8 +80,16 @@ do $$ begin
   end;
 end $$;
 
--- A member can rename themselves.
-update public.players set display_name = 'Mira the Wise' where id = '00000000-0000-0000-0000-000000000002';
+-- Names come from Discord, so a member can't rename themselves. They can
+-- still set their time zone.
+do $$ begin
+  begin
+    update public.players set display_name = 'Mira the Wise' where id = '00000000-0000-0000-0000-000000000002';
+    raise exception 'FAIL: member renamed themselves';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+update public.players set timezone = 'Australia/Perth' where id = '00000000-0000-0000-0000-000000000002';
 
 -- The GM appoints an officer and a raid leader.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', false);

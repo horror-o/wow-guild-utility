@@ -99,10 +99,12 @@ The row level security policies in `supabase/migrations/` decide who can see and
 | Data | Public | Member | Raid leader | Officer / GM |
 | --- | --- | --- | --- | --- |
 | Players, characters | Read | Read; edit own (max 4 characters) | Read; edit own | Read; edit any |
-| Roles | Read | No | No | Officers set member or raid leader; the GM sets any role |
+| Roles | Read | No | No | Set any role |
 | Officer notes | No | No | No | Read and write |
 | Class list, raid list | Read | Read | Read | Edit |
 | Raids | Read | Read | Read, change the mix of roles | Add, edit, cancel |
 | Signups | Read | Sign up own characters, change own answer, withdraw | Also place people in the team, reorder reserves and set the role someone plays | Same as raid leader |
+
+Names, pictures and Discord usernames come from each person's Discord login record (`auth.identities`), which only Supabase writes when they sign in with Discord. The login's profile (`raw_user_meta_data`) is never trusted, because people can change it from the browser.
 
 Every time on the site is shown in the time zone of the device looking at it. Raid times are stored in UTC. Availability is stored in the time zone it was entered in and converted for whoever is looking, using the daylight saving of the current raid week. Availability saved before time zones were recorded counts as Adelaide time (`Australia/Adelaide`).
