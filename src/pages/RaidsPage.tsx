@@ -26,6 +26,7 @@ import {
   pinKey,
   raidComposition,
   reserveList,
+  rowWidth,
   switchRoles,
   teamSummary,
 } from '../lib/raids'
@@ -111,7 +112,7 @@ export function RaidsPage() {
   const heldKeys = new Set(held.map((p) => p.id))
   const summary = raid ? teamSummary(raid.size, lineUp, Boolean(raid.leader_id), raidComposition(raid)) : null
   // With nothing booked, the table still shows the places of a 10 player team.
-  const table = formation(lineUp, summary?.open ?? composition(10), narrow ? 3 : 6)
+  const table = formation(lineUp, summary?.open ?? composition(10), rowWidth(raid?.size ?? 10, narrow))
   const chosen = table.pins.find((p) => pinKey(p) === selected)
   // Leaders can switch the selected player to any role they picked for the character.
   const roleChoices = leads && chosen?.kind === 'player' ? switchRoles(chosen.signup) : []
@@ -182,7 +183,7 @@ export function RaidsPage() {
     <div className="raids">
       <section className={`loch-hero${raid ? ' with-roll' : ''}`} aria-label={raid ? `${raid.title} line-up` : 'Line-up'}>
         <SandTable
-          key={raid?.id ?? 'empty'}
+          board={raid?.id ?? 'empty'}
           formation={table}
           selected={selected}
           onSelect={(key) => setSelected(selected === key ? null : key)}
@@ -194,70 +195,72 @@ export function RaidsPage() {
 
         <section className="raid-card" aria-live="polite">
           <WaxSeal />
-          {raid && summary ? (
-            <>
-              <h1 className="raid-title">
-                {raid.title}
-                <span className="instance">{raid.instance}</span>
-              </h1>
-              <p className="raid-when">
-                {formatRaidTime(new Date(raid.starts_at))}
-                <span className="meta">
-                  Your local time, {zoneLabel(new Date(raid.starts_at))}
-                  {leaderName ? `, led by ${leaderName}` : ''}
-                </span>
-              </p>
-              <div>
-                <span className="raid-count">
-                  {team.length} of {summary.size}
-                </span>
-                {held.length > 0 && (
+          <div className="raid-card-body">
+            {raid && summary ? (
+              <>
+                <h1 className="raid-title">
+                  {raid.title}
+                  <span className="instance">{raid.instance}</span>
+                </h1>
+                <p className="raid-when">
+                  {formatRaidTime(new Date(raid.starts_at))}
                   <span className="meta">
-                    {held.length} {held.length === 1 ? 'placeholder' : 'placeholders'}
+                    Your local time, {zoneLabel(new Date(raid.starts_at))}
+                    {leaderName ? `, led by ${leaderName}` : ''}
                   </span>
+                </p>
+                <div>
+                  <span className="raid-count">
+                    {team.length} of {summary.size}
+                  </span>
+                  {held.length > 0 && (
+                    <span className="meta">
+                      {held.length} {held.length === 1 ? 'placeholder' : 'placeholders'}
+                    </span>
+                  )}
+                  {summary.issues.length > 0 && (
+                    <ul className="issues">
+                      {summary.issues.map((issue) => (
+                        <li key={issue}>{issue}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {leads && (
+                  <RoleMix
+                    want={summary.want}
+                    custom={raid.tanks != null}
+                    busy={busy}
+                    onChange={(mix) => void setMix(mix)}
+                  />
                 )}
-                {summary.issues.length > 0 && (
-                  <ul className="issues">
-                    {summary.issues.map((issue) => (
-                      <li key={issue}>{issue}</li>
-                    ))}
-                  </ul>
+                <Countdown startsAt={new Date(raid.starts_at)} now={now} />
+                {countdown(new Date(raid.starts_at), now).state !== 'over' && (
+                  <SignupBox
+                    signedIn={Boolean(session)}
+                    raider={isRaider(player?.role)}
+                    onSignIn={() => void signIn()}
+                    characters={myCharacters}
+                    mine={mine}
+                    reservePosition={mine ? reserves.findIndex((s) => s.id === mine.id) + 1 : 0}
+                    busy={busy}
+                    selectedCharacter={pickedCharacter || myCharacters[0]?.id || ''}
+                    onSelectCharacter={setPickedCharacter}
+                    onAnswer={(value, characterId) => void answer(value, characterId)}
+                    onCharacter={(characterId) =>
+                      void run(() => supabase.from('raid_signups').update({ character_id: characterId }).eq('id', mine!.id))
+                    }
+                    onWithdraw={() => void run(() => supabase.from('raid_signups').delete().eq('id', mine!.id))}
+                  />
                 )}
-              </div>
-              {leads && (
-                <RoleMix
-                  want={summary.want}
-                  custom={raid.tanks != null}
-                  busy={busy}
-                  onChange={(mix) => void setMix(mix)}
-                />
-              )}
-              <Countdown startsAt={new Date(raid.starts_at)} now={now} />
-              {countdown(new Date(raid.starts_at), now).state !== 'over' && (
-                <SignupBox
-                  signedIn={Boolean(session)}
-                  raider={isRaider(player?.role)}
-                  onSignIn={() => void signIn()}
-                  characters={myCharacters}
-                  mine={mine}
-                  reservePosition={mine ? reserves.findIndex((s) => s.id === mine.id) + 1 : 0}
-                  busy={busy}
-                  selectedCharacter={pickedCharacter || myCharacters[0]?.id || ''}
-                  onSelectCharacter={setPickedCharacter}
-                  onAnswer={(value, characterId) => void answer(value, characterId)}
-                  onCharacter={(characterId) =>
-                    void run(() => supabase.from('raid_signups').update({ character_id: characterId }).eq('id', mine!.id))
-                  }
-                  onWithdraw={() => void run(() => supabase.from('raid_signups').delete().eq('id', mine!.id))}
-                />
-              )}
-            </>
-          ) : (
-            <>
-              <h1 className="raid-title">Raids</h1>
-              <p className="raid-when">{loading ? '' : 'Nothing booked this week.'}</p>
-            </>
-          )}
+              </>
+            ) : (
+              <>
+                <h1 className="raid-title">Raids</h1>
+                <p className="raid-when">{loading ? '' : 'Nothing booked this week.'}</p>
+              </>
+            )}
+          </div>
         </section>
 
         {raid && (

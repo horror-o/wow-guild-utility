@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { pinKey, type Formation, type Spot } from '../lib/raids'
 import { firstName } from '../lib/characters'
 import { classKey } from '../lib/icons'
@@ -7,8 +7,20 @@ import { Token } from './Token'
 
 const ROLE_WORDS = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
 const PAINT = { tank: 'Tanks', healer: 'Healers', damage: 'Damage' } as const
+/** Set once the table has been laid this session, so it isn't laid again. */
+const LAID = 'tf-table-laid'
+
+function laidBefore(): boolean {
+  try {
+    return sessionStorage.getItem(LAID) === '1'
+  } catch {
+    return false
+  }
+}
 
 interface Props {
+  /** The raid or plan on the table. Another one sets its pieces out afresh. */
+  board: string
   formation: Formation
   selected: string | null
   onSelect: (key: string) => void
@@ -20,15 +32,35 @@ interface Props {
   placeholders?: ReadonlySet<string>
   /**
    * The page is still loading its first raid. The table waits off the stage,
-   * so it lays itself down once, for the raid that loads, and not again.
+   * so it lays itself down for the raid that loads.
    */
   waiting?: boolean
 }
 
 /** The raid laid out on a tilted table: the boss in the loch at the far end, tanks, then damage, then healers. */
-export function SandTable({ formation, selected, onSelect, leaderId, preview, placeholders, waiting }: Props) {
-  const { boss, pins, length, bands } = formation
-  const at = (spot: Spot): CSSProperties => ({ left: `${spot.x}%`, top: `${spot.y / length}%` })
+export function SandTable({ board, formation, selected, onSelect, leaderId, preview, placeholders, waiting }: Props) {
+  const { boss, pins, bands } = formation
+  const at = (spot: Spot): CSSProperties => ({ left: `${spot.x}%`, top: `${spot.y}%` })
+
+  // The first table of a session is laid down and its pieces drop in. After
+  // that, and on every other raid, the pieces just rise out of the sand.
+  const [opening, setOpening] = useState(() => !laidBefore())
+  const [laidWith, setLaidWith] = useState<string | null>(null)
+  if (opening && !waiting && laidWith === null) setLaidWith(board)
+  if (opening && laidWith !== null && board !== laidWith) setOpening(false)
+  useEffect(() => {
+    if (!opening || waiting) return
+    try {
+      sessionStorage.setItem(LAID, '1')
+    } catch {
+      // Private windows may refuse. The table is laid again next time, which is fine.
+    }
+    const id = window.setTimeout(() => setOpening(false), 2600)
+    return () => window.clearTimeout(id)
+  }, [opening, waiting])
+  const beat = opening ? Math.min(0.05, 1.2 / pins.length) : Math.min(0.03, 0.3 / pins.length)
+  const delay = (i: number) => `${((opening ? 0.55 : 0) + i * beat).toFixed(3)}s`
+
   const tanks = pins.filter((p) => p.kind === 'player' && p.role === 'tank')
   const healers = pins.filter((p) => p.kind === 'player' && p.role === 'healer')
   const chosen = pins.find((p) => pinKey(p) === selected)
@@ -40,13 +72,13 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview, pl
   if (chosen?.kind === 'player' && chosen.role === 'healer') focus = tanks.map((t) => segment(chosen, t)).join('')
 
   return (
-    <div className={`table-stage${pins.length > 20 ? ' big-raid' : ''}`} style={{ '--length': length } as CSSProperties}>
+    <div className={`table-stage${pins.length > 20 ? ' big-raid' : ''}${opening ? ' opening' : ''}`}>
       <div className="table-mist" aria-hidden="true" />
       <div className="table-fog" aria-hidden="true" />
       {!waiting && (
         <div className="table-plane">
           <div className="table-grid" aria-hidden="true" />
-          <svg className="table-lines" viewBox={`0 0 100 ${100 * length}`} preserveAspectRatio="none" aria-hidden="true">
+          <svg className="table-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <radialGradient id="loch-water" cx="50%" cy="20%" r="70%">
                 <stop offset="0" stopColor="var(--water-1)" />
@@ -59,23 +91,23 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview, pl
               <path vectorEffect="non-scaling-stroke" d="M0 18C8 22 12 21 22 21S40 27 48 23 60 18 70 20 88 22 100 17" />
               <path vectorEffect="non-scaling-stroke" d="M0 23C9 27 14 25 23 26S40 31 49 28 62 23 71 25 89 27 100 22" />
               <path vectorEffect="non-scaling-stroke" d="M0 30C10 34 16 31 25 32S41 37 50 34 63 30 72 32 90 33 100 29" />
-              <g transform={`translate(0 ${100 * (length - 1)})`}>
-                <path vectorEffect="non-scaling-stroke" d="M0 70C14 62 24 76 38 72S60 64 72 70 92 78 100 72" />
-                <path vectorEffect="non-scaling-stroke" d="M0 80C12 74 26 86 40 82S62 75 74 80 90 88 100 83" />
-              </g>
+              <path vectorEffect="non-scaling-stroke" d="M0 70C14 62 24 76 38 72S60 64 72 70 92 78 100 72" />
+              <path vectorEffect="non-scaling-stroke" d="M0 80C12 74 26 86 40 82S62 75 74 80 90 88 100 83" />
             </g>
             <path className="swell" vectorEffect="non-scaling-stroke" d="M16 9h7M30 13h5M66 6h8M80 12h6M88 5h5" />
-            {heal && <path className="heal" vectorEffect="non-scaling-stroke" d={heal} />}
-            {threat && <path className="threat" vectorEffect="non-scaling-stroke" d={threat} />}
-            {focus && <path className="focus" vectorEffect="non-scaling-stroke" d={focus} />}
+            <g key={board} className="table-ink">
+              {heal && <path className="heal" vectorEffect="non-scaling-stroke" d={heal} />}
+              {threat && <path className="threat" vectorEffect="non-scaling-stroke" d={threat} />}
+              {focus && <path className="focus" vectorEffect="non-scaling-stroke" d={focus} />}
+            </g>
           </svg>
 
-          <div className="table-paint" aria-hidden="true">
+          <div key={board} className="table-paint table-ink" aria-hidden="true">
             {(['tank', 'damage', 'healer'] as const).map((role) => {
               const band = bands[role]
               if (!band) return null
               return (
-                <span key={role} style={{ top: `${(band[0] + band[1]) / 2 / length}%` }}>
+                <span key={role} style={{ top: `${(band[0] + band[1]) / 2}%` }}>
                   {PAINT[role]}
                 </span>
               )
@@ -110,14 +142,17 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview, pl
               ? `${player.character.name}, ${player.character.spec ? player.character.spec + ' ' : ''}${player.character.class}${lead ? ', raid leader' : ''}${maybe ? ', maybe' : ''}`
               : `Open place, ${ROLE_WORDS[pin.role]} wanted`
             return (
-              <div key={key} className={`table-spot${on ? ' selected' : ''}`} style={at(pin)}>
+              <div
+                key={`${board}:${key}`}
+                className={`table-spot${on ? ' selected' : ''}`}
+                style={{ ...at(pin), '--delay': delay(i) } as CSSProperties}
+              >
                 <span className="table-shadow" aria-hidden="true" />
                 <div className="standee">
                   <button
                     type="button"
                     className={`pin${on ? ' selected' : ''}${stand ? ' placeholder' : ''}`}
                     data-class={player ? classKey(player.character.class) : undefined}
-                    style={{ '--delay': `${(0.55 + i * 0.05).toFixed(2)}s` } as CSSProperties}
                     aria-label={label}
                     aria-pressed={on}
                     disabled={preview}

@@ -8,6 +8,7 @@ import {
   switchRoles,
   raidComposition,
   reserveList,
+  rowWidth,
   stepComposition,
   teamSummary,
 } from './raids'
@@ -107,19 +108,23 @@ describe('formation', () => {
 
   const full = (size: number, perRow: number) => formation([], composition(size), perRow)
 
-  it('keeps a standard table for 10 and 20 on a wide screen and 10 on a phone', () => {
-    expect(full(10, 6).length).toBe(1)
-    expect(full(20, 6).length).toBe(1)
-    expect(full(10, 3).length).toBe(1)
+  it('fits every team on the same table', () => {
+    for (const size of [10, 20, 40]) {
+      for (const narrow of [false, true]) {
+        const { pins } = full(size, rowWidth(size, narrow))
+        expect(pins).toHaveLength(size)
+        for (const p of pins) {
+          expect(p.y).toBeGreaterThan(20)
+          expect(p.y).toBeLessThan(97)
+        }
+      }
+    }
   })
 
-  it('makes the table longer instead of crowding a big team', () => {
-    for (const [size, perRow] of [[20, 3], [40, 3], [40, 6]]) {
-      const { pins, length } = full(size, perRow)
-      expect(length).toBeGreaterThan(1)
-      expect(pins).toHaveLength(size)
-      for (const p of pins) expect(p.y).toBeLessThan(100 * length)
-    }
+  it('stands a bigger team in wider rows', () => {
+    expect(rowWidth(40, false)).toBeGreaterThan(rowWidth(10, false))
+    expect(rowWidth(20, true)).toBeGreaterThan(rowWidth(10, true))
+    expect(rowWidth(40, true)).toBeGreaterThan(rowWidth(20, true))
   })
 
   it('stands a tank right below the boss a step back, clear of the ripples', () => {
@@ -130,11 +135,13 @@ describe('formation', () => {
 
   it('never stands two people on top of each other', () => {
     for (const size of [10, 20, 40]) {
-      for (const perRow of [3, 6]) {
-        const { pins } = full(size, perRow)
+      for (const narrow of [false, true]) {
+        const { pins } = full(size, rowWidth(size, narrow))
+        // A 40 stands closer, with smaller markers.
+        const room = size > 20 ? 8 : 12
         for (const a of pins) {
           for (const b of pins) {
-            if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(12)
+            if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(room)
           }
         }
       }

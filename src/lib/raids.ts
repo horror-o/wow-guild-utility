@@ -127,31 +127,39 @@ export function pinKey(pin: Pin): string {
 export interface Formation {
   boss: Spot
   pins: Pin[]
-  /**
-   * The table's length against a standard one. Spots are in percent of a
-   * standard table, so on a longer table `y` runs past 100.
-   */
-  length: number
   /** The first and last row of each role, for the painted labels. */
   bands: Partial<Record<RaidRole, [number, number]>>
 }
 
-/** Where the first and last rows sit on a standard table. */
+/** Where the first and last rows sit on the table. */
 const FRONT = 30
 const BACK = 89
-/** Rows of one role are never closer than this. */
+/** A crowded team also uses the ground by the shore and the near edge. */
+const FRONT_CROWDED = 24
+const BACK_CROWDED = 93
+/** Rows closer than this count as crowded. */
 const MIN_ROW = 12
 /** The gap between roles, in rows. */
 const ROLE_GAP = 1.6
+const ROLE_GAP_CROWDED = 1.25
 /** How far a front row pin straight below the boss stands back, so its name clears the ripples. */
 const BELOW_BOSS = 4
+
+/**
+ * How many people stand in one row. A bigger team stands in wider rows, so
+ * every team fits the same table.
+ */
+export function rowWidth(size: number, narrow: boolean): number {
+  if (narrow) return size > 20 ? 6 : size > 10 ? 4 : 3
+  return size > 20 ? 7 : 6
+}
 
 /**
  * Lays the team out on the table: tanks nearest the boss, healers at the back.
  * Rows hold at most `perRow` people, spread across the middle and curved so
  * the ends lean towards the boss. Rows of the same width are staggered so
- * nobody stands right behind someone else. A team with more rows than fit
- * gets a longer table rather than crowding.
+ * nobody stands right behind someone else. Every team gets the same table,
+ * so a big one stands closer together.
  */
 export function formation(
   team: SignupWithCharacter[],
@@ -172,15 +180,18 @@ export function formation(
     groups.push({ role, rows })
   }
 
-  const units = groups.reduce((n, g) => n + g.rows.length - 1, 0) + Math.max(0, groups.length - 1) * ROLE_GAP
-  const pitch = units > 0 ? Math.max(MIN_ROW, (BACK - FRONT) / units) : 0
-  const length = Math.max(1, (FRONT + units * pitch + 100 - BACK) / 100)
+  const extra = groups.reduce((n, g) => n + g.rows.length - 1, 0)
+  const gaps = Math.max(0, groups.length - 1)
+  const crowded = extra + gaps * ROLE_GAP > 0 && (BACK - FRONT) / (extra + gaps * ROLE_GAP) < MIN_ROW
+  const [front, back, gap] = crowded ? [FRONT_CROWDED, BACK_CROWDED, ROLE_GAP_CROWDED] : [FRONT, BACK, ROLE_GAP]
+  const units = extra + gaps * gap
+  const pitch = units > 0 ? (back - front) / units : 0
 
   const pins: Pin[] = []
   const bands: Formation['bands'] = {}
-  let y = units > 0 ? FRONT : (FRONT + BACK) / 2
+  let y = units > 0 ? front : (front + back) / 2
   groups.forEach(({ role, rows }, g) => {
-    if (g > 0) y += pitch * ROLE_GAP
+    if (g > 0) y += pitch * gap
     const first = y
     const widest = Math.max(...rows.map((row) => row.length))
     const staggered = rows.some((row, r) => r > 0 && row.length === rows[r - 1].length)
@@ -194,7 +205,8 @@ export function formation(
       const shift = inRun ? (run % 2 === 0 ? -step / 4 : step / 4) : 0
       row.forEach((slot, i) => {
         const x = 50 + shift + (i - (row.length - 1) / 2) * step
-        const lean = 6 * ((x - 50) / 38) ** 2
+        // A crowded table curves less, so its rows still read as rows.
+        const lean = (crowded ? 3 : 6) * ((x - 50) / 38) ** 2
         const underBoss = g === 0 && r === 0 && Math.abs(x - 50) < 8 ? BELOW_BOSS : 0
         const spot = { x: round(x), y: round(y - lean + underBoss) }
         pins.push(
@@ -206,7 +218,7 @@ export function formation(
     })
     bands[role] = [round(first), round(y)]
   })
-  return { boss: { x: 50, y: 9 }, pins, length: round(length), bands }
+  return { boss: { x: 50, y: 9 }, pins, bands }
 }
 
 function round(n: number): number {
