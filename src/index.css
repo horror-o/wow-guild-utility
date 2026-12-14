@@ -1746,15 +1746,15 @@ button.roll-line[aria-pressed='true'] {
 .prop .shade {
   fill: var(--prop-shade);
 }
-/* Bark on the big Hyjal tree. */
+/* The big Hyjal pine: shaded bark and faint lines between its tiers. */
 .prop .bark {
   fill: var(--bark);
 }
-.prop .groove {
+.prop .line {
   fill: none;
-  stroke: var(--bark);
+  stroke: var(--prop-edge);
+  stroke-opacity: 0.35;
   stroke-width: 1px;
-  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 .prop.tall,
