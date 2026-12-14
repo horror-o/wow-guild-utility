@@ -114,6 +114,14 @@
   --water-1: #16303a;
   --water-2: #0d1c22;
   --water-3: #0a1316;
+  --moss: #4f6f3640;
+  --bank: #1f2b1c;
+  --tree: #2c4027;
+  --tree-shade: #1c2a19;
+  --tree-edge: #7d9b5c;
+  --trunk: #3a2a1c;
+  --wisp: #c4ec98;
+  --wisp-glow: #8fd45a4d;
   --ripple: #9fb7c070;
   --mist: #9fb7c01c;
   --paint: #c9a24a2e;
@@ -160,6 +168,14 @@
   --water-1: #7fa3a8;
   --water-2: #98b5b2;
   --water-3: #adc2b6;
+  --moss: #6f914a4d;
+  --bank: #8ea36a;
+  --tree: #6f8c4d;
+  --tree-shade: #566f3a;
+  --tree-edge: #3b5124;
+  --trunk: #7a5a36;
+  --wisp: #d4f08a;
+  --wisp-glow: #6aa52e66;
   --ripple: #2f5a6480;
   --mist: #ffffff38;
   --paint: #5a3c1a38;
@@ -1395,6 +1411,7 @@ button.roll-line[aria-pressed='true'] {
 
 .table-stage {
   --tilt: 50deg;
+  --tree-h: 44px;
   /* Headroom over the far end of the table, where Nessie stands. */
   --rise: 60px;
   /* Pieces rise out of the sand on a new raid. The first table of a session drops them in from above. */
@@ -1500,6 +1517,22 @@ button.roll-line[aria-pressed='true'] {
 .table-lines .loch {
   fill: url(#loch-water);
 }
+.table-lines .banks {
+  fill: var(--bank);
+  stroke: var(--shore);
+}
+.table-lines .meadow {
+  fill: var(--moss);
+}
+.table-lines .meadow .tufts {
+  fill: none;
+  stroke: var(--tree-edge);
+  stroke-opacity: 0.6;
+}
+.table-lines .meadow,
+.table-lines .banks {
+  animation: ink 0.6s ease-out both;
+}
 .table-lines .contours {
   fill: none;
   stroke: var(--contour);
@@ -1511,6 +1544,109 @@ button.roll-line[aria-pressed='true'] {
   fill: none;
   stroke: var(--ripple);
   stroke-opacity: 0.4;
+}
+/* Trees stand up off the table like the pieces do. */
+.forest {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.tree {
+  --h: calc(var(--tree-h) * var(--s));
+  position: absolute;
+  left: calc(var(--h) * -0.25);
+  bottom: 0;
+  width: calc(var(--h) * 0.5);
+  transform-origin: 50% 100%;
+  transform: rotateX(calc(-1 * var(--tilt)));
+}
+.tree.world {
+  left: calc(var(--h) * -0.645);
+  width: calc(var(--h) * 1.29);
+}
+.tree svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  animation: stand var(--pin-time) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.tree.flip {
+  transform: rotateX(calc(-1 * var(--tilt))) scaleX(-1);
+}
+.tree .leaf,
+.tree .trunk {
+  fill: var(--tree);
+  stroke: var(--tree-edge);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.tree .trunk {
+  fill: var(--trunk);
+}
+.tree .shade {
+  fill: var(--tree-shade);
+}
+.tree-shadow {
+  position: absolute;
+  --w: calc(var(--tree-h) * var(--s) * 0.55);
+  left: calc(var(--w) / -2);
+  top: calc(var(--w) / -6);
+  width: var(--w);
+  height: calc(var(--w) / 3);
+  border-radius: 50%;
+  background: radial-gradient(var(--ground-shadow), transparent 70%);
+}
+.tree-shadow.world {
+  --w: calc(var(--tree-h) * var(--s) * 0.9);
+}
+/* Hyjal's wisps. Each one rises out of the trees, glows, and fades. */
+.wisp-rise {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform-origin: 0 100%;
+  transform: rotateX(calc(-1 * var(--tilt)));
+}
+.wisp {
+  position: absolute;
+  left: -3px;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--wisp);
+  box-shadow:
+    0 0 6px 2px color-mix(in srgb, var(--wisp) 60%, transparent),
+    0 0 16px 6px var(--wisp-glow);
+  opacity: 0;
+  animation: wisp var(--time) ease-in-out var(--delay) infinite;
+}
+@keyframes wisp {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(10px, -34px) scale(1);
+  }
+  75% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-6px, -64px) scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wisp {
+    display: none;
+  }
 }
 /* Run up the left edge of the table, clear of the pins standing in front. */
 .table-paint span {
@@ -2845,6 +2981,7 @@ button.ledger-name:hover {
 @media (min-width: 1001px) {
   .table-stage {
     --rise: clamp(60px, 7.6vw, 110px);
+    --tree-h: clamp(44px, 3.82vw, 66px);
   }
   /* With the roll beside it the table is narrower, so it is shallower too, and the page fits on one screen.
      A week with nothing booked keeps the same table, so flipping weeks doesn't move the page either. */
@@ -3113,6 +3250,7 @@ button.ledger-name:hover {
   .table-stage {
     --tilt: 28deg;
     --rise: 68px;
+    --tree-h: 30px;
     min-height: calc(420px + var(--rise));
     perspective: 900px;
     perspective-origin: 50% var(--rise);
