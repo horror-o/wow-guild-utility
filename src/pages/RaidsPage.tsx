@@ -27,6 +27,7 @@ import {
   raidComposition,
   reserveList,
   rowWidth,
+  sceneFor,
   switchRoles,
   teamSummary,
 } from '../lib/raids'
@@ -191,7 +192,7 @@ export function RaidsPage() {
           preview={!raid}
           placeholders={heldKeys}
           waiting={loading && raids.length === 0}
-          theme={raid?.size === 20 ? 'hyjal' : undefined}
+          scene={sceneFor(raid?.size)}
         />
 
         <section className="raid-card" aria-live="polite">

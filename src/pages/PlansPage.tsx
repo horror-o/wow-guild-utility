@@ -25,7 +25,17 @@ import {
   planTeam,
   storedRole,
 } from '../lib/plans'
-import { classRoles, composition, formation, pinKey, playedRole, raidComposition, rowWidth, switchRoles } from '../lib/raids'
+import {
+  classRoles,
+  composition,
+  formation,
+  pinKey,
+  playedRole,
+  raidComposition,
+  rowWidth,
+  sceneFor,
+  switchRoles,
+} from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import { RAID_LENGTH_MS, dayKey, formatShortTime, localToday, monthName, weekStart, weekdayName } from '../lib/time'
 import type { Character, Raid, RaidPlan, RaidRole, SignupWithCharacter } from '../lib/types'
@@ -206,7 +216,7 @@ function Planner() {
           preview={!plan}
           placeholders={placeholders}
           waiting={loading}
-          theme={plan?.size === 20 ? 'hyjal' : undefined}
+          scene={sceneFor(plan?.size)}
         />
 
         <section className="raid-card" aria-live="polite">
