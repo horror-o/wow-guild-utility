@@ -325,8 +325,10 @@ function Planner() {
                       aria-current={p.id === plan?.id}
                       onClick={() => open(p.id)}
                     >
-                      <span className="peg">
-                        <span>{p.size}</span>
+                      <span className="peg-seat">
+                        <span className="peg">
+                          <span>{p.size}</span>
+                        </span>
                       </span>
                       <span className="plan-tab-name">{p.name}</span>
                       <span className="meta">
