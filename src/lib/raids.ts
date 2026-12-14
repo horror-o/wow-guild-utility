@@ -143,6 +143,8 @@ const BACK = 89
 const MIN_ROW = 12
 /** The gap between roles, in rows. */
 const ROLE_GAP = 1.6
+/** How far a front row pin straight below the boss stands back, so its name clears the ripples. */
+const BELOW_BOSS = 4
 
 /**
  * Lays the team out on the table: tanks nearest the boss, healers at the back.
@@ -193,7 +195,8 @@ export function formation(
       row.forEach((slot, i) => {
         const x = 50 + shift + (i - (row.length - 1) / 2) * step
         const lean = 6 * ((x - 50) / 38) ** 2
-        const spot = { x: round(x), y: round(y - lean) }
+        const underBoss = g === 0 && r === 0 && Math.abs(x - 50) < 8 ? BELOW_BOSS : 0
+        const spot = { x: round(x), y: round(y - lean + underBoss) }
         pins.push(
           slot
             ? { kind: 'player', role, signup: slot, ...spot }

@@ -6,7 +6,7 @@ import { Token } from '../components/Token'
 import { WeekGrid } from '../components/WeekGrid'
 import { markLook, weekSlots } from '../components/weekMarks'
 import { alternates, cycleStarts, cycleWeekOf, rowsIn, weekFromRows, type AvailabilityRow } from '../lib/availability'
-import { useMediaQuery, useNow } from '../lib/hooks'
+import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isOfficer } from '../lib/permissions'
 import { firstCharacter, isNew, lastSeen, markSeen, pingSummary, pingsByDay, type AvailabilityPing } from '../lib/pings'
@@ -35,6 +35,7 @@ const LIMIT = 200
 type Who = Pick<Player, 'id' | 'display_name'>
 
 export function PingsPage() {
+  usePageTitle('Pings')
   const { player, loading } = useAuth()
   if (loading) return <PageLoading title="Pings" />
   if (!player || !isOfficer(player.role)) return <Navigate to="/" replace />
