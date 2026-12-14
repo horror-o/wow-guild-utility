@@ -72,6 +72,38 @@ do $$ begin
   assert pg_temp.pings() = 2, 'clearing the week pings';
 end $$;
 
+-- Splitting the week into two matching weeks is not a change.
+select pg_temp.wait(50);
+set role authenticated;
+select public.set_availability('[{"weekday": 4, "slot": 40}]'::jsonb);
+reset role;
+select pg_temp.wait(50);
+set role authenticated;
+select public.set_availability('[{"weekday": 4, "slot": 40}]'::jsonb, 'Australia/Adelaide',
+  '[{"weekday": 4, "slot": 40}]'::jsonb);
+reset role;
+do $$ begin
+  assert pg_temp.pings() = 3, 'two matching weeks are the same as one';
+end $$;
+
+-- Changing only Week B is a change.
+set role authenticated;
+select public.set_availability('[{"weekday": 4, "slot": 40}]'::jsonb, 'Australia/Adelaide',
+  '[{"weekday": 5, "slot": 40}]'::jsonb);
+reset role;
+do $$ begin
+  assert pg_temp.pings() = 4, 'a Week B change pings';
+end $$;
+
+-- And going back to one week drops Week B, which is a change too.
+select pg_temp.wait(50);
+set role authenticated;
+select public.set_availability('[{"weekday": 4, "slot": 40}]'::jsonb);
+reset role;
+do $$ begin
+  assert pg_temp.pings() = 5, 'dropping a different Week B pings';
+end $$;
+
 -- Only the GM and officers see pings, and nobody writes them by hand.
 set role authenticated;
 do $$ begin
@@ -95,7 +127,7 @@ end $$;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000041', false);
 do $$ begin
-  assert (select count(*) from public.availability_pings) = 2, 'officers see every ping';
+  assert (select count(*) from public.availability_pings) = 5, 'officers see every ping';
   begin
     delete from public.availability_pings;
     raise exception 'FAIL: officer deleted pings';
@@ -107,7 +139,7 @@ end $$;
 select public.set_availability('[{"weekday": 1, "slot": 40}]'::jsonb);
 do $$ begin
   assert (select count(*) from public.availability
-    where player_id = '00000000-0000-0000-0000-000000000043') = 0, 'member week untouched by officer save';
+    where player_id = '00000000-0000-0000-0000-000000000043') = 1, 'member week untouched by officer save';
   assert (select count(*) from public.availability
     where player_id = '00000000-0000-0000-0000-000000000041') = 1, 'officer saved their own week';
 end $$;

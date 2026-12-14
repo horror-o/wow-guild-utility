@@ -4,7 +4,7 @@ import { useAuth } from '../auth/context'
 import { Token } from '../components/Token'
 import { WeekGrid } from '../components/WeekGrid'
 import { markLook, weekSlots } from '../components/weekMarks'
-import { rowsIn, weekFromRows, type AvailabilityRow, type Week } from '../lib/availability'
+import { alternates, cycleStarts, cycleWeekOf, rowsIn, weekFromRows, type AvailabilityRow } from '../lib/availability'
 import { useMediaQuery, useNow } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isOfficer } from '../lib/permissions'
@@ -14,6 +14,7 @@ import {
   TIME_ZONE,
   addDays,
   formatClock,
+  formatWeek,
   localParts,
   localToday,
   monthName,
@@ -144,28 +145,38 @@ function PlayerWeek({
   who: { character?: Character; name: string }
   now: Date
 }) {
-  const [week, setWeek] = useState<Week | null>(null)
+  const [rows, setRows] = useState<AvailabilityRow[] | null>(null)
+  const thisWeek = weekStart(localToday(now))
+  const [tab, setTab] = useState<1 | 2>(() => cycleWeekOf(thisWeek))
 
   useEffect(() => {
     let stale = false
     void supabase
       .from('availability')
-      .select('player_id, weekday, slot, level, time_zone, updated_at')
+      .select('player_id, cycle_week, weekday, slot, level, time_zone, updated_at')
       .eq('player_id', playerId)
       .then(({ data }) => {
         if (stale) return
-        const rows = (data ?? []) as AvailabilityRow[]
-        setWeek(weekFromRows(rowsIn(rows, TIME_ZONE, weekStart(localToday()))))
+        setRows((data ?? []) as AvailabilityRow[])
       })
     return () => {
       stale = true
     }
   }, [playerId])
 
+  const split = alternates(rows ?? [])
+  const starts = cycleStarts(thisWeek)
+  const week =
+    rows === null
+      ? null
+      : split
+        ? weekFromRows(rowsIn(rows.filter((r) => r.cycle_week === tab), TIME_ZONE, starts[tab]))
+        : weekFromRows(rowsIn(rows, TIME_ZONE, thisWeek))
   const shown = week ?? new Map()
   const slots = weekSlots(shown, now)
   const free = [...shown.values()].filter((l) => l === 'free').length / 2
   const maybe = shown.size / 2 - free
+  const isThisWeek = (c: 1 | 2) => sameDay(starts[c], thisWeek)
 
   return (
     <section className="ping-player">
@@ -186,12 +197,31 @@ function PlayerWeek({
           )}
         </p>
       </header>
+      {split && (
+        <div className="cycle-tabs across" role="tablist" aria-label="Weeks">
+          {([1, 2] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="tab"
+              aria-selected={tab === c}
+              className="cycle-tab"
+              onClick={() => setTab(c)}
+            >
+              <span className="cycle-name">{c === 1 ? 'Week A' : 'Week B'}</span>
+              <span className="cycle-when">{isThisWeek(c) ? 'This week' : 'Next week'}</span>
+              <span className="cycle-dates">{formatWeek(starts[c])}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <WeekGrid
         className={`viewing${week === null ? ' waiting' : ''}`}
         look={markLook(shown, slots)}
         slots={slots}
-        today={weekdayOf(localToday(now))}
-        aria-label={`${who.name}'s usual raid week`}
+        today={!split || isThisWeek(tab) ? weekdayOf(localToday(now)) : undefined}
+        start={split ? starts[tab] : undefined}
+        aria-label={split ? `${who.name}'s ${tab === 1 ? 'Week A' : 'Week B'}` : `${who.name}'s usual raid week`}
       />
     </section>
   )

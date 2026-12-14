@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  alternates,
   bestStarts,
+  bothWeeks,
   buildPeople,
+  cycleStarts,
+  cycleWeekOf,
+  rowsForWeek,
   canFill,
   convertSlots,
   crowd,
@@ -40,7 +45,7 @@ function team(tanks: number, healers: number, damage: number): Person[] {
 
 function rows(people: Person[], weekday: number, from: number, to: number, level: Level = 'free'): AvailabilityRow[] {
   return people.flatMap((p) =>
-    Array.from({ length: to - from }, (_, i) => ({ player_id: p.id, weekday, slot: from + i, level, time_zone: ADL, updated_at: '' })),
+    Array.from({ length: to - from }, (_, i) => ({ player_id: p.id, cycle_week: 0 as const, weekday, slot: from + i, level, time_zone: ADL, updated_at: '' })),
   )
 }
 
@@ -132,7 +137,7 @@ describe('crowd', () => {
     const [a, b, c] = [person('a'), person('b'), person('c')]
     const index = guildWeek([
       ...rows([a, b, c], 4, 40, 46),
-      { player_id: 'b', weekday: 4, slot: 42, level: 'maybe' as const, time_zone: ADL, updated_at: '' },
+      { player_id: 'b', cycle_week: 0 as const, weekday: 4, slot: 42, level: 'maybe' as const, time_zone: ADL, updated_at: '' },
     ])
     // c leaves an hour early.
     index.get(slotKey(4, 45))?.delete('c')
@@ -270,4 +275,47 @@ describe('raid nights across midnight', () => {
     expect(windowLabel(4, 46, 6)).toBe('Thursday 11 pm to 2 am')
   })
 
+})
+
+describe('two week schedules', () => {
+  const row = (player_id: string, cycle_week: 0 | 1 | 2, slot: number, level: Level = 'free') => ({
+    player_id,
+    cycle_week,
+    weekday: 4,
+    slot,
+    level,
+    time_zone: ADL,
+  })
+
+  it('counts Week A from the raid week of 10 December 2026', () => {
+    expect(cycleWeekOf(WEEK)).toBe(1)
+    expect(cycleWeekOf({ y: 2026, m: 12, d: 16 })).toBe(1)
+    expect(cycleWeekOf({ y: 2026, m: 12, d: 17 })).toBe(2)
+    expect(cycleWeekOf({ y: 2026, m: 12, d: 24 })).toBe(1)
+    expect(cycleWeekOf({ y: 2027, m: 4, d: 1 })).toBe(1)
+    expect(cycleWeekOf({ y: 2026, m: 12, d: 9 })).toBe(2)
+  })
+
+  it('dates each week from the one it is now', () => {
+    expect(cycleStarts(WEEK)).toEqual({ 1: WEEK, 2: { y: 2026, m: 12, d: 17 } })
+    expect(cycleStarts({ y: 2026, m: 12, d: 17 })).toEqual({ 1: { y: 2026, m: 12, d: 24 }, 2: { y: 2026, m: 12, d: 17 } })
+  })
+
+  it('uses each player\'s matching week, and every week rows in both', () => {
+    const rows = [row('weekly', 0, 40), row('alt', 1, 40), row('alt', 2, 44)]
+    expect(alternates(rows)).toBe(true)
+    expect(alternates([row('weekly', 0, 40)])).toBe(false)
+    const a = rowsForWeek(rows, ADL, WEEK)
+    const b = rowsForWeek(rows, ADL, { y: 2026, m: 12, d: 17 })
+    expect(a.map((r) => `${r.player_id} ${r.slot}`)).toEqual(['weekly 40', 'alt 40'])
+    expect(b.map((r) => `${r.player_id} ${r.slot}`)).toEqual(['weekly 40', 'alt 44'])
+  })
+
+  it('counts someone in both weeks only where they are free in both', () => {
+    const a = guildWeek([row('weekly', 0, 40), row('alt', 1, 40), row('alt', 1, 41), row('half', 1, 40)])
+    const b = guildWeek([row('weekly', 0, 40), row('alt', 2, 40, 'maybe'), row('half', 2, 41)])
+    const both = bothWeeks(a, b)
+    expect(Object.fromEntries(both.get(slotKey(4, 40)) ?? [])).toEqual({ weekly: 'free', alt: 'maybe' })
+    expect(both.has(slotKey(4, 41))).toBe(false)
+  })
 })

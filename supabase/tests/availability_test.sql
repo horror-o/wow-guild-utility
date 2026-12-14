@@ -97,6 +97,25 @@ do $$ begin
   assert (select count(*) from public.availability) = 2, 'officer delete only touches their own rows';
 end $$;
 
+-- Two weeks: the first list is Week A, week_b is Week B.
+select public.set_availability('[{"weekday": 4, "slot": 40}]'::jsonb, 'Australia/Adelaide',
+  '[{"weekday": 4, "slot": 40}, {"weekday": 5, "slot": 41, "level": "maybe"}]'::jsonb);
+do $$ begin
+  assert (select count(*) from public.availability
+    where player_id = '00000000-0000-0000-0000-000000000021' and cycle_week = 1) = 1, 'one slot in Week A';
+  assert (select count(*) from public.availability
+    where player_id = '00000000-0000-0000-0000-000000000021' and cycle_week = 2) = 2, 'two slots in Week B';
+  assert not exists (select 1 from public.availability
+    where player_id = '00000000-0000-0000-0000-000000000021' and cycle_week = 0), 'no every week slots left';
+end $$;
+
+-- Back to one week.
+select public.set_availability('[{"weekday": 4, "slot": 40}]'::jsonb, 'Australia/Adelaide');
+do $$ begin
+  assert (select array_agg(distinct cycle_week) from public.availability
+    where player_id = '00000000-0000-0000-0000-000000000021') = array[0::smallint], 'one week again';
+end $$;
+
 -- Signed out visitors see nothing and can't save.
 reset role;
 set role anon;

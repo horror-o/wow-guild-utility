@@ -6,14 +6,16 @@ import { Token } from '../components/Token'
 import { WeekGrid } from '../components/WeekGrid'
 import {
   WEEK_ORDER,
+  alternates,
   bestStarts,
+  bothWeeks,
   buildPeople,
   canFill,
   crowd,
   guildWeek,
   gridHours,
   roleCounts,
-  rowsIn,
+  rowsForWeek,
   slotRange,
   windowLabel,
   type AvailabilityRow,
@@ -25,10 +27,11 @@ import { classKey } from '../lib/icons'
 import { canViewRoster } from '../lib/permissions'
 import { composition } from '../lib/raids'
 import { supabase } from '../lib/supabase'
-import { TIME_ZONE, dayKey, localToday, parseDayKey, weekStart, weekdayOf } from '../lib/time'
+import { TIME_ZONE, addDays, dayKey, formatWeek, localToday, parseDayKey, weekStart, weekdayOf } from '../lib/time'
 import type { Character, Player, RaidRole } from '../lib/types'
 
 type View = 'all' | RaidRole
+type Which = 'every' | 'this' | 'next'
 
 const SIZES = [10, 20]
 const LENGTHS = [4, 6, 8]
@@ -37,6 +40,11 @@ const VIEWS: { value: View; label: string }[] = [
   { value: 'tank', label: 'Tanks' },
   { value: 'healer', label: 'Healers' },
   { value: 'damage', label: 'Damage' },
+]
+const WHICH: { value: Which; label: string }[] = [
+  { value: 'every', label: 'Every week' },
+  { value: 'this', label: 'This week' },
+  { value: 'next', label: 'Next week' },
 ]
 const ROLE_ORDER: Record<RaidRole, number> = { tank: 0, healer: 1, damage: 2 }
 
@@ -73,6 +81,7 @@ export function BestTimesPage() {
   const [size, setSize] = useState(10)
   const [length, setLength] = useState(6)
   const [view, setView] = useState<View>('all')
+  const [which, setWhich] = useState<Which>('every')
   const [picked, setPicked] = useState<Spot | null>(null)
   const [hovered, setHovered] = useState<Spot | null>(null)
 
@@ -93,9 +102,17 @@ export function BestTimesPage() {
   const people = useMemo(() => buildPeople(players, characters), [players, characters])
   // Everyone entered their week in their own zone. Show it all in this device's.
   const weekKey = dayKey(weekStart(localToday(now)))
-  const week = useMemo(() => parseDayKey(weekKey) ?? weekStart(localToday()), [weekKey])
-  const local = useMemo(() => rowsIn(rows, TIME_ZONE, week), [rows, week])
-  const index = useMemo(() => guildWeek(local), [local])
+  const thisWeek = useMemo(() => parseDayKey(weekKey) ?? weekStart(localToday()), [weekKey])
+  const nextWeek = useMemo(() => addDays(thisWeek, 7), [thisWeek])
+  // Some people's weeks alternate. Every week counts them only where they are free in both.
+  const twoWeeks = useMemo(() => alternates(rows), [rows])
+  const shown: Which = twoWeeks ? which : 'every'
+  const week = shown === 'next' ? nextWeek : thisWeek
+  const index = useMemo(() => {
+    if (shown !== 'every') return guildWeek(rowsForWeek(rows, TIME_ZONE, week))
+    const first = guildWeek(rowsForWeek(rows, TIME_ZONE, thisWeek))
+    return twoWeeks ? bothWeeks(first, guildWeek(rowsForWeek(rows, TIME_ZONE, nextWeek))) : first
+  }, [rows, shown, week, thisWeek, nextWeek, twoWeeks])
   // The guild's raid hours, 9 am to 2 am in Adelaide, in this device's time.
   const range = useMemo(() => gridHours(TIME_ZONE, week), [week])
   const slots = useMemo(() => slotRange(range.first, range.last), [range])
@@ -163,6 +180,12 @@ export function BestTimesPage() {
       </header>
 
       <div className="best-tools">
+        {twoWeeks && (
+          <div className="tool">
+            <Segmented label="Week" options={WHICH} value={which} onChange={setWhich} />
+            {shown !== 'every' && <span className="tool-label">{formatWeek(week)}</span>}
+          </div>
+        )}
         <Segmented label="Team" options={SIZES.map((s) => ({ value: s, label: String(s) }))} value={size} onChange={setSize} />
         <Segmented
           label="Raid length"
@@ -178,7 +201,8 @@ export function BestTimesPage() {
           className="heat"
           look={look}
           slots={slots}
-          today={weekdayOf(localToday(now))}
+          today={shown === 'next' ? undefined : weekdayOf(localToday(now))}
+          start={shown === 'every' ? undefined : week}
           window={focus ? { ...focus, length: focusLength } : null}
           onCell={(weekday, slot) =>
             setPicked((p) => (p && p.weekday === weekday && p.slot === slot ? null : { weekday, slot }))

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  zoneLabel,
   addDays,
   countdown,
   formatRaidTime,
@@ -93,5 +94,23 @@ describe('countdown', () => {
   it('shows a raid as under way for four hours', () => {
     expect(countdown(start, new Date('2026-12-11T10:00:00Z'))).toEqual({ state: 'live' })
     expect(countdown(start, new Date('2026-12-11T13:30:00Z'))).toEqual({ state: 'over' })
+  })
+})
+
+describe('zoneLabel', () => {
+  const summer = new Date('2026-12-10T10:00:00Z')
+  const winter = new Date('2026-07-10T10:00:00Z')
+  it('names Australian zones with daylight saving', () => {
+    expect(zoneLabel(summer, 'Australia/Adelaide')).toBe('ACDT (UTC+10:30)')
+    expect(zoneLabel(winter, 'Australia/Adelaide')).toBe('ACST (UTC+9:30)')
+    expect(zoneLabel(summer, 'Australia/Perth')).toBe('AWST (UTC+8)')
+    expect(zoneLabel(summer, 'Australia/Sydney')).toBe('AEDT (UTC+11)')
+  })
+  it('names American zones', () => {
+    expect(zoneLabel(summer, 'America/Los_Angeles')).toBe('PST (UTC-8)')
+  })
+  it('falls back to the offset', () => {
+    expect(zoneLabel(summer, 'Asia/Singapore')).toBe('UTC+8')
+    expect(zoneLabel(summer, 'Europe/London')).toBe('UTC')
   })
 })
