@@ -32,10 +32,30 @@ export function Ground({ scene }: { scene?: Scene }) {
       </g>
     )
   }
+  if (scene === 'onyxia') {
+    return (
+      <g className="ground scorch">
+        <path d="M0 12H100V24C92 27 84 24 76 27S62 31 54 30 42 33 34 27 22 29 10 30 0 27Z" />
+        <path className="fissure-glow" vectorEffect="non-scaling-stroke" d={FISSURES} />
+        <path className="fissure" vectorEffect="non-scaling-stroke" d={FISSURES} />
+      </g>
+    )
+  }
   return null
 }
 
-/** The loch and its banks. Frozen over in the Barrow Deeps, where the boss has broken through. */
+/** Cracks in the floor with the lava showing through, out at the sides and corners. */
+const FISSURES = [
+  'M0 36L2.5 39 2 43 4.5 47 3.5 52 5.5 56',
+  'M2 43L0.5 45',
+  'M100 46L97.5 49 98.5 53 96 57 97 62 95.5 65',
+  'M98.5 53L100 55',
+  'M0 90L3 92.5 5.5 92 8 95.5 9 100',
+  'M5.5 92L6.5 89.5',
+  'M100 80L97.5 82.5 98.5 85',
+].join('')
+
+/** The loch and its banks. Frozen over in the Barrow Deeps, where the boss has broken through, and molten in Onyxia's Lair. */
 export function Lake({ scene }: { scene?: Scene }) {
   if (scene === 'barrow') {
     return (
@@ -52,6 +72,18 @@ export function Lake({ scene }: { scene?: Scene }) {
       </>
     )
   }
+  if (scene === 'onyxia') {
+    return (
+      <>
+        <path className="loch lava" d={LOCH} />
+        <path className="crust" vectorEffect="non-scaling-stroke" d={CRUST} />
+        <g className="banks basalt">
+          <path vectorEffect="non-scaling-stroke" d="M0 0H34L30 3 25 4 21 7 14 7 8 10 3 10 0 13Z" />
+          <path vectorEffect="non-scaling-stroke" d="M100 0H66L70 2 74 5 80 5 86 7 92 7 96 9 100 12Z" />
+        </g>
+      </>
+    )
+  }
   return (
     <>
       <path className="loch" d={LOCH} />
@@ -65,12 +97,16 @@ export function Lake({ scene }: { scene?: Scene }) {
   )
 }
 
-/** Swell on open water. With the far banks wooded it keeps clear of them, and ice has none. */
+/** Swell on open water. With the far banks wooded it keeps clear of them. Ice and lava have none. */
 export function Swell({ scene }: { scene?: Scene }) {
-  if (scene === 'barrow') return null
+  if (scene === 'barrow' || scene === 'onyxia') return null
   const d = scene === 'hyjal' ? 'M14 12h6M36 8h5M58 4h6M76 11h6M88 14h4' : 'M16 9h7M30 13h5M66 6h8M80 12h6M88 5h5'
   return <path className="swell" vectorEffect="non-scaling-stroke" d={d} />
 }
+
+/** Plates of cooled rock floating on the lava, clear of the boss. */
+const CRUST =
+  'M8 13.5L11.5 12.8 12.6 15 9.6 16.2 7.4 15.4ZM18 15.2L21 14.6 22.2 16.4 19.2 17.2ZM24.5 11L28.8 10.2 30.6 12.6 27 14 24 13ZM35.5 9.4L39 8.8 40 11 36.8 11.8ZM60.5 12.6L64.4 12 65.6 14.2 62 15.2ZM74.5 12.4L78.6 11.6 80.2 14 76.6 15.4 74 14.6ZM85 13.6L88 13.2 88.8 15.2 85.8 15.8Z'
 
 /** Where the boss broke up through the ice. */
 const HOLE =
@@ -108,7 +144,7 @@ const TUFTS = [
   .map(([x, y]) => `M${x} ${y}l.3-1.4M${x + 0.5} ${y}l0-1.8M${x + 1} ${y}l-.3-1.3`)
   .join('')
 
-type Kind = 'tall' | 'squat' | 'world' | 'crag' | 'spire' | 'boulder' | 'crystal' | 'skull'
+type Kind = 'tall' | 'squat' | 'world' | 'crag' | 'spire' | 'boulder' | 'crystal' | 'skull' | 'eggs'
 interface Piece {
   x: number
   y: number
@@ -170,6 +206,25 @@ const PIECES: Record<Scene, Piece[]> = {
     { x: 2, y: 27, s: 0.5, kind: 'crystal', flip: true },
     { x: 85, y: 97, s: 0.32, kind: 'skull' },
   ],
+  onyxia: [
+    { x: 31, y: 1, s: 0.6, kind: 'boulder' },
+    { x: 68, y: 1, s: 0.75, kind: 'spire', flip: true },
+    { x: 26, y: 2, s: 0.85, kind: 'spire' },
+    { x: 73, y: 2.5, s: 0.5, kind: 'eggs', flip: true },
+    { x: 10, y: 2.5, s: 1.7, kind: 'crag', flip: true },
+    { x: 84, y: 2.5, s: 1.55, kind: 'crag' },
+    { x: 20, y: 4.5, s: 0.55, kind: 'eggs' },
+    { x: 95, y: 4, s: 1.3, kind: 'spire', flip: true },
+    { x: 3.5, y: 5, s: 1.2, kind: 'spire' },
+    { x: 78.5, y: 5.5, s: 0.65, kind: 'boulder' },
+    { x: 15, y: 7, s: 0.7, kind: 'boulder', flip: true },
+    { x: 90.5, y: 7.5, s: 0.5, kind: 'eggs' },
+    { x: 6, y: 9.5, s: 0.45, kind: 'eggs', flip: true },
+    { x: 97, y: 20, s: 0.45, kind: 'eggs', flip: true },
+    { x: 2.5, y: 21, s: 1, kind: 'spire' },
+    { x: 94.5, y: 22.5, s: 0.55, kind: 'boulder' },
+    { x: 5, y: 24, s: 0.38, kind: 'eggs' },
+  ],
 }
 
 /** Motes over the table: where each starts, how long one takes, and when it begins. */
@@ -200,11 +255,24 @@ const MOTES: Record<Scene, number[][]> = {
     [36, 58, 12, 8],
     [78, 88, 14, 5],
   ],
+  // Embers lift off the lava and out of the cracks in the floor.
+  onyxia: [
+    [14, 15, 7, 0],
+    [27, 12, 8, 3],
+    [36, 16, 6.5, 5.5],
+    [63, 14, 7.5, 1.5],
+    [77, 13, 8, 4],
+    [87, 15, 6.5, 6.5],
+    [3, 45, 7, 2],
+    [97, 56, 8, 5],
+    [6, 94, 7.5, 3.5],
+    [55, 6, 9, 7],
+  ],
 }
 
 /** The pieces standing on the table, and the motes drifting over it. */
 export function Scenery({ scene }: { scene: Scene }) {
-  const mote = scene === 'hyjal' ? 'wisp' : 'flake'
+  const mote = { hyjal: 'wisp', barrow: 'flake', onyxia: 'ember' }[scene]
   return (
     <div className={`scenery ${scene}`} aria-hidden="true">
       {MOTES[scene].map(([x, y, time, delay]) => (
@@ -294,6 +362,18 @@ function Drawing({ kind }: { kind: Kind }) {
           <path className="shade" d="M20.5 26L26 38V78H20.5Z" />
           <path className="shade" d="M32 45L37 53 35 78H31.5Z" />
           <path className="glint" d="M17.5 40V60M5.5 58V66" />
+        </svg>
+      )
+    case 'eggs':
+      return (
+        <svg viewBox="0 40 60 40">
+          <ellipse className="body" cx="31" cy="61" rx="11" ry="17" />
+          <path className="shade" d="M31 44A11 17 0 0 1 31 78A7 17 0 0 0 31 44Z" />
+          <ellipse className="body" cx="15" cy="65" rx="10" ry="13.5" />
+          <path className="shade" d="M15 51.5A10 13.5 0 0 1 15 78.5A6.5 13.5 0 0 0 15 51.5Z" />
+          <ellipse className="body" cx="45" cy="67" rx="9" ry="11.5" />
+          <path className="shade" d="M45 55.5A9 11.5 0 0 1 45 78.5A6 11.5 0 0 0 45 55.5Z" />
+          <path className="vein" d="M27 52C30 56 28 60 32 64M11 60C14 63 12 66 16 69M42 62C45 64 44 68 47 70" />
         </svg>
       )
     case 'skull':

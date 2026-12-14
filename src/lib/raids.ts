@@ -133,12 +133,13 @@ export interface Formation {
 
 /** Where the first and last rows sit on the table. */
 /** How the table is dressed for a raid. */
-export type Scene = 'hyjal' | 'barrow'
+export type Scene = 'hyjal' | 'barrow' | 'onyxia'
 
-/** A 20 is laid out on the slopes of Hyjal and a 10 in the Barrow Deeps. Other sizes get the plain table. */
+/** A 10 is laid out in the Barrow Deeps, a 20 on the slopes of Hyjal and a 40 in Onyxia's Lair. Other sizes get the plain table. */
 export function sceneFor(size: number | undefined): Scene | undefined {
-  if (size === 20) return 'hyjal'
   if (size === 10) return 'barrow'
+  if (size === 20) return 'hyjal'
+  if (size === 40) return 'onyxia'
   return undefined
 }
 

@@ -141,6 +141,25 @@
   --flake-glow: #cfe6f0;
   --bone: #cfc3a8;
   --bone-shade: #5e5444;
+  --ash-far: #2e1710;
+  --ash-mid: #17110e;
+  --ash-near: #120e0c;
+  --lava-1: #e0702a;
+  --lava-2: #8f2a10;
+  --lava-3: #3e0e06;
+  --lava-seam: #ff8a3a;
+  --lava-ripple: #ffc27a99;
+  --lava-haze: #ff6a2a1a;
+  --crust: #1c0f0b;
+  --soot: #0000004d;
+  --basalt: #221a17;
+  --basalt-shade: #161110;
+  --basalt-edge: #a0563a;
+  --egg: #2c1f1d;
+  --egg-shade: #1b1312;
+  --egg-edge: #8c5638;
+  --ember: #ffcf7a;
+  --ember-glow: #ff6a1a80;
   --ripple: #9fb7c070;
   --mist: #9fb7c01c;
   --paint: #c9a24a2e;
@@ -214,6 +233,25 @@
   --flake-glow: #4f7987;
   --bone: #efe6d2;
   --bone-shade: #7a6a52;
+  --ash-far: #a98a74;
+  --ash-mid: #c1b09f;
+  --ash-near: #cdc0b0;
+  --lava-1: #f6cf94;
+  --lava-2: #eba062;
+  --lava-3: #d47c46;
+  --lava-seam: #c8561e;
+  --lava-ripple: #8f2a0a99;
+  --lava-haze: #ff8a4a1f;
+  --crust: #8a5a40;
+  --soot: #3a28201f;
+  --basalt: #5f514a;
+  --basalt-shade: #4a3e38;
+  --basalt-edge: #8f3e1e;
+  --egg: #6a5048;
+  --egg-shade: #574038;
+  --egg-edge: #3a2620;
+  --ember: #ffb24a;
+  --ember-glow: #c8460f80;
   --ripple: #2f5a6480;
   --mist: #ffffff38;
   --paint: #5a3c1a38;
@@ -1588,6 +1626,40 @@ button.roll-line[aria-pressed='true'] {
   stroke: var(--ice-edge);
   stroke-opacity: 0.5;
 }
+/* Onyxia's Lair: scorched rock round a lake of lava. */
+.table-stage.onyxia {
+  --table-far: var(--ash-far);
+  --table-mid: var(--ash-mid);
+  --table-near: var(--ash-near);
+  --ripple: var(--lava-ripple);
+  --mist: var(--lava-haze);
+}
+.table-lines .scorch {
+  fill: var(--soot);
+}
+.table-lines .fissure,
+.table-lines .fissure-glow {
+  fill: none;
+  stroke: var(--lava-seam);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.table-lines .fissure-glow {
+  stroke-width: 4px;
+  stroke-opacity: 0.25;
+}
+.table-lines .loch.lava {
+  fill: url(#loch-lava);
+}
+.table-lines .crust {
+  fill: var(--crust);
+  stroke: var(--lava-seam);
+  stroke-linejoin: round;
+}
+.table-lines .banks.basalt {
+  fill: var(--basalt);
+  stroke: var(--lava-seam);
+}
 .table-lines .loch.frozen {
   fill: url(#loch-ice);
 }
@@ -1686,6 +1758,31 @@ button.roll-line[aria-pressed='true'] {
   --prop-shade: var(--rock-shade);
   --prop-edge: var(--rock-edge);
 }
+.scenery.onyxia .prop.crag,
+.scenery.onyxia .prop.spire,
+.scenery.onyxia .prop.boulder {
+  --prop: var(--basalt);
+  --prop-shade: var(--basalt-shade);
+  --prop-edge: var(--basalt-edge);
+}
+.scenery.onyxia .prop .snow,
+.scenery.onyxia .prop .icicle {
+  display: none;
+}
+.prop.eggs {
+  left: calc(var(--h) * -0.75);
+  width: calc(var(--h) * 1.5);
+  --prop: var(--egg);
+  --prop-shade: var(--egg-shade);
+  --prop-edge: var(--egg-edge);
+}
+.prop .vein {
+  fill: none;
+  stroke: var(--lava-seam);
+  stroke-width: 1px;
+  stroke-opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+}
 .prop.crystal {
   --prop: var(--crystal);
   --prop-shade: var(--crystal-shade);
@@ -1728,11 +1825,12 @@ button.roll-line[aria-pressed='true'] {
   --w: calc(var(--tree-h) * var(--s) * 0.9);
 }
 .prop-shadow.crag,
+.prop-shadow.eggs,
 .prop-shadow.boulder,
 .prop-shadow.skull {
   --w: calc(var(--tree-h) * var(--s) * 0.9);
 }
-/* A few motes drift over the table: wisps rise out of Hyjal's trees, snow falls in the Barrow Deeps. */
+/* A few motes drift over the table: wisps rise out of Hyjal's trees, snow falls in the Barrow Deeps, embers lift off Onyxia's lava. */
 .drift {
   position: absolute;
   left: 0;
@@ -1741,7 +1839,8 @@ button.roll-line[aria-pressed='true'] {
   transform: rotateX(calc(-1 * var(--tilt)));
 }
 .wisp,
-.flake {
+.flake,
+.ember {
   position: absolute;
   left: -3px;
   bottom: 0;
@@ -1806,9 +1905,44 @@ button.roll-line[aria-pressed='true'] {
     transform: translate(3px, 0);
   }
 }
+.ember {
+  left: -1.5px;
+  width: 3px;
+  height: 3px;
+  background: var(--ember);
+  box-shadow:
+    0 0 4px 1px var(--ember-glow),
+    0 0 10px 3px color-mix(in srgb, var(--ember-glow) 50%, transparent);
+  animation: ember var(--time) ease-out var(--delay) infinite;
+}
+@keyframes ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  10% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.6;
+    transform: translate(5px, -30px);
+  }
+  50% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.5;
+    transform: translate(-3px, -64px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(2px, -90px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .wisp,
-  .flake {
+  .flake,
+  .ember {
     display: none;
   }
 }

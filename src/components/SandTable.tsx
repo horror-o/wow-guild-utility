@@ -95,6 +95,13 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
                   <stop offset="1" stopColor="var(--ice-3)" />
                 </radialGradient>
               )}
+              {scene === 'onyxia' && (
+                <radialGradient id="loch-lava" cx="50%" cy="10%" r="65%">
+                  <stop offset="0" stopColor="var(--lava-1)" />
+                  <stop offset="0.5" stopColor="var(--lava-2)" />
+                  <stop offset="1" stopColor="var(--lava-3)" />
+                </radialGradient>
+              )}
             </defs>
             <Ground scene={scene} />
             <Lake scene={scene} />
