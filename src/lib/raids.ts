@@ -206,7 +206,9 @@ export function formation(
     const first = y
     const widest = Math.max(...rows.map((row) => row.length))
     const staggered = rows.some((row, r) => r > 0 && row.length === rows[r - 1].length)
-    const step = widest > 1 ? Math.min(widest <= 3 ? (perRow <= 3 ? 32 : 24) : 18, 76 / (widest - (staggered ? 0.5 : 1))) : 0
+    // Narrow rows (phones, up to 4 a row) spread out as far as the table allows. Wide rows keep a set step.
+    const most = perRow <= 4 ? 32 : widest <= 3 ? 24 : 18
+    const step = widest > 1 ? Math.min(most, 76 / (widest - (staggered ? 0.5 : 1))) : 0
     let run = 0
     rows.forEach((row, r) => {
       if (r > 0) y += pitch
