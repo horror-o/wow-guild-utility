@@ -189,6 +189,7 @@ export function RaidsPage() {
           leaderId={raid?.leader_id ?? null}
           preview={!raid}
           placeholders={heldKeys}
+          waiting={loading && raids.length === 0}
         />
 
         <section className="raid-card" aria-live="polite">

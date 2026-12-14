@@ -18,10 +18,15 @@ interface Props {
   preview?: boolean
   /** Places held by a placeholder of a class rather than a character, by pin key. */
   placeholders?: ReadonlySet<string>
+  /**
+   * The page is still loading its first raid. The table waits off the stage,
+   * so it lays itself down once, for the raid that loads, and not again.
+   */
+  waiting?: boolean
 }
 
 /** The raid laid out on a tilted table: the boss in the loch at the far end, tanks, then damage, then healers. */
-export function SandTable({ formation, selected, onSelect, leaderId, preview, placeholders }: Props) {
+export function SandTable({ formation, selected, onSelect, leaderId, preview, placeholders, waiting }: Props) {
   const { boss, pins, length, bands } = formation
   const at = (spot: Spot): CSSProperties => ({ left: `${spot.x}%`, top: `${spot.y / length}%` })
   const tanks = pins.filter((p) => p.kind === 'player' && p.role === 'tank')
@@ -38,99 +43,101 @@ export function SandTable({ formation, selected, onSelect, leaderId, preview, pl
     <div className={`table-stage${pins.length > 20 ? ' big-raid' : ''}`} style={{ '--length': length } as CSSProperties}>
       <div className="table-mist" aria-hidden="true" />
       <div className="table-fog" aria-hidden="true" />
-      <div className="table-plane">
-        <div className="table-grid" aria-hidden="true" />
-        <svg className="table-lines" viewBox={`0 0 100 ${100 * length}`} preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <radialGradient id="loch-water" cx="50%" cy="20%" r="70%">
-              <stop offset="0" stopColor="var(--water-1)" />
-              <stop offset="0.6" stopColor="var(--water-2)" />
-              <stop offset="1" stopColor="var(--water-3)" />
-            </radialGradient>
-          </defs>
-          <path className="loch" d={LOCH} />
-          <g className="contours">
-            <path vectorEffect="non-scaling-stroke" d="M0 18C8 22 12 21 22 21S40 27 48 23 60 18 70 20 88 22 100 17" />
-            <path vectorEffect="non-scaling-stroke" d="M0 23C9 27 14 25 23 26S40 31 49 28 62 23 71 25 89 27 100 22" />
-            <path vectorEffect="non-scaling-stroke" d="M0 30C10 34 16 31 25 32S41 37 50 34 63 30 72 32 90 33 100 29" />
-            <g transform={`translate(0 ${100 * (length - 1)})`}>
-              <path vectorEffect="non-scaling-stroke" d="M0 70C14 62 24 76 38 72S60 64 72 70 92 78 100 72" />
-              <path vectorEffect="non-scaling-stroke" d="M0 80C12 74 26 86 40 82S62 75 74 80 90 88 100 83" />
+      {!waiting && (
+        <div className="table-plane">
+          <div className="table-grid" aria-hidden="true" />
+          <svg className="table-lines" viewBox={`0 0 100 ${100 * length}`} preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="loch-water" cx="50%" cy="20%" r="70%">
+                <stop offset="0" stopColor="var(--water-1)" />
+                <stop offset="0.6" stopColor="var(--water-2)" />
+                <stop offset="1" stopColor="var(--water-3)" />
+              </radialGradient>
+            </defs>
+            <path className="loch" d={LOCH} />
+            <g className="contours">
+              <path vectorEffect="non-scaling-stroke" d="M0 18C8 22 12 21 22 21S40 27 48 23 60 18 70 20 88 22 100 17" />
+              <path vectorEffect="non-scaling-stroke" d="M0 23C9 27 14 25 23 26S40 31 49 28 62 23 71 25 89 27 100 22" />
+              <path vectorEffect="non-scaling-stroke" d="M0 30C10 34 16 31 25 32S41 37 50 34 63 30 72 32 90 33 100 29" />
+              <g transform={`translate(0 ${100 * (length - 1)})`}>
+                <path vectorEffect="non-scaling-stroke" d="M0 70C14 62 24 76 38 72S60 64 72 70 92 78 100 72" />
+                <path vectorEffect="non-scaling-stroke" d="M0 80C12 74 26 86 40 82S62 75 74 80 90 88 100 83" />
+              </g>
             </g>
-          </g>
-          <path className="swell" vectorEffect="non-scaling-stroke" d="M16 9h7M30 13h5M66 6h8M80 12h6M88 5h5" />
-          {heal && <path className="heal" vectorEffect="non-scaling-stroke" d={heal} />}
-          {threat && <path className="threat" vectorEffect="non-scaling-stroke" d={threat} />}
-          {focus && <path className="focus" vectorEffect="non-scaling-stroke" d={focus} />}
-        </svg>
+            <path className="swell" vectorEffect="non-scaling-stroke" d="M16 9h7M30 13h5M66 6h8M80 12h6M88 5h5" />
+            {heal && <path className="heal" vectorEffect="non-scaling-stroke" d={heal} />}
+            {threat && <path className="threat" vectorEffect="non-scaling-stroke" d={threat} />}
+            {focus && <path className="focus" vectorEffect="non-scaling-stroke" d={focus} />}
+          </svg>
 
-        <div className="table-paint" aria-hidden="true">
-          {(['tank', 'damage', 'healer'] as const).map((role) => {
-            const band = bands[role]
-            if (!band) return null
+          <div className="table-paint" aria-hidden="true">
+            {(['tank', 'damage', 'healer'] as const).map((role) => {
+              const band = bands[role]
+              if (!band) return null
+              return (
+                <span key={role} style={{ top: `${(band[0] + band[1]) / 2 / length}%` }}>
+                  {PAINT[role]}
+                </span>
+              )
+            })}
+          </div>
+          <Compass />
+
+          {pins.length > 0 && (
+            <div className="table-spot" style={at(boss)}>
+              <span className="ripple" aria-hidden="true" />
+              <span className="ripple late" aria-hidden="true" />
+              <div className="standee boss">
+                <div className="boss-seal" role="img" aria-label="Boss">
+                  <BossIcon />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {pins.map((pin, i) => {
+            const key = pinKey(pin)
+            const on = key === selected
+            const player = pin.kind === 'player' ? pin.signup : null
+            const lead = Boolean(player && leaderId && player.player_id === leaderId)
+            const maybe = player?.answer === 'maybe'
+            const stand = Boolean(player && placeholders?.has(key))
+            const label = stand
+              ? player!.character.name === player!.character.class
+                ? `Placeholder ${player!.character.class}, ${ROLE_WORDS[pin.role]}`
+                : `${player!.character.name}, not signed up, ${player!.character.class} ${ROLE_WORDS[pin.role]}`
+              : player
+              ? `${player.character.name}, ${player.character.spec ? player.character.spec + ' ' : ''}${player.character.class}${lead ? ', raid leader' : ''}${maybe ? ', maybe' : ''}`
+              : `Open place, ${ROLE_WORDS[pin.role]} wanted`
             return (
-              <span key={role} style={{ top: `${(band[0] + band[1]) / 2 / length}%` }}>
-                {PAINT[role]}
-              </span>
+              <div key={key} className={`table-spot${on ? ' selected' : ''}`} style={at(pin)}>
+                <span className="table-shadow" aria-hidden="true" />
+                <div className="standee">
+                  <button
+                    type="button"
+                    className={`pin${on ? ' selected' : ''}${stand ? ' placeholder' : ''}`}
+                    data-class={player ? classKey(player.character.class) : undefined}
+                    style={{ '--delay': `${(0.55 + i * 0.05).toFixed(2)}s` } as CSSProperties}
+                    aria-label={label}
+                    aria-pressed={on}
+                    disabled={preview}
+                    onClick={() => onSelect(key)}
+                  >
+                    <span className="pin-lift">
+                      <span className="pin-name">
+                        {lead && <Crown />}
+                        <span className="pin-label">{player ? firstName(player.character.name) : 'Open'}</span>
+                      </span>
+                      <Token className={player?.character.class} role={pin.role} lead={lead} maybe={maybe} ghost={stand} />
+                      <span className="pin-stake" />
+                    </span>
+                  </button>
+                </div>
+              </div>
             )
           })}
         </div>
-        <Compass />
-
-        {pins.length > 0 && (
-          <div className="table-spot" style={at(boss)}>
-            <span className="ripple" aria-hidden="true" />
-            <span className="ripple late" aria-hidden="true" />
-            <div className="standee boss">
-              <div className="boss-seal" role="img" aria-label="Boss">
-                <BossIcon />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {pins.map((pin, i) => {
-          const key = pinKey(pin)
-          const on = key === selected
-          const player = pin.kind === 'player' ? pin.signup : null
-          const lead = Boolean(player && leaderId && player.player_id === leaderId)
-          const maybe = player?.answer === 'maybe'
-          const stand = Boolean(player && placeholders?.has(key))
-          const label = stand
-            ? player!.character.name === player!.character.class
-              ? `Placeholder ${player!.character.class}, ${ROLE_WORDS[pin.role]}`
-              : `${player!.character.name}, not signed up, ${player!.character.class} ${ROLE_WORDS[pin.role]}`
-            : player
-            ? `${player.character.name}, ${player.character.spec ? player.character.spec + ' ' : ''}${player.character.class}${lead ? ', raid leader' : ''}${maybe ? ', maybe' : ''}`
-            : `Open place, ${ROLE_WORDS[pin.role]} wanted`
-          return (
-            <div key={key} className={`table-spot${on ? ' selected' : ''}`} style={at(pin)}>
-              <span className="table-shadow" aria-hidden="true" />
-              <div className="standee">
-                <button
-                  type="button"
-                  className={`pin${on ? ' selected' : ''}${stand ? ' placeholder' : ''}`}
-                  data-class={player ? classKey(player.character.class) : undefined}
-                  style={{ '--delay': `${(0.55 + i * 0.05).toFixed(2)}s` } as CSSProperties}
-                  aria-label={label}
-                  aria-pressed={on}
-                  disabled={preview}
-                  onClick={() => onSelect(key)}
-                >
-                  <span className="pin-lift">
-                    <span className="pin-name">
-                      {lead && <Crown />}
-                      <span className="pin-label">{player ? firstName(player.character.name) : 'Open'}</span>
-                    </span>
-                    <Token className={player?.character.class} role={pin.role} lead={lead} maybe={maybe} ghost={stand} />
-                    <span className="pin-stake" />
-                  </span>
-                </button>
-              </div>
-            </div>
-          )
-        })}
-      </div>
+      )}
 
       {(tanks.length > 0 || healers.length > 0) && (
         <div className="table-legend" aria-hidden="true">
