@@ -5,15 +5,15 @@ export type RaidRole = 'tank' | 'healer' | 'damage'
 
 export interface Player {
   id: string
-  discord_id: string | null
   display_name: string
-  avatar_url: string | null
   role: AppRole
-  timezone: string
   /** False for a player the officers added who hasn't signed in yet. */
   has_login: boolean
   created_at: string
 }
+
+/** The player columns anyone can read. Discord ids are kept back. */
+export const PLAYER_COLUMNS = 'id, display_name, role, has_login, created_at'
 
 /** The Discord username officers expect a waiting player to sign in with. GM and officers only. */
 export interface WaitingPlayer {

@@ -11,7 +11,7 @@ import { downloadGuildData } from '../lib/downloadExport'
 import { usePageTitle } from '../lib/hooks'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
-import type { AppRole, Character, Player, PlayerNote, WaitingPlayer } from '../lib/types'
+import { PLAYER_COLUMNS, type AppRole, type Character, type Player, type PlayerNote, type WaitingPlayer } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
 import { useConfirm } from '../lib/useConfirm'
 
@@ -36,7 +36,7 @@ export function RosterPage() {
 
   const load = useCallback(async () => {
     const [p, c] = await Promise.all([
-      supabase.from('players').select('*').order('display_name'),
+      supabase.from('players').select(PLAYER_COLUMNS).order('display_name'),
       supabase.from('characters').select('*'),
     ])
     setPlayers(((p.data ?? []) as Player[]).sort((a, b) => a.display_name.localeCompare(b.display_name)))
