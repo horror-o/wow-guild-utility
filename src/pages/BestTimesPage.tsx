@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { RoleIcon } from '../components/Icons'
@@ -54,15 +54,19 @@ interface Spot {
   slot: number
 }
 
-/** Stone through ember red to gold as more people are free. */
-function heat(t: number): { style: CSSProperties; ink: string } {
-  if (t <= 0) return { style: {}, ink: '' }
-  const pct = (x: number) => `${Math.round(x * 100)}%`
-  const background =
-    t < 0.5
-      ? `color-mix(in oklab, var(--heat-1) ${pct(t / 0.5)}, var(--heat-0))`
-      : `color-mix(in oklab, var(--heat-2) ${pct((t - 0.5) / 0.5)}, var(--heat-1))`
-  return { style: { background }, ink: t < 0.3 ? 'ink-0' : t < 0.78 ? 'ink-1' : 'ink-2' }
+/** Cells come in five steps of red, counted against the busiest half hour. */
+const STEPS = 5
+
+/** 0 is nobody free. */
+function step(count: number, max: number): number {
+  return count <= 0 ? 0 : Math.min(STEPS, Math.ceil((count / max) * STEPS))
+}
+
+/** The smallest count in each step, for the key under the grid. */
+function stepStarts(max: number): number[] {
+  return Array.from({ length: STEPS }, (_, i) => Math.floor((i / STEPS) * max) + 1).filter(
+    (n, i, all) => n <= max && all.indexOf(n) === i,
+  )
 }
 
 function byRole(a: Person, b: Person): number {
@@ -164,11 +168,16 @@ export function BestTimesPage() {
   const look = (weekday: number, slot: number) => {
     const cell = cells.map.get(`${weekday}:${slot}`)
     if (!cell) return {}
-    const { style, ink } = heat(cell.count === 0 ? 0 : 0.14 + 0.86 * (cell.count / cells.max))
+    const band = step(cell.count, cells.max)
     const isFocus = focus && focus.weekday === weekday && focus.slot === slot
     return {
-      className: [ink, cell.team ? `team ${cell.team}` : '', isFocus ? 'focus' : ''].filter(Boolean).join(' '),
-      style,
+      className: [
+        band > 0 ? `step-${band}` : cell.maybe > 0 ? 'hatched' : '',
+        cell.team ? `team ${cell.team}` : '',
+        isFocus ? 'focus' : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
       state: `${cell.count} free${cell.maybe ? `, ${cell.maybe} if needed` : ''}${cell.team === 'yes' ? ', full team' : ''}`,
       content: cell.count > 0 || cell.maybe > 0 ? (
         <>
@@ -229,6 +238,20 @@ export function BestTimesPage() {
           aria-label="Who is free each half hour"
         />
         <p className="heat-key meta">
+          <span>
+            Free
+            <span className="heat-scale" aria-hidden="true">
+              {stepStarts(cells.max).map((n) => (
+                <span key={n} className={`step-${step(n, cells.max)}`}>
+                  {n}
+                </span>
+              ))}
+            </span>
+          </span>
+          <span>
+            <span className="hatch" aria-hidden="true" />
+            only if needed
+          </span>
           <span>
             <span className="key-diamond" aria-hidden="true" /> full team for the whole raid
           </span>

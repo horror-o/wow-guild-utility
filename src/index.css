@@ -167,12 +167,17 @@
   --card-shadow: 0 24px 50px #000000b0;
   --ground-shadow: #000000b0;
   --name-shadow: 0 1px 3px #000;
-  --heat-0: #2a1d15;
-  --heat-1: #9a2219;
-  --heat-2: #f2c766;
-  --heat-ink-0: #c9b9a2;
-  --heat-ink-1: #f6e7c2;
-  --heat-ink-2: #2a1608;
+  --heat-1: #2b1c17;
+  --heat-2: #47201a;
+  --heat-3: #6c231c;
+  --heat-4: #93291f;
+  --heat-5: #b83426;
+  --heat-ink-low: #b9a68c;
+  --heat-ink-mid: #efdcbc;
+  --heat-ink-high: #fbeed2;
+  --heat-hatch: #5a221c;
+  --heat-diamond: #f2c766;
+  --heat-diamond-ring: #140b08;
   color-scheme: dark;
 }
 
@@ -260,12 +265,17 @@
   --card-shadow: 0 18px 40px #4a2e1440;
   --ground-shadow: #4a2e1488;
   --name-shadow: 0 0 1px #f6ecd6, 0 0 3px #f6ecd6, 0 0 6px #f6ecd6cc;
-  --heat-0: #e3cfa8;
-  --heat-1: #b23a2c;
-  --heat-2: #4a0f0b;
-  --heat-ink-0: #4a3826;
-  --heat-ink-1: #fbefd2;
-  --heat-ink-2: #f6dc9a;
+  --heat-1: #efdfc9;
+  --heat-2: #e2bba2;
+  --heat-3: #cd8a72;
+  --heat-4: #ab4a3b;
+  --heat-5: #84211a;
+  --heat-ink-low: #5a4330;
+  --heat-ink-mid: #3a2416;
+  --heat-ink-high: #fbefd2;
+  --heat-hatch: #dbab95;
+  --heat-diamond: #c9932a;
+  --heat-diamond-ring: #fbf3e2;
   color-scheme: light;
 }
 
@@ -3135,18 +3145,63 @@ button.ledger-name:hover {
   font-size: var(--text-xs);
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
-  color: var(--heat-ink-0);
+  color: var(--heat-ink-low);
 }
-.heat .wg-cell.ink-1 {
-  color: var(--heat-ink-1);
+/* Five steps of tabard red. Filled cells keep a strip of ground each side, so columns hang like banners. */
+.heat .wg-cell[class*='step-'],
+.heat-scale > span {
+  background: var(--fill);
 }
-.heat .wg-cell.ink-2 {
-  color: var(--heat-ink-2);
+.heat .wg-cell[class*='step-'] {
+  box-shadow:
+    inset 2px 0 0 var(--bg),
+    inset -2px 0 0 var(--bg);
+}
+.heat .wg-cell[class*='step-']:hover {
+  box-shadow:
+    inset 2px 0 0 var(--bg),
+    inset -2px 0 0 var(--bg),
+    inset 0 0 0 1px var(--gold);
+}
+.step-1 {
+  --fill: var(--heat-1);
+}
+.step-2 {
+  --fill: var(--heat-2);
+}
+.step-3 {
+  --fill: var(--heat-3);
+}
+.step-4 {
+  --fill: var(--heat-4);
+}
+.step-5 {
+  --fill: var(--heat-5);
+}
+.heat .wg-cell.step-3,
+.heat-scale > .step-3 {
+  color: var(--heat-ink-mid);
+}
+.heat .wg-cell.step-4,
+.heat .wg-cell.step-5,
+.heat-scale > .step-4,
+.heat-scale > .step-5 {
+  color: var(--heat-ink-high);
+}
+/* Only if needed people: hatched like shading on a map. */
+.heat .wg-cell.hatched,
+.heat-key .hatch {
+  background: repeating-linear-gradient(135deg, var(--heat-hatch) 0 1px, transparent 1px 6px);
 }
 .heat .wg-cell .m {
   font-weight: 400;
   font-size: var(--text-2xs);
-  opacity: 0.8;
+  opacity: 0.85;
+}
+.heat .wg-cell.hatched .m {
+  padding: 0 3px;
+  background: var(--bg);
+  opacity: 1;
 }
 .heat .wg-cell.team::after,
 .key-diamond {
@@ -3154,8 +3209,8 @@ button.ledger-name:hover {
   width: 6px;
   height: 6px;
   transform: rotate(45deg);
-  background: var(--gold-bright);
-  box-shadow: 0 0 0 1px var(--bg);
+  background: var(--heat-diamond);
+  box-shadow: 0 0 0 1.5px var(--heat-diamond-ring);
 }
 .heat .wg-cell.team::after {
   position: absolute;
@@ -3164,8 +3219,10 @@ button.ledger-name:hover {
 }
 .heat .wg-cell.team.if-needed::after,
 .key-diamond.if-needed {
-  background: var(--bg);
-  box-shadow: inset 0 0 0 1px var(--gold-bright);
+  background: var(--heat-diamond-ring);
+  box-shadow:
+    inset 0 0 0 1.5px var(--heat-diamond),
+    0 0 0 1px var(--heat-diamond-ring);
 }
 .heat-key {
   display: flex;
@@ -3176,6 +3233,28 @@ button.ledger-name:hover {
 }
 .key-diamond {
   display: inline-block;
+}
+.heat-scale {
+  display: inline-flex;
+}
+.heat-scale > span {
+  color: var(--heat-ink-low);
+}
+.heat-scale > span,
+.heat-key .hatch {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 19px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.heat-key .hatch {
+  min-width: 28px;
+  border: 1px solid var(--line);
 }
 .heat-key > span {
   display: inline-flex;
