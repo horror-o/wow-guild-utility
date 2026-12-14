@@ -12,6 +12,8 @@ export function useTheme(): [Theme, () => void] {
   const toggle = useCallback(() => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
     document.documentElement.dataset.theme = next
+    // The phone's browser bar follows the page.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f3ecdd' : '#0c0b09')
     try {
       localStorage.setItem(KEY, next)
     } catch {

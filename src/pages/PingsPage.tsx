@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
+import { LoadingRule, PageLoading } from '../components/Loading'
 import { Token } from '../components/Token'
 import { WeekGrid } from '../components/WeekGrid'
 import { markLook, weekSlots } from '../components/weekMarks'
@@ -35,7 +36,7 @@ type Who = Pick<Player, 'id' | 'display_name'>
 
 export function PingsPage() {
   const { player, loading } = useAuth()
-  if (loading) return null
+  if (loading) return <PageLoading title="Pings" />
   if (!player || !isOfficer(player.role)) return <Navigate to="/" replace />
   return <PingLog me={player.id} />
 }
@@ -112,6 +113,7 @@ function PingLog({ me }: { me: string }) {
       <h1>Pings</h1>
       <div className="ledger">
         {error && <p className="error">{error}</p>}
+        {!loaded && <LoadingRule />}
         {loaded && pings.length === 0 && !error && <p className="hint">No pings yet.</p>}
         <ol className="plain">
           {groups.map((g) => (

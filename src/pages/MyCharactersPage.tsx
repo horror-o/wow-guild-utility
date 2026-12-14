@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { CharacterForm } from '../components/CharacterForm'
 import { CharacterBadge } from '../components/CharacterBadge'
+import { LoadingRule, PageLoading } from '../components/Loading'
 import {
   canAddCharacter,
   describeSaveError,
@@ -20,19 +21,21 @@ export function MyCharactersPage() {
   const [editing, setEditing] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState(false)
   const userId = session?.user.id
 
   const load = useCallback(async () => {
     if (!userId) return
     const { data } = await supabase.from('characters').select('*').eq('owner_id', userId)
     setCharacters(sortCharacters((data ?? []) as Character[]))
+    setLoaded(true)
   }, [userId])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  if (loading) return null
+  if (loading) return <PageLoading title="My characters" />
   if (!session) return <Navigate to="/" replace />
 
   async function add(input: CharacterInput): Promise<string | null> {
@@ -89,6 +92,7 @@ export function MyCharactersPage() {
         </p>
       )}
 
+      {!loaded && <LoadingRule />}
       <ul className="character-list">
         {characters.map((c) => (
           <li key={c.id} className="panel">
@@ -122,7 +126,7 @@ export function MyCharactersPage() {
         ))}
       </ul>
 
-      {canAddCharacter(characters.length) && (
+      {loaded && canAddCharacter(characters.length) && (
         <div className="panel">
           <h2>{characters.length === 0 ? 'Add your main' : 'Add a character'}</h2>
           <CharacterForm classes={classes} existing={characters} onSave={add} />

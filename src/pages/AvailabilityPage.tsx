@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
+import { PageLoading } from '../components/Loading'
 import { WeekGrid } from '../components/WeekGrid'
 import { markLook, weekSlots } from '../components/weekMarks'
 import {
@@ -168,7 +169,7 @@ export function AvailabilityPage() {
     }
   }, [endStroke])
 
-  if (loading) return null
+  if (loading) return <PageLoading title="Availability" />
   if (!session) return <Navigate to="/" replace />
   if (!canFillAvailability(player?.role)) {
     return (
@@ -298,7 +299,7 @@ export function AvailabilityPage() {
             ))}
           </div>
         )}
-        <p className="when-sum">
+        <p className="when-sum" style={loaded ? undefined : { visibility: 'hidden' }}>
           <span className="free-key" aria-hidden="true" /> {hours(week, 'free')} free
           <br />
           <span className="maybe-key" aria-hidden="true" /> {hours(week, 'maybe')} if needed
