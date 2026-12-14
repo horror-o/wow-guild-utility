@@ -9,6 +9,7 @@ import {
   raidComposition,
   reserveList,
   rowWidth,
+  sceneFor,
   stepComposition,
   teamSummary,
 } from './raids'
@@ -235,5 +236,17 @@ describe('role mix', () => {
     expect(switchRoles(druid('damage', {}, ['damage']))).toEqual(['damage'])
     // A switch made before the roles were narrowed stays on the list.
     expect(switchRoles(druid('damage', { role: 'tank' }, ['damage']))).toEqual(['damage', 'tank'])
+  })
+})
+
+describe('sceneFor', () => {
+  it('lays a 20 out on Hyjal and a 10 in the Barrow Deeps', () => {
+    expect(sceneFor(20)).toBe('hyjal')
+    expect(sceneFor(10)).toBe('barrow')
+  })
+
+  it('keeps the plain table for other sizes and while nothing is picked', () => {
+    expect(sceneFor(40)).toBeUndefined()
+    expect(sceneFor(undefined)).toBeUndefined()
   })
 })

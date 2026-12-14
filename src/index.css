@@ -122,6 +122,25 @@
   --trunk: #3a2a1c;
   --wisp: #c4ec98;
   --wisp-glow: #8fd45a4d;
+  --cave-far: #1e2a30;
+  --cave-mid: #14181b;
+  --cave-near: #111314;
+  --ice-1: #46697a;
+  --ice-2: #2f4c5a;
+  --ice-3: #223943;
+  --ice-crack: #cfe9f259;
+  --ice-edge: #bfe3ef;
+  --crystal: #2c4c5a;
+  --crystal-shade: #1f3842;
+  --rock: #2a2f33;
+  --rock-shade: #1c2023;
+  --rock-edge: #6f7a80;
+  --snow: #dbe9f01f;
+  --snow-cap: #dfeaf0;
+  --flake: #f2f7fa;
+  --flake-glow: #cfe6f0;
+  --bone: #cfc3a8;
+  --bone-shade: #5e5444;
   --ripple: #9fb7c070;
   --mist: #9fb7c01c;
   --paint: #c9a24a2e;
@@ -176,6 +195,25 @@
   --trunk: #7a5a36;
   --wisp: #d4f08a;
   --wisp-glow: #6aa52e66;
+  --cave-far: #9fb1b8;
+  --cave-mid: #bcc6c4;
+  --cave-near: #ccd1c7;
+  --ice-1: #eef6f8;
+  --ice-2: #d5e6ec;
+  --ice-3: #bed4dc;
+  --ice-crack: #5f86947a;
+  --ice-edge: #4f7987;
+  --crystal: #d3e7ee;
+  --crystal-shade: #a9c8d3;
+  --rock: #8e979b;
+  --rock-shade: #737c81;
+  --rock-edge: #4a5256;
+  --snow: #ffffffa6;
+  --snow-cap: #fbfdfe;
+  --flake: #ffffff;
+  --flake-glow: #4f7987;
+  --bone: #efe6d2;
+  --bone-shade: #7a6a52;
   --ripple: #2f5a6480;
   --mist: #ffffff38;
   --paint: #5a3c1a38;
@@ -1521,6 +1559,10 @@ button.roll-line[aria-pressed='true'] {
   fill: var(--bank);
   stroke: var(--shore);
 }
+.table-lines .ground,
+.table-lines .banks {
+  animation: ink 0.6s ease-out both;
+}
 .table-lines .meadow {
   fill: var(--moss);
 }
@@ -1529,9 +1571,42 @@ button.roll-line[aria-pressed='true'] {
   stroke: var(--tree-edge);
   stroke-opacity: 0.6;
 }
-.table-lines .meadow,
-.table-lines .banks {
-  animation: ink 0.6s ease-out both;
+/* The Barrow Deeps: a cold stone floor and a frozen loch. */
+.table-stage.barrow {
+  --table-far: var(--cave-far);
+  --table-mid: var(--cave-mid);
+  --table-near: var(--cave-near);
+}
+.table-stage.barrow .ripple {
+  display: none;
+}
+.table-lines .drifts,
+.table-lines .banks.snow {
+  fill: var(--snow);
+}
+.table-lines .banks.snow {
+  stroke: var(--ice-edge);
+  stroke-opacity: 0.5;
+}
+.table-lines .loch.frozen {
+  fill: url(#loch-ice);
+}
+.table-lines .cracks,
+.table-lines .sheen {
+  fill: none;
+  stroke: var(--ice-crack);
+}
+.table-lines .sheen {
+  stroke: var(--ice-edge);
+  stroke-opacity: 0.35;
+}
+.table-lines .ice-hole {
+  fill: var(--water-2);
+  stroke: var(--ice-edge);
+}
+.table-lines .floe {
+  fill: var(--ice-1);
+  stroke: var(--ice-edge);
 }
 .table-lines .contours {
   fill: none;
@@ -1545,14 +1620,14 @@ button.roll-line[aria-pressed='true'] {
   stroke: var(--ripple);
   stroke-opacity: 0.4;
 }
-/* Trees stand up off the table like the pieces do. */
-.forest {
+/* Scenery stands up off the table like the pieces do. */
+.scenery {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
   pointer-events: none;
 }
-.tree {
+.prop {
   --h: calc(var(--tree-h) * var(--s));
   position: absolute;
   left: calc(var(--h) * -0.25);
@@ -1561,35 +1636,85 @@ button.roll-line[aria-pressed='true'] {
   transform-origin: 50% 100%;
   transform: rotateX(calc(-1 * var(--tilt)));
 }
-.tree.world {
+.prop.world {
   left: calc(var(--h) * -0.645);
   width: calc(var(--h) * 1.29);
 }
-.tree svg {
+.prop.crag {
+  left: calc(var(--h) * -0.375);
+  width: calc(var(--h) * 0.75);
+}
+.prop.skull {
+  left: calc(var(--h) * -0.5);
+  width: var(--h);
+}
+.prop svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
   animation: stand var(--pin-time) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.tree.flip {
+.prop.flip {
   transform: rotateX(calc(-1 * var(--tilt))) scaleX(-1);
 }
-.tree .leaf,
-.tree .trunk {
-  fill: var(--tree);
-  stroke: var(--tree-edge);
+.prop .body,
+.prop .trunk {
+  fill: var(--prop);
+  stroke: var(--prop-edge);
   stroke-width: 1px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.tree .trunk {
+.prop .trunk {
   fill: var(--trunk);
 }
-.tree .shade {
-  fill: var(--tree-shade);
+.prop .shade {
+  fill: var(--prop-shade);
 }
-.tree-shadow {
+.prop.tall,
+.prop.squat,
+.prop.world {
+  --prop: var(--tree);
+  --prop-shade: var(--tree-shade);
+  --prop-edge: var(--tree-edge);
+}
+.prop.crag,
+.prop.spire,
+.prop.boulder {
+  --prop: var(--rock);
+  --prop-shade: var(--rock-shade);
+  --prop-edge: var(--rock-edge);
+}
+.prop.crystal {
+  --prop: var(--crystal);
+  --prop-shade: var(--crystal-shade);
+  --prop-edge: var(--ice-edge);
+}
+.prop.skull {
+  --prop: var(--bone);
+  --prop-shade: var(--bone-shade);
+  --prop-edge: var(--bone-shade);
+}
+.prop .snow {
+  fill: var(--snow-cap);
+}
+.prop .icicle {
+  fill: var(--ice-edge);
+}
+.prop .glint,
+.prop .crack {
+  fill: none;
+  stroke: var(--ice-edge);
+  stroke-width: 1px;
+  stroke-opacity: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+.prop .crack {
+  stroke: var(--bone-shade);
+  stroke-opacity: 1;
+}
+.prop-shadow {
   position: absolute;
   --w: calc(var(--tree-h) * var(--s) * 0.55);
   left: calc(var(--w) / -2);
@@ -1599,29 +1724,37 @@ button.roll-line[aria-pressed='true'] {
   border-radius: 50%;
   background: radial-gradient(var(--ground-shadow), transparent 70%);
 }
-.tree-shadow.world {
+.prop-shadow.world {
   --w: calc(var(--tree-h) * var(--s) * 0.9);
 }
-/* Hyjal's wisps. Each one rises out of the trees, glows, and fades. */
-.wisp-rise {
+.prop-shadow.crag,
+.prop-shadow.boulder,
+.prop-shadow.skull {
+  --w: calc(var(--tree-h) * var(--s) * 0.9);
+}
+/* A few motes drift over the table: wisps rise out of Hyjal's trees, snow falls in the Barrow Deeps. */
+.drift {
   position: absolute;
   left: 0;
   bottom: 0;
   transform-origin: 0 100%;
   transform: rotateX(calc(-1 * var(--tilt)));
 }
-.wisp {
+.wisp,
+.flake {
   position: absolute;
   left: -3px;
   bottom: 0;
   width: 6px;
   height: 6px;
   border-radius: 50%;
+  opacity: 0;
+}
+.wisp {
   background: var(--wisp);
   box-shadow:
     0 0 6px 2px color-mix(in srgb, var(--wisp) 60%, transparent),
     0 0 16px 6px var(--wisp-glow);
-  opacity: 0;
   animation: wisp var(--time) ease-in-out var(--delay) infinite;
 }
 @keyframes wisp {
@@ -1643,8 +1776,39 @@ button.roll-line[aria-pressed='true'] {
     transform: translate(-6px, -64px) scale(0.7);
   }
 }
+.flake {
+  left: -2px;
+  width: 5px;
+  height: 5px;
+  background: var(--flake);
+  box-shadow: 0 0 4px var(--flake-glow);
+  animation: flake var(--time) linear var(--delay) infinite;
+}
+@keyframes flake {
+  0% {
+    opacity: 0;
+    transform: translate(0, -110px);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  40% {
+    transform: translate(7px, -68px);
+  }
+  70% {
+    transform: translate(-4px, -30px);
+  }
+  85% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, 0);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .wisp {
+  .wisp,
+  .flake {
     display: none;
   }
 }

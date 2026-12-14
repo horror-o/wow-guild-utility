@@ -132,6 +132,16 @@ export interface Formation {
 }
 
 /** Where the first and last rows sit on the table. */
+/** How the table is dressed for a raid. */
+export type Scene = 'hyjal' | 'barrow'
+
+/** A 20 is laid out on the slopes of Hyjal and a 10 in the Barrow Deeps. Other sizes get the plain table. */
+export function sceneFor(size: number | undefined): Scene | undefined {
+  if (size === 20) return 'hyjal'
+  if (size === 10) return 'barrow'
+  return undefined
+}
+
 const FRONT = 30
 const BACK = 89
 /** A crowded team also uses the ground by the shore and the near edge. */
