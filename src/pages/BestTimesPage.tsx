@@ -24,7 +24,7 @@ import {
 import { RAID_ROLES } from '../lib/characters'
 import { useNow } from '../lib/hooks'
 import { classKey } from '../lib/icons'
-import { canViewRoster } from '../lib/permissions'
+import { canViewRoster, isRaider } from '../lib/permissions'
 import { composition } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import { TIME_ZONE, addDays, dayKey, formatWeek, localToday, parseDayKey, weekStart, weekdayOf } from '../lib/time'
@@ -74,7 +74,7 @@ export function BestTimesPage() {
   const { player: me, loading } = useAuth()
   const now = useNow(60_000)
   const allowed = canViewRoster(me?.role)
-  const [players, setPlayers] = useState<Pick<Player, 'id' | 'display_name'>[]>([])
+  const [players, setPlayers] = useState<Pick<Player, 'id' | 'display_name' | 'role' | 'has_login'>[]>([])
   const [characters, setCharacters] = useState<Character[]>([])
   const [rows, setRows] = useState<AvailabilityRow[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -88,18 +88,23 @@ export function BestTimesPage() {
   useEffect(() => {
     if (!allowed) return
     void Promise.all([
-      supabase.from('players').select('id, display_name').order('display_name'),
+      supabase.from('players').select('id, display_name, role, has_login').order('display_name'),
       supabase.from('characters').select('*'),
       supabase.from('availability').select('*'),
     ]).then(([p, c, a]) => {
-      setPlayers((p.data ?? []) as Pick<Player, 'id' | 'display_name'>[])
+      setPlayers((p.data ?? []) as Pick<Player, 'id' | 'display_name' | 'role' | 'has_login'>[])
       setCharacters((c.data ?? []) as Character[])
       setRows((a.data ?? []) as AvailabilityRow[])
       setError(p.error?.message ?? c.error?.message ?? a.error?.message ?? null)
     })
   }, [allowed])
 
-  const people = useMemo(() => buildPeople(players, characters), [players, characters])
+  // Raiders who have signed in, and anyone else who filled in a week before raiders were a thing.
+  const people = useMemo(() => {
+    const filled = new Set(rows.map((r) => r.player_id))
+    const counted = players.filter((p) => (isRaider(p.role) && p.has_login) || filled.has(p.id))
+    return buildPeople(counted, characters)
+  }, [players, characters, rows])
   // Everyone entered their week in their own zone. Show it all in this device's.
   const weekKey = dayKey(weekStart(localToday(now)))
   const thisWeek = useMemo(() => parseDayKey(weekKey) ?? weekStart(localToday()), [weekKey])

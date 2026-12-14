@@ -19,11 +19,12 @@ interface Props {
   initial?: Character
   onSave: (input: CharacterInput) => Promise<string | null>
   onCancel?: () => void
+  submitLabel?: string
 }
 
 const blank: CharacterInput = { name: '', class: '', spec: '', role: 'damage', roles: ['damage'], ready_for_raids: false }
 
-export function CharacterForm({ classes, existing, initial, onSave, onCancel }: Props) {
+export function CharacterForm({ classes, existing, initial, onSave, onCancel, submitLabel }: Props) {
   const [values, setValues] = useState<CharacterInput>(
     initial
       ? {
@@ -185,7 +186,7 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel }: 
       {saveError && <p className="error">{saveError}</p>}
       <div className="actions">
         <button type="submit" className="button" disabled={saving}>
-          {initial ? 'Save' : 'Add character'}
+          {submitLabel ?? (initial ? 'Save' : 'Add character')}
         </button>
         {onCancel && (
           <button type="button" className="button quiet" onClick={onCancel}>

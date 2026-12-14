@@ -4,21 +4,24 @@ A small website for the &lt;Tree Fiddy&gt; WoW Forever guild: roster, availabili
 
 ## What works now
 
-- Sign in with Discord. The first sign-in creates a player with the member role.
+- Sign in with Discord. The first sign-in creates a player with the member role, unless an officer already added them (see below).
+- Ranks: member, raider, raid leader, officer and GM. Raiders are the guild's regulars. Members are pugs and anyone else who joins in now and then.
 - My characters: each Discord login can add up to 4 characters (main and alts) with a first and last name, class, spec, role and whether they're ready to raid. Only the roles the class and spec can fill can be picked. The site records which characters belong to the same person.
-- Roster, for raid leaders, officers and the GM: everyone's characters and role changes. The GM and officers can set any role.
+- Roster, for raid leaders, officers and the GM: everyone's characters and ranks. The GM and officers can set any rank.
+- Players added before they sign in: the GM and officers add someone's main, their rank and, if they know it, their Discord username. Signing in with that Discord username links the two straight away. With no Discord username, the first person to add a character with that name gets it, and the officers get a ping so they can check it was the right person.
 - Officer notes: private notes on each player, such as "prefers to raid with Sam". Only the GM and officers can read or write them, and the database blocks everyone else.
 - Raids: the week from Thursday to Wednesday, with each raid laid out on a tilted table. The boss sits at the far end, then tanks, damage and healers, with empty places for the rest of the team, shown even before a raid is booked. A countdown runs to the start time.
-- Signups: members pick a character and say coming, maybe or can't make it. New signups join the reserves in signup order.
+- Signups: raiders, raid leaders, officers and the GM are signed up as coming to every raid on their main, and say if they can't make it. Someone already coming to a raid within 4 hours of a new one is only signed up for the first. Members pick a character and sign up themselves. New signups join the reserves in signup order.
 - Teams: raid leaders, officers and the GM move people between the team and the reserves and reorder the reserves. The database stops a team going over the raid size and stops one person being in two teams for raids that start within 4 hours of each other.
 - Placeholders: raid leaders and above can hold an open place for a class and role, such as a Priest healer, and swap it for a reserve when one turns up. Placeholders count towards the raid size.
 - Roles per raid: each raid starts with the usual mix of tanks, healers and damage for its size. Raid leaders and above can add or drop a tank or healer for one raid (damage fills the rest) and switch someone to another role their class can play, such as a druid healing instead of tanking. An open place offers a reserve who could switch when nobody plays that role.
 - Officers and the GM schedule raids, change or cancel them, and pick the raid leader. Any character on the site can lead, so a member can take a Team B raid or cover an absence.
-- Availability: members paint the half hours they can usually raid in a normal week, as free or free if needed. Drag across days to fill a block in one go. The grid covers the guild's raid hours, 9 am to 2 am Adelaide time, shown in each person's own time, so someone in Perth sees 6 am to midnight.
+- Availability: raiders paint the half hours they can usually raid in a normal week, as free or free if needed. Drag across days to fill a block in one go. The grid covers the guild's raid hours, 9 am to 2 am Adelaide time, shown in each person's own time, so someone in Perth sees 6 am to midnight.
 - Best times, for raid leaders, officers and the GM: a heatmap of who is free each half hour, which can show only tanks, healers or damage. It ranks the best start times for a 10 or 20 player raid of 2 to 4 hours, marks the times a full team can stay for the whole raid, and lists who is free and who hasn't filled in their week. Only raid leaders and above can see other people's availability.
 - Data download, for officers and the GM: one JSON file from the Roster page with every player, their characters and the roles their class can play, officer notes, availability in Adelaide time, the best start times, and raids from the last four weeks onward with their signups. It is laid out so Claude can read it and suggest balanced teams. Keep it among the officers, since it holds the private notes.
 - Raid plans, for the GM and officers: draft 10, 20 or 40 player teams on the same table as the raids, from anyone's characters. Gaps can be held by a placeholder of a class, such as a Priest healer, and swapped for a real character later. Plans have their own mix of roles, a leader and notes, can be copied, and nobody else can see them. Use for a raid makes a booked raid's team match a plan: anyone in it who signed up joins the team, the rest are pencilled in and take their place when they sign up.
 - Anyone can see the raids and teams without signing in.
+- Pings, for the GM and officers: a list of raiders who changed their availability (at most once every 48 hours), raiders who can't make a raid or can again, and players linked by character name.
 - Dark and light themes.
 
 Still to come: importing a team draft back into the site.

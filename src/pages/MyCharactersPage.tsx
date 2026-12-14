@@ -14,11 +14,12 @@ import type { Character } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
 
 export function MyCharactersPage() {
-  const { session, loading } = useAuth()
+  const { session, loading, refreshPlayer } = useAuth()
   const classes = useClasses()
   const [characters, setCharacters] = useState<Character[]>([])
   const [editing, setEditing] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const userId = session?.user.id
 
   const load = useCallback(async () => {
@@ -35,6 +36,17 @@ export function MyCharactersPage() {
   if (!session) return <Navigate to="/" replace />
 
   async function add(input: CharacterInput): Promise<string | null> {
+    setNotice(null)
+    // An officer may have added this character before its player signed in.
+    const claim = await supabase.rpc('claim_character', { character_name: input.name })
+    if (claim.error) return describeSaveError(claim.error)
+    if (claim.data === 'held') return 'An officer is keeping that character for another Discord account.'
+    if (claim.data === 'linked') {
+      setNotice(`${input.name} was already on the roster. It's yours now.`)
+      await load()
+      await refreshPlayer()
+      return null
+    }
     const { error } = await supabase
       .from('characters')
       .insert({ ...input, spec: input.spec || null, owner_id: userId, is_main: characters.length === 0 })
@@ -71,6 +83,11 @@ export function MyCharactersPage() {
     <section className="stack">
       <h1>My characters</h1>
       {message && <p className="error">{message}</p>}
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
 
       <ul className="character-list">
         {characters.map((c) => (

@@ -2501,6 +2501,47 @@ dialog.editor::backdrop {
   align-items: center;
   justify-content: space-between;
 }
+.roster-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.roster-player.waiting {
+  border-style: dashed;
+  border-color: var(--bronze);
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+}
+.waiting-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: -4px;
+}
+.waiting-line .grow {
+  flex: 1 1 160px;
+}
+.waiting-line .error {
+  flex-basis: 100%;
+}
+.waiting-form {
+  max-width: 640px;
+  border-top: 3px double var(--gold);
+}
+.waiting-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px dotted var(--line-strong);
+}
+.waiting-who label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 200px;
+}
 
 /* Pings: officers see who changed their availability */
 
@@ -2618,8 +2659,57 @@ dialog.editor::backdrop {
 .ping-player h2 {
   font-size: 1.3rem;
 }
+.ping-player > .button {
+  align-self: flex-start;
+}
 .ping-player .meta .maybe-key {
   margin-left: 12px;
+}
+.ledger-entry[data-kind='out'] .meta {
+  color: var(--blood);
+}
+.ledger-entry[data-kind='signup'] .meta {
+  color: var(--good);
+}
+.ping-raid {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 420px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--bronze);
+  border-top: 3px double var(--gold);
+  background: var(--panel);
+}
+.ping-raid h3 {
+  font-size: 1.25rem;
+}
+.ping-raid h3 .instance {
+  display: block;
+  font-family: Spectral, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.ping-raid dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 14px;
+  margin: 2px 0 6px;
+}
+.ping-raid dt {
+  color: var(--faint);
+}
+.ping-raid dd[data-answer='absent'] {
+  color: var(--blood);
+}
+.ping-raid dd[data-answer='coming'] {
+  color: var(--good);
+}
+.ping-raid dd[data-answer='maybe'] {
+  color: var(--maybe);
 }
 .week-grid.viewing .wg-cell {
   cursor: default;
