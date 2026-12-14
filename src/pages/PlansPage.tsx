@@ -205,6 +205,7 @@ function Planner() {
           leaderId={leader?.player_id ?? null}
           preview={!plan}
           placeholders={placeholders}
+          waiting={loading}
         />
 
         <section className="raid-card" aria-live="polite">
