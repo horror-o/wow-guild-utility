@@ -1,10 +1,12 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { pinKey, type Formation, type Scene, type Spot } from '../lib/raids'
 import { firstName } from '../lib/characters'
-import { classKey } from '../lib/icons'
+import { classKey, type Boss } from '../lib/icons'
 import { BossIcon } from './Icons'
 import { Ground, Lake, Scenery, Swell } from './Scenery'
 import { Token } from './Token'
+
+const SCENE_BOSS: Partial<Record<Scene, Boss>> = { barrow: 'yeti', onyxia: 'dragon' }
 
 const ROLE_WORDS = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
 const PAINT = { tank: 'Tanks', healer: 'Healers', damage: 'Damage' } as const
@@ -95,6 +97,13 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
                   <stop offset="1" stopColor="var(--ice-3)" />
                 </radialGradient>
               )}
+              {scene === 'onyxia' && (
+                <radialGradient id="loch-lava" cx="50%" cy="10%" r="65%">
+                  <stop offset="0" stopColor="var(--lava-1)" />
+                  <stop offset="0.5" stopColor="var(--lava-2)" />
+                  <stop offset="1" stopColor="var(--lava-3)" />
+                </radialGradient>
+              )}
             </defs>
             <Ground scene={scene} />
             <Lake scene={scene} />
@@ -133,7 +142,7 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
               <span className="ripple late" aria-hidden="true" />
               <div className="standee boss">
                 <div className="boss-seal" role="img" aria-label="Boss">
-                  <BossIcon />
+                  <BossIcon boss={(scene && SCENE_BOSS[scene]) ?? 'nessie'} />
                 </div>
               </div>
             </div>

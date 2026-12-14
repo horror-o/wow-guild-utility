@@ -240,13 +240,14 @@ describe('role mix', () => {
 })
 
 describe('sceneFor', () => {
-  it('lays a 20 out on Hyjal and a 10 in the Barrow Deeps', () => {
-    expect(sceneFor(20)).toBe('hyjal')
+  it('picks the scene for each raid size', () => {
     expect(sceneFor(10)).toBe('barrow')
+    expect(sceneFor(20)).toBe('hyjal')
+    expect(sceneFor(40)).toBe('onyxia')
   })
 
   it('keeps the plain table for other sizes and while nothing is picked', () => {
-    expect(sceneFor(40)).toBeUndefined()
+    expect(sceneFor(25)).toBeUndefined()
     expect(sceneFor(undefined)).toBeUndefined()
   })
 })

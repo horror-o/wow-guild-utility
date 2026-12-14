@@ -25,12 +25,44 @@ export const ROLE_ICONS = {
 
 export const OPEN_PLACE_ICON = 'M12 7v10M7 12h10'
 
-/** The boss seal: Nessie on the loch, a nod to the guild's name. */
-export const BOSS_ICON =
-  'M4.6 17c0-3 .5-4.6.6-7H3c-1.2 0-1.9-1.1-1.3-2.1C2.6 4.2 4.6 2.6 6.6 2.6c2.2 0 3.4 1.7 3.4 3.9 0 4-1.7 6.5-1.7 10.5M6.7 7.3h.01M11 17c0-3.4 1.2-5 2.5-5s2.5 1.6 2.5 5M18 17c0-2.2 1-3.4 2.1-3.4.8 0 1.4.5 1.7 1.3M1.5 17h21M3 20.6c1.3-.9 2.5-.9 3.8 0s2.5.9 3.8 0 2.5-.9 3.8 0 2.5.9 3.8 0'
+/** One stroke of a boss seal. Fine lines set a width; fangs and horns are filled. */
+export interface BossPart {
+  d: string
+  width?: number
+  fill?: boolean
+}
 
-/** Nessie's scowl, drawn finer than the rest. */
-export const BOSS_BROW = 'M5 5.85l2.4-1.35'
+export type Boss = 'nessie' | 'yeti' | 'dragon'
+
+/**
+ * The boss seals, all drawn on one frame: head on the left, neck up, back in the water.
+ * Nessie is a nod to the guild's name. The yeti breaks through the Barrow Deeps ice and
+ * the dragon folds a wing over Onyxia's lava.
+ */
+export const BOSS_SEALS: Record<Boss, BossPart[]> = {
+  nessie: [
+    {
+      d: 'M4.6 17c0-3 .5-4.6.6-7H3c-1.2 0-1.9-1.1-1.3-2.1C2.6 4.2 4.6 2.6 6.6 2.6c2.2 0 3.4 1.7 3.4 3.9 0 4-1.7 6.5-1.7 10.5M6.7 7.3h.01M11 17c0-3.4 1.2-5 2.5-5s2.5 1.6 2.5 5M18 17c0-2.2 1-3.4 2.1-3.4.8 0 1.4.5 1.7 1.3M1.5 17h21M3 20.6c1.3-.9 2.5-.9 3.8 0s2.5.9 3.8 0 2.5-.9 3.8 0 2.5.9 3.8 0',
+    },
+    { d: 'M5 5.85l2.4-1.35', width: 1.2 },
+  ],
+  yeti: [
+    {
+      d: 'M4.6 17c0-3 .5-4.6.6-7H3c-1.2 0-1.9-1.1-1.3-2.1C2.6 4.2 4.6 2.6 6.6 2.6c2.2 0 3.4 1.7 3.4 3.9l.9 2.5-.95 0 .65 2.6-1.1-.2.6 2.5-1.1-.1c-.3 1-.6 2-.6 3.2M6.7 7.3h.01M11.8 17.4c.1-3.2 1.2-4.8 2.5-4.8s2.4 1.6 2.5 4.8M18.2 17.4c0-2.2 1-3.4 2.1-3.4.8 0 1.4.5 1.7 1.3M1.5 17.4l2.4-1.2M9.3 16.3l2.2 1.1h11M3 20.6h5M13.6 20.6h7.4',
+    },
+    { d: 'M5 5.85l2.4-1.35', width: 1.2 },
+    { d: 'M2.5 10h1l-.5 1.5zM3.9 10h1l-.5 1.5zM7.3 2.8c1.6-1.4 3.9-1.3 5.2-2.3.4 2.2-1.2 3.8-3.1 3.6z', fill: true },
+  ],
+  dragon: [
+    {
+      d: 'M4.6 17c0-3 .5-4.6.6-7H2.4c-1 0-1.4-1-.8-1.8C2.6 4.4 4.6 2.6 6.6 2.6c2.2 0 3.4 1.7 3.4 3.9 0 4-1.7 6.5-1.7 10.5M6.7 7.3h.01M8.7 3.4l3.6-1.4-1.9 2.5M9.8 5.4l3.1-.4-2.4 1.8M11.2 17c.3-4.2 1.6-7.6 4-9.6.2 1.9 1.1 3 2.5 3.4-.5.9-.4 1.8.3 2.4-.9.5-1.3 1.6-1.1 3.8M18.6 17c.3-1.4 1.1-2.2 2.1-2.2.6 0 1.1.3 1.4.8l1-.3-.4 1.1M1.5 17h21',
+    },
+    {
+      d: 'M5 5.85l2.4-1.35M15.2 7.4l-.8 9.6M17.7 10.8l-2.4 6.2M18 13.2l-2 3.8M3 20.6c1.3-.9 2.5-.9 3.8 0s2.5.9 3.8 0 2.5-.9 3.8 0 2.5.9 3.8 0',
+      width: 1.2,
+    },
+  ],
+}
 
 export function classIcon(className: string): string {
   return CLASS_ICONS[className] ?? UNKNOWN_CLASS_ICON
