@@ -109,3 +109,14 @@ export interface RaidPlanSlot {
   role: RaidRole | null
   created_at: string
 }
+
+/** A place in a raid's team held for a class and role until a real player takes it. */
+export interface RaidPlaceholder {
+  id: string
+  raid_id: string
+  class: string
+  role: RaidRole
+  /** Someone pencilled in who hasn't signed up yet, or null for anyone of the class. */
+  character_id: string | null
+  created_at: string
+}
