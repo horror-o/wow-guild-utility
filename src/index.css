@@ -1128,6 +1128,17 @@ button.roll-line[aria-pressed='true'] {
   }
 }
 
+/* With the roll beside the table everything fits on one screen, so a long card scrolls inside
+   rather than stretch the table and move the page. Narrower, the page scrolls anyway. */
+@media (min-width: 1340px) {
+  .raids:not(.planner) .raid-card {
+    max-height: calc(var(--stage) - 56px);
+  }
+  .raid-card-body {
+    overflow-y: auto;
+  }
+}
+
 /* With a mouse, the reserve tools come up on the row being pointed at, so names have room. */
 @media (hover: hover) {
   .reserve-line .roll-tools {
@@ -2831,12 +2842,6 @@ button.ledger-name:hover {
   }
   .raids:not(.planner) .table-stage {
     min-height: var(--stage);
-  }
-  .raids:not(.planner) .raid-card {
-    max-height: calc(var(--stage) - 56px);
-  }
-  .raid-card-body {
-    overflow-y: auto;
   }
   .table-stage:not(.big-raid) .table-shadow {
     --w: clamp(52px, 4.49vw, 78px);
