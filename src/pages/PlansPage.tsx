@@ -206,6 +206,7 @@ function Planner() {
           preview={!plan}
           placeholders={placeholders}
           waiting={loading}
+          theme={plan?.size === 20 ? 'hyjal' : undefined}
         />
 
         <section className="raid-card" aria-live="polite">

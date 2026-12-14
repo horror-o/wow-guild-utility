@@ -191,6 +191,7 @@ export function RaidsPage() {
           preview={!raid}
           placeholders={heldKeys}
           waiting={loading && raids.length === 0}
+          theme={raid?.size === 20 ? 'hyjal' : undefined}
         />
 
         <section className="raid-card" aria-live="polite">
