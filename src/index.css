@@ -120,6 +120,8 @@
   --tree-shade: #1c2a19;
   --tree-edge: #7d9b5c;
   --trunk: #3a2a1c;
+  --bark: #291d13;
+  --hollow: #100b07;
   --wisp: #c4ec98;
   --wisp-glow: #8fd45a4d;
   --cave-far: #1e2a30;
@@ -212,6 +214,8 @@
   --tree-shade: #566f3a;
   --tree-edge: #3b5124;
   --trunk: #7a5a36;
+  --bark: #614628;
+  --hollow: #2c2014;
   --wisp: #d4f08a;
   --wisp-glow: #6aa52e66;
   --cave-far: #9fb1b8;
@@ -1743,6 +1747,39 @@ button.roll-line[aria-pressed='true'] {
 }
 .prop .shade {
   fill: var(--prop-shade);
+}
+/* The treant's bark, face and moss. */
+.prop .bark {
+  fill: var(--bark);
+}
+.prop .groove {
+  fill: none;
+  stroke: var(--bark);
+  stroke-width: 1px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.prop .hollow {
+  fill: var(--hollow);
+}
+.prop .eye {
+  fill: var(--wisp);
+}
+.prop .glow {
+  fill: var(--wisp-glow);
+  animation: treant-eyes 7s ease-in-out infinite;
+}
+.prop .moss {
+  fill: var(--prop-shade);
+}
+@keyframes treant-eyes {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 .prop.tall,
 .prop.squat,
