@@ -284,7 +284,12 @@ export function RaidsPage() {
           </div>
           <ol className="route-days">
             {days.map((day) => {
-              const onDay = raids.filter((r) => sameDay(localParts(new Date(r.starts_at)), day))
+              const onDay = raids
+                .filter((r) => sameDay(localParts(new Date(r.starts_at)), day))
+                .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+              // The day's diamond picks its first raid, then each press moves to the next.
+              const at = onDay.findIndex((r) => r.id === raid?.id)
+              const next = onDay[(at + 1) % onDay.length]
               const classes = [
                 'route-day',
                 sameDay(day, today) ? 'today' : '',
@@ -294,9 +299,20 @@ export function RaidsPage() {
               return (
                 <li key={dayKey(day)} className={classes.filter(Boolean).join(' ')}>
                   <span className="dow">{weekdayName(day).slice(0, 3).toUpperCase()}</span>
-                  <span className="peg">
-                    <span>{day.d}</span>
-                  </span>
+                  {next ? (
+                    <button
+                      type="button"
+                      className="peg"
+                      aria-label={`${weekdayName(day)} ${day.d}, ${next.title}`}
+                      onClick={() => next.id !== raid?.id && go({ raid: next.id })}
+                    >
+                      <span>{day.d}</span>
+                    </button>
+                  ) : (
+                    <span className="peg">
+                      <span>{day.d}</span>
+                    </span>
+                  )}
                   <span className="week-raids">
                     {onDay.map((r) => (
                       <button

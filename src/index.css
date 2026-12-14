@@ -1061,6 +1061,21 @@ legend {
 .route-day.current .peg > span {
   color: var(--on-red);
 }
+.route-day button.peg {
+  padding: 0;
+  color: inherit;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.route-day button.peg:hover {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+.route-day button.peg:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
 .route-day .week-raids {
   align-items: center;
   min-height: 22px;
