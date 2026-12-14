@@ -2115,6 +2115,10 @@ dialog.editor::backdrop {
   padding: 0;
   border: 0;
 }
+.held-name input:not([type='checkbox']) {
+  max-width: 240px;
+  padding: 5px 9px;
+}
 .swap-list {
   display: flex;
   flex-direction: column;

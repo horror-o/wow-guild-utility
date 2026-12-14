@@ -46,7 +46,7 @@ import {
   weekStart,
   weekdayName,
 } from '../lib/time'
-import type { Character, Raid, RaidRole, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
+import type { Character, Raid, RaidPlaceholder, RaidRole, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
 import { useNextRaidStart } from '../lib/useNextRaid'
 import { useClasses } from '../lib/useClasses'
 import { useRaidWeek } from '../lib/useRaidWeek'
@@ -158,6 +158,8 @@ export function RaidsPage() {
     run(() => supabase.from('raid_placeholders').insert({ raid_id: raid!.id, class: className, role }))
   const setHeldRole = (id: string, role: RaidRole) =>
     run(() => supabase.from('raid_placeholders').update({ role }).eq('id', id))
+  const setHeldName = (id: string, name: string | null) =>
+    run(() => supabase.from('raid_placeholders').update({ name }).eq('id', id))
   const swapIn = (id: string, s: SignupWithCharacter) =>
     run(() => supabase.rpc('fill_placeholder', { placeholder: id, signup_id: s.id }))
   const removeHeld = (id: string) => run(() => supabase.from('raid_placeholders').delete().eq('id', id))
@@ -343,12 +345,15 @@ export function RaidsPage() {
               <section className="focus-card" aria-label="Selected">
                 {chosen.kind === 'player' && isPlaceholder(chosen.signup) ? (
                   <HeldPlace
+                    key={chosen.signup.id}
                     entry={chosen.signup}
+                    held={held.find((p) => p.id === chosen.signup.id)}
                     role={chosen.role}
                     swaps={swapCandidates({ class: chosen.signup.character.class, role: chosen.role }, reserves)}
                     canEdit={leads}
                     busy={busy}
                     onRole={(r) => void setHeldRole(chosen.signup.id, r)}
+                    onName={(name) => void setHeldName(chosen.signup.id, name)}
                     onSwap={(s) => void swapIn(chosen.signup.id, s).then(() => setSelected(null))}
                     onRemove={() => void removeHeld(chosen.signup.id).then(() => setSelected(null))}
                   />
@@ -624,39 +629,71 @@ function OpenPlace({
 /** A place held for a class, or for someone pencilled in who hasn't signed up. */
 function HeldPlace({
   entry,
+  held,
   role,
   swaps,
   canEdit,
   busy,
   onRole,
+  onName,
   onSwap,
   onRemove,
 }: {
   entry: SignupWithCharacter
+  held: RaidPlaceholder | undefined
   role: RaidRole
   /** Reserves who could take the place. */
   swaps: SignupWithCharacter[]
   canEdit: boolean
   busy: boolean
   onRole: (role: RaidRole) => void
+  onName: (name: string | null) => void
   onSwap: (s: SignupWithCharacter) => void
   onRemove: () => void
 }) {
   const c = entry.character
-  const pencilled = c.name !== c.class
+  const pencilled = Boolean(held?.character_id)
+  const saved = held?.name ?? ''
+  const [name, setName] = useState(saved)
   const roles = classRoles(c.class)
+  const save = () => {
+    const next = name.trim()
+    if (next !== saved) onName(next || null)
+  }
   return (
     <>
       <div className="focus-who" data-class={classKey(c.class)}>
         <Token className={c.class} size="medium" ghost />
         <div>
-          <div className="display">{pencilled ? c.name : 'Placeholder'}</div>
+          <div className="display">{pencilled || saved ? c.name : 'Placeholder'}</div>
           <div className="meta">
             {c.class}
-            {pencilled ? ', not signed up yet' : ''}
+            {pencilled || saved ? ', not signed up' : ''}
           </div>
         </div>
       </div>
+      {canEdit && !pencilled && (
+        <form
+          className="held-name"
+          onSubmit={(e) => {
+            e.preventDefault()
+            save()
+          }}
+        >
+          <label className="visually-hidden" htmlFor="held-name">
+            Name
+          </label>
+          <input
+            id="held-name"
+            value={name}
+            maxLength={24}
+            placeholder="Name"
+            autoComplete="off"
+            onChange={(e) => setName(e.target.value)}
+            onBlur={save}
+          />
+        </form>
+      )}
       <dl className="facts">
         <dt>Role</dt>
         <dd>

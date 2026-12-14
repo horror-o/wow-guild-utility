@@ -158,6 +158,28 @@ do $$ begin
     'absent player stays out';
 end $$;
 
+-- Leaders can name a placeholder for a pug. Members can't, and names stay short.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000062', false);
+update public.raid_placeholders set name = 'Grimbo'
+  where raid_id = '00000000-0000-0000-0000-0000000004a1' and class = 'Shaman';
+do $$ begin
+  assert (select name from public.raid_placeholders where raid_id = '00000000-0000-0000-0000-0000000004a1'
+          and class = 'Shaman') = 'Grimbo', 'leader named a placeholder';
+  begin
+    update public.raid_placeholders set name = repeat('x', 25) where class = 'Shaman';
+    raise exception 'FAIL: name over 24 letters';
+  exception when check_violation then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000063', false);
+update public.raid_placeholders set name = 'Sneaky' where class = 'Shaman';
+reset role;
+do $$ begin
+  assert (select name from public.raid_placeholders where class = 'Shaman'
+          and raid_id = '00000000-0000-0000-0000-0000000004a1') = 'Grimbo', 'member could not rename';
+end $$;
+
 -- The public sees placeholders.
 set role anon;
 select set_config('request.jwt.claim.sub', '', false);

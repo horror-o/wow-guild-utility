@@ -31,15 +31,16 @@ function reserve(id: string, cls: string, role: RaidRole, answer: SignupWithChar
 }
 
 describe('raidPlaceholderEntries', () => {
-  it('names a placeholder after its class, or after whoever is pencilled in', () => {
+  it('names a placeholder after whoever is pencilled in, a typed name, or its class', () => {
     const entries = raidPlaceholderEntries(
       [
-        { id: 'h1', raid_id: 'r1', class: 'Priest', role: 'healer', character_id: null, created_at: '' },
-        { id: 'h2', raid_id: 'r1', class: 'Mage', role: 'damage', character_id: 'kip', created_at: '' },
+        { id: 'h1', raid_id: 'r1', class: 'Priest', role: 'healer', character_id: null, name: null, created_at: '' },
+        { id: 'h2', raid_id: 'r1', class: 'Mage', role: 'damage', character_id: 'kip', name: null, created_at: '' },
+        { id: 'h3', raid_id: 'r1', class: 'Rogue', role: 'damage', character_id: null, name: 'Grimbo', created_at: '' },
       ],
       [{ id: 'kip', owner_id: 'p-kip', name: 'Kip Sparkle' }],
     )
-    expect(entries.map((e) => e.character.name)).toEqual(['Priest', 'Kip Sparkle'])
+    expect(entries.map((e) => e.character.name)).toEqual(['Priest', 'Kip Sparkle', 'Grimbo'])
     expect(entries.every(isPlaceholder)).toBe(true)
     expect(entries[1].player_id).toBe('p-kip')
     expect(entries[0].role).toBe('healer')
