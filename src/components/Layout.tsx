@@ -25,19 +25,26 @@ export function Layout() {
             </NavLink>
             {session && <NavLink to="/me">My characters</NavLink>}
             {canFillAvailability(player?.role) && <NavLink to="/availability">Availability</NavLink>}
-            {canViewRoster(player?.role) && <NavLink to="/roster">Roster</NavLink>}
-            {canViewRoster(player?.role) && <NavLink to="/best-times">Best times</NavLink>}
-            {canPlanRaids(player?.role) && <NavLink to="/plans">Plans</NavLink>}
-            {isOfficer(player?.role) && (
-              <NavLink to="/pings">
-                Pings
-                {newPings > 0 && (
-                  <span className="nav-count">
-                    {newPings}
-                    <span className="visually-hidden"> new</span>
-                  </span>
+            {canViewRoster(player?.role) && (
+              <div className="war-room" role="group" aria-labelledby="war-room-name">
+                <span className="war-room-name" id="war-room-name">
+                  War Room
+                </span>
+                <NavLink to="/roster">Roster</NavLink>
+                <NavLink to="/best-times">Best times</NavLink>
+                {canPlanRaids(player?.role) && <NavLink to="/plans">Plans</NavLink>}
+                {isOfficer(player?.role) && (
+                  <NavLink to="/pings">
+                    Pings
+                    {newPings > 0 && (
+                      <span className="nav-count">
+                        {newPings}
+                        <span className="visually-hidden"> new</span>
+                      </span>
+                    )}
+                  </NavLink>
                 )}
-              </NavLink>
+              </div>
             )}
           </nav>
           <div className="account">

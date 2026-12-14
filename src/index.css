@@ -259,6 +259,7 @@ code {
 .site-nav {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px 22px;
   flex: 1;
 }
@@ -272,6 +273,52 @@ code {
 .site-nav a.active {
   color: var(--text-strong);
   box-shadow: inset 0 -1px 0 var(--gold);
+}
+/* The pages for raid leaders, officers and the GM sit in their own frame */
+.war-room {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+  margin: 6px 0 6px auto;
+  padding: 6px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: linear-gradient(var(--panel), transparent 140%);
+}
+.war-room::before,
+.war-room::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--gold-bright), var(--bronze) 70%);
+}
+.war-room::before {
+  left: 4px;
+}
+.war-room::after {
+  right: 4px;
+}
+@media (max-width: 1220px) {
+  .war-room {
+    margin-left: 0;
+  }
+}
+.war-room-name {
+  position: absolute;
+  top: -0.62rem;
+  left: 10px;
+  padding: 0 6px;
+  background: var(--bg);
+  color: var(--gold-text);
+  font: 700 0.7rem/1.2 Cinzel, Georgia, serif;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 .account {
   display: flex;
@@ -2312,6 +2359,10 @@ dialog.editor::backdrop {
   .site-nav {
     order: 3;
     flex-basis: 100%;
+  }
+  .war-room {
+    flex-basis: 100%;
+    margin: 12px 0 2px;
   }
   .raid-card {
     margin: 26px 16px 18px;
