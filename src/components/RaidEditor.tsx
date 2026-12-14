@@ -3,8 +3,8 @@ import { supabase } from '../lib/supabase'
 import { dayKey, localParts, localTimeToDate, parseDayKey, zoneLabel, type Day } from '../lib/time'
 import { leaderChoices } from '../lib/raids'
 import type { Raid, RaidInstance } from '../lib/types'
+import { useConfirm } from '../lib/useConfirm'
 import type { CharacterName, PlayerName } from '../lib/useRaidWeek'
-import { useConfirm } from './Confirm'
 
 interface Props {
   /** The raid to edit, or null for a new one. */

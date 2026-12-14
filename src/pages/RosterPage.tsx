@@ -3,7 +3,6 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { CharacterBadge } from '../components/CharacterBadge'
 import { CharacterForm } from '../components/CharacterForm'
-import { useConfirm } from '../components/Confirm'
 import { DOWNLOAD, Icon } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
 import { canAddCharacter, describeSaveError, sortCharacters, type CharacterInput } from '../lib/characters'
@@ -13,6 +12,7 @@ import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } 
 import { supabase } from '../lib/supabase'
 import type { AppRole, Character, Player, PlayerNote, WaitingPlayer } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
+import { useConfirm } from '../lib/useConfirm'
 
 export function RosterPage() {
   usePageTitle('Roster')

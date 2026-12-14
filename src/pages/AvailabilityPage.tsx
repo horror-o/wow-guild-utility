@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import { useConfirm } from '../components/Confirm'
 import { PageLoading } from '../components/Loading'
 import { WeekGrid } from '../components/WeekGrid'
 import { markLook, weekSlots } from '../components/weekMarks'
@@ -23,6 +22,7 @@ import { useNow, usePageTitle } from '../lib/hooks'
 import { canFillAvailability } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { TIME_ZONE, formatWeek, localToday, sameDay, weekStart, weekdayOf } from '../lib/time'
+import { useConfirm } from '../lib/useConfirm'
 
 type Brush = Level | 'clear'
 

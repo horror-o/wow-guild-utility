@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { CharacterForm } from '../components/CharacterForm'
-import { useConfirm } from '../components/Confirm'
 import { CharacterBadge } from '../components/CharacterBadge'
 import { LoadingRule, PageLoading } from '../components/Loading'
 import {
@@ -15,6 +14,7 @@ import { usePageTitle } from '../lib/hooks'
 import { supabase } from '../lib/supabase'
 import type { Character } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
+import { useConfirm } from '../lib/useConfirm'
 
 export function MyCharactersPage() {
   usePageTitle('My characters')
