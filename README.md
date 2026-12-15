@@ -91,7 +91,10 @@ npm run dev                  # http://localhost:5173
 | `npm run build` | Runs the type check and the production build |
 | `npm test` | Runs the unit tests (Vitest) |
 | `npm run test:db` | Runs the migrations and permission tests against a throwaway local Postgres. Needs the Postgres 15+ command line tools and must not run as root |
+| `npm run test:e2e` | Runs the smoke test (Playwright, see below) |
 | `npm run lint` | Runs the linter (oxlint) |
+
+The smoke test opens every page in Chromium at desktop and phone sizes, with a made-up guild from `e2e/fake-supabase.ts` in place of Supabase, clicks through a few changes and fails on any error. It also keeps screenshots and page markup from its last run in `e2e/baseline/` (not in git) and compares the next run with them, which shows whether a change altered the site anywhere. Record with `npm run test:e2e -- -u` before the change and run `npm run test:e2e` after it. Run `npx playwright install chromium` once first, or set `CHROMIUM_PATH` to a Chromium you already have.
 
 ## How the data is protected
 

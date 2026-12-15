@@ -25,3 +25,7 @@ dist-ssr
 
 # Supabase CLI cache
 supabase/.temp
+
+# Smoke test output
+e2e/baseline
+test-results
