@@ -17,6 +17,7 @@ import {
 } from './availability'
 import { composition, playedRole, raidComposition, reserveList, teamSummary } from './raids'
 import { classRoles, rolesOf, sortCharacters } from './characters'
+import { isRaider } from './permissions'
 import { GUILD_TIME_ZONE, RAID_LENGTH_MS, addDays, dayKey, localParts, localToday, monthName, weekStart, weekdayName, type Day } from './time'
 import type { AppRole, Character, Player, PlayerNote, Raid, RaidInstance, RaidRole, Signup, SignupAnswer } from './types'
 
@@ -25,7 +26,7 @@ import type { AppRole, Character, Player, PlayerNote, Raid, RaidInstance, RaidRo
 // next to ids and Adelaide times next to UTC.
 
 const EXPORT_FORMAT = 'tree-fiddy-export'
-const EXPORT_VERSION = 2
+const EXPORT_VERSION = 3
 
 /** How many raid weeks back the download reaches, besides the current one. */
 const PAST_WEEKS = 4
@@ -44,6 +45,7 @@ const ABOUT = [
   'Any character can lead a raid. Leaders are usually the GM or an officer.',
   'usual_mix is the default number of tanks, healers and damage for each raid size. A raid leader can change it for one raid.',
   'best_starts lists the best 3 hour windows in the usual week for a 10 and a 20 player raid. Players whose weeks alternate only count where they are free in both weeks. full_team means the free players can fill every role.',
+  'Members (site_role member) are guildies still levelling and pugs. Their availability has supplemental: true. Use it as extra information only: best_starts and no_availability_yet count raiders and up, and raid times should be picked from raiders\' weeks.',
   'officer_note is private to the GM and officers. Keep this file among the officers.',
 ]
 
@@ -86,6 +88,7 @@ export interface ExportPlayer {
   characters: ExportCharacter[]
   availability: {
     filled_in: boolean
+    supplemental: boolean
     entered_in: string | null
     alternates: boolean
     week?: ExportDay[]
@@ -245,6 +248,7 @@ export function buildExport(input: ExportInput): GuildExport {
       })),
       availability: {
         filled_in: own.length > 0,
+        supplemental: !isRaider(p.role),
         entered_in: own[0]?.time_zone || (own.length > 0 ? GUILD_TIME_ZONE : null),
         alternates: alternates(own),
         ...(alternates(own)
@@ -259,10 +263,14 @@ export function buildExport(input: ExportInput): GuildExport {
     }
   })
 
-  const people = buildPeople(byName, characters)
-  const index = alternates(availability)
-    ? bothWeeks(guildWeek(thisRows), guildWeek(nextRows))
-    : guildWeek(thisRows)
+  // Best starts go by raiders and up only, the same as the Best times page.
+  const raiders = byName.filter((p) => isRaider(p.role))
+  const counts = new Set(raiders.map((p) => p.id))
+  const counted = (rows: AvailabilityRow[]) => guildWeek(rows.filter((r) => counts.has(r.player_id)))
+  const people = buildPeople(raiders, characters)
+  const index = alternates(availability.filter((r) => counts.has(r.player_id)))
+    ? bothWeeks(counted(thisRows), counted(nextRows))
+    : counted(thisRows)
   const range = gridHours(GUILD_TIME_ZONE, week)
   const startsFor = (size: number): ExportStart[] =>
     bestStarts(index, people, size, BEST_START_LENGTH, range).map((s) => ({
@@ -342,7 +350,9 @@ export function buildExport(input: ExportInput): GuildExport {
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((i) => ({ name: i.name, size: i.size })),
     players: exportPlayers,
-    no_availability_yet: exportPlayers.filter((p) => !p.availability.filled_in).map((p) => p.name),
+    no_availability_yet: exportPlayers
+      .filter((p) => !p.availability.filled_in && !p.availability.supplemental)
+      .map((p) => p.name),
     best_starts: { '10': startsFor(10), '20': startsFor(20) },
     raids: exportRaids,
   }

@@ -10,7 +10,7 @@ insert into auth.users (id, raw_user_meta_data) values
 
 update public.players set role = 'officer' where discord_id = '1041';
 update public.players set role = 'raid_leader' where discord_id = '1042';
--- Only raiders fill in availability.
+-- Only raiders' availability changes ping.
 update public.players set role = 'raider' where discord_id = '1043';
 
 create function pg_temp.pings() returns bigint language sql as $$

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assignableRoles, canFillAvailability, canViewNotes, canViewRoster } from './permissions'
+import { assignableRoles, canViewNotes, canViewRoster } from './permissions'
 
 describe('canViewRoster', () => {
   it('lets raid leaders, officers and the GM see the roster', () => {
@@ -28,15 +28,5 @@ describe('assignableRoles', () => {
   it('gives raid leaders and members nothing', () => {
     expect(assignableRoles('raid_leader')).toEqual([])
     expect(assignableRoles('member')).toEqual([])
-  })
-})
-
-describe('canFillAvailability', () => {
-  it('keeps availability to raiders and up', () => {
-    expect(canFillAvailability('raider')).toBe(true)
-    expect(canFillAvailability('raid_leader')).toBe(true)
-    expect(canFillAvailability('gm')).toBe(true)
-    expect(canFillAvailability('member')).toBe(false)
-    expect(canFillAvailability(undefined)).toBe(false)
   })
 })
