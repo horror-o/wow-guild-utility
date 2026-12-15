@@ -1,67 +1,37 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { CharacterBadge } from '../components/CharacterBadge'
-import { CharacterForm } from '../components/CharacterForm'
 import { DOWNLOAD, Icon, QUILL } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
+import { NoteEditor } from '../components/NoteEditor'
 import { RoleEditor } from '../components/RoleEditor'
-import { activityById, hiddenIds, type ActivityRow } from '../lib/activity'
-import { ROLE_WORDS, canAddCharacter, describeSaveError, sortCharacters, type CharacterInput, type RoleSetup } from '../lib/characters'
+import { WaitingActions, WaitingForm, WaitingLine } from '../components/WaitingPlayer'
+import { ROLE_WORDS, describeSaveError, sortCharacters, type CharacterInput, type RoleSetup } from '../lib/characters'
 import { downloadGuildData } from '../lib/downloadExport'
 import { usePageTitle } from '../lib/hooks'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
-import { PLAYER_COLUMNS, type AppRole, type Character, type Player, type PlayerNote, type WaitingPlayer } from '../lib/types'
+import type { AppRole, Character, Player } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
 import { useConfirm } from '../lib/useConfirm'
+import { useRoster } from '../lib/useRoster'
 import { count, withArticle } from '../lib/words'
 
 export function RosterPage() {
   usePageTitle('Roster')
   const { player: me, loading, refreshPlayer } = useAuth()
   const classes = useClasses()
-  const [players, setPlayers] = useState<Player[]>([])
-  const [characters, setCharacters] = useState<Character[]>([])
-  const [hidden, setHidden] = useState<Set<string>>(new Set())
-  const [notes, setNotes] = useState<Record<string, string>>({})
-  const [waiting, setWaiting] = useState<Record<string, WaitingPlayer>>({})
+  const { players, characters, hidden, notes, waiting, loaded, reload, showNote } = useRoster(me?.role)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [downloading, setDownloading] = useState(false)
   const [adding, setAdding] = useState(false)
-  const [loaded, setLoaded] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [savingRole, setSavingRole] = useState<string | null>(null)
   const [confirmElement, confirm] = useConfirm()
   const showNotes = canViewNotes(me?.role)
   const officer = isOfficer(me?.role)
-
-  const load = useCallback(async () => {
-    // Characters hidden for 6 months are deleted when an officer opens the roster.
-    if (officer) await supabase.rpc('prune_inactive_characters')
-    const [p, c, a] = await Promise.all([
-      supabase.from('players').select(PLAYER_COLUMNS).order('display_name'),
-      supabase.from('characters').select('*'),
-      supabase.rpc('character_activity'),
-    ])
-    setPlayers(((p.data ?? []) as Player[]).sort((a, b) => a.display_name.localeCompare(b.display_name)))
-    setCharacters((c.data ?? []) as Character[])
-    setHidden(hiddenIds(activityById((a.data ?? []) as ActivityRow[]), new Date()))
-    if (showNotes) {
-      const [n, w] = await Promise.all([
-        supabase.from('player_notes').select('*'),
-        supabase.from('waiting_players').select('*'),
-      ])
-      setNotes(Object.fromEntries(((n.data ?? []) as PlayerNote[]).map((x) => [x.player_id, x.note])))
-      setWaiting(Object.fromEntries(((w.data ?? []) as WaitingPlayer[]).map((x) => [x.player_id, x])))
-    }
-    setLoaded(true)
-  }, [showNotes, officer])
-
-  useEffect(() => {
-    if (canViewRoster(me?.role)) void load()
-  }, [load, me?.role])
 
   // Characters that stopped raiding drop off the roster, and so does anyone left with none.
   const byOwner = useMemo(() => {
@@ -90,7 +60,7 @@ export function RosterPage() {
   async function changeRole(target: Player, role: AppRole) {
     const { error } = await supabase.rpc('set_player_role', { target: target.id, new_role: role })
     report(error, `${target.display_name} is now ${RANK_PHRASE[role]}.`)
-    await load()
+    await reload()
     if (target.id === me?.id) await refreshPlayer()
   }
 
@@ -102,7 +72,7 @@ export function RosterPage() {
       .eq('id', c.id)
     const noun = ROLE_WORDS[next.role].noun
     report(error, `${c.name} is now ${withArticle(`${next.spec ? `${next.spec} ` : ''}${noun}`)}.`)
-    await load()
+    await reload()
     setSavingRole(null)
   }
 
@@ -126,7 +96,7 @@ export function RosterPage() {
       .upsert({ player_id: target.id, note, updated_by: me?.id, updated_at: new Date().toISOString() })
     report(error, `Saved note for ${target.display_name}.`)
     if (!error) {
-      setNotes((current) => ({ ...current, [target.id]: note }))
+      showNote(target.id, note)
       setOpen(null)
     }
   }
@@ -145,7 +115,7 @@ export function RosterPage() {
     if (error) return describeWaitingError(error)
     setAdding(false)
     report(null, `Added ${input.name}.`)
-    await load()
+    await reload()
     return null
   }
 
@@ -153,7 +123,7 @@ export function RosterPage() {
     const { error } = await supabase.rpc('set_waiting_discord', { player: target.id, discord: discord.trim() || null })
     if (error) return describeWaitingError(error)
     report(null, `Saved the Discord username for ${firstName(target, byOwner)}.`)
-    await load()
+    await reload()
     return null
   }
 
@@ -163,7 +133,7 @@ export function RosterPage() {
       .insert({ ...input, spec: input.spec || null, owner_id: target.id, is_main: false })
     if (error) return describeSaveError(error)
     report(null, `Added ${input.name}.`)
-    await load()
+    await reload()
     return null
   }
 
@@ -172,7 +142,7 @@ export function RosterPage() {
     if (!(await confirm(`Remove ${name} and their characters?`, { confirm: 'Remove' }))) return
     const { error } = await supabase.rpc('remove_waiting_player', { player: target.id })
     report(error, `Removed ${name}.`)
-    await load()
+    await reload()
   }
 
   const waitingCount = players.filter((p) => !p.has_login).length
@@ -385,215 +355,4 @@ function describeWaitingError(error: { code?: string; message: string }): string
   if (error.message.includes('has already signed in')) return 'They have already signed in. Set their rank on their card.'
   if (error.message.includes('is already waiting')) return 'Someone on the roster is already waiting for that Discord username.'
   return describeSaveError(error)
-}
-
-function WaitingForm({
-  classes,
-  roles,
-  onSave,
-  onCancel,
-}: {
-  classes: ReturnType<typeof useClasses>
-  roles: AppRole[]
-  onSave: (input: CharacterInput, discord: string, rank: AppRole) => Promise<string | null>
-  onCancel: () => void
-}) {
-  const [discord, setDiscord] = useState('')
-  const [rank, setRank] = useState<AppRole>('raider')
-  return (
-    <section className="panel waiting-form" aria-label="Add a player">
-      <h2>Add a player</h2>
-      <div className="waiting-who">
-        <label>
-          Discord username
-          <input
-            value={discord}
-            onChange={(e) => setDiscord(e.target.value)}
-            placeholder="optional"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-          />
-        </label>
-        <label>
-          Rank
-          <select value={rank} onChange={(e) => setRank(e.target.value as AppRole)}>
-            {roles.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <CharacterForm
-        classes={classes}
-        existing={[]}
-        onSave={(input) => onSave(input, discord, rank)}
-        onCancel={onCancel}
-        submitLabel="Add player"
-      />
-    </section>
-  )
-}
-
-/** The Discord username that will link a player who has not signed in yet. */
-function WaitingLine({
-  discord,
-  canEdit,
-  onSave,
-}: {
-  discord: string | null
-  canEdit: boolean
-  onSave: (discord: string) => Promise<string | null>
-}) {
-  const [editing, setEditing] = useState(false)
-  const [value, setValue] = useState(discord ?? '')
-  const [failed, setFailed] = useState<string | null>(null)
-
-  if (editing) {
-    return (
-      <form
-        className="waiting-line"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void onSave(value).then((error) => {
-            setFailed(error)
-            if (!error) setEditing(false)
-          })
-        }}
-      >
-        <label className="grow">
-          <span className="visually-hidden">Discord username</span>
-          <input
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="Discord username"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            autoFocus
-          />
-        </label>
-        <button type="submit" className="button small">
-          Save
-        </button>
-        <button type="button" className="link-button" onClick={() => setEditing(false)}>
-          Cancel
-        </button>
-        {failed && <p className="error">{failed}</p>}
-      </form>
-    )
-  }
-
-  return (
-    <p className="waiting-line">
-      {canEdit && (
-        <>
-          <span className="meta">{discord ? `Discord: ${discord}` : 'Links by character name'}</span>
-          <button type="button" className="link-button" onClick={() => setEditing(true)}>
-            {discord ? 'Change' : 'Add Discord'}
-          </button>
-        </>
-      )}
-    </p>
-  )
-}
-
-function WaitingActions({
-  classes,
-  owned,
-  onAdd,
-  onRemove,
-}: {
-  classes: ReturnType<typeof useClasses>
-  owned: Character[]
-  onAdd: (input: CharacterInput) => Promise<string | null>
-  onRemove: () => void
-}) {
-  const [adding, setAdding] = useState(false)
-  if (adding) {
-    return (
-      <CharacterForm
-        classes={classes}
-        existing={owned}
-        onSave={(input) =>
-          onAdd(input).then((error) => {
-            if (!error) setAdding(false)
-            return error
-          })
-        }
-        onCancel={() => setAdding(false)}
-      />
-    )
-  }
-  return (
-    <div className="actions">
-      {canAddCharacter(owned.length) && (
-        <button type="button" className="button quiet small" onClick={() => setAdding(true)}>
-          Add character
-        </button>
-      )}
-      <button type="button" className="button quiet small danger" onClick={onRemove}>
-        Remove
-      </button>
-    </div>
-  )
-}
-
-function NoteEditor({
-  name,
-  initial,
-  onSave,
-  onClose,
-}: {
-  name: string
-  initial: string
-  onSave: (note: string) => Promise<void>
-  onClose: () => void
-}) {
-  const [note, setNote] = useState(initial)
-  const box = useRef<HTMLTextAreaElement>(null)
-  const changed = note !== initial
-  // Open with the caret after the note, ready to add to it.
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    el.focus()
-    el.setSelectionRange(el.value.length, el.value.length)
-  }, [])
-  return (
-    <form
-      className="note"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void onSave(note)
-      }}
-    >
-      <label>
-        <span className="visually-hidden">Officer note for {name}</span>
-        <textarea
-          rows={2}
-          maxLength={2000}
-          value={note}
-          placeholder="Officer note"
-          ref={box}
-          onChange={(e) => setNote(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onClose()
-          }}
-        />
-      </label>
-      <div className="actions">
-        {changed && (
-          <button type="submit" className="button small">
-            Save note
-          </button>
-        )}
-        <button type="button" className="link-button" onClick={onClose}>
-          Close
-        </button>
-      </div>
-    </form>
-  )
 }
