@@ -58,16 +58,6 @@ function partsFormat(zone: string): Intl.DateTimeFormat {
   return format
 }
 
-/** True for a zone name the browser knows, like Australia/Perth. */
-export function isTimeZone(zone: string): boolean {
-  try {
-    partsFormat(zone)
-    return true
-  } catch {
-    return false
-  }
-}
-
 /** The calendar day and clock time of an instant in a zone. */
 export function localParts(date: Date, zone = TIME_ZONE): Day & { h: number; mi: number } {
   const parts = Object.fromEntries(partsFormat(zone).formatToParts(date).map((p) => [p.type, p.value]))
@@ -149,7 +139,7 @@ export function weekStart(day: Day): Day {
 }
 
 /** How far ahead the raids page looks for the next raid when it opens. */
-export const LOOKAHEAD_MS = 14 * 24 * 60 * 60 * 1000
+const LOOKAHEAD_MS = 14 * 24 * 60 * 60 * 1000
 
 /** The week the raids page opens on: the next raid's week if it starts within two weeks, otherwise this week. */
 export function landingWeek(nextRaid: Date | null, now: Date, zone = TIME_ZONE): Day {

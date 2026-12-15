@@ -5,8 +5,9 @@ import type { Character, Raid, SignupAnswer } from './types'
 
 // Pings tell the GM and officers that a player changed their availability,
 // that a raider can't make a raid (or can again), or that someone signed in and
-// was linked to a player the officers added, by character name. The database decides when to ping. Which pings an
-// officer has already looked at is kept in their browser only.
+// was linked to a player the officers added, by character name. The database
+// decides when to ping. Which pings an officer has already looked at is kept
+// in their browser only.
 
 export type PingKind = 'availability' | 'signup' | 'claim'
 

@@ -9,7 +9,8 @@ export const PLAN_SIZES = [10, 20, 40] as const
 /**
  * The places in a plan as team entries, so the sand table and the role counts
  * work on them as they do on a raid. A placeholder has no owner and is named
- * after its class. Places whose character has gone are left out.
+ * after the name typed for it, or else its class. Places whose character has
+ * gone are left out.
  */
 export function planTeam(slots: RaidPlanSlot[], characters: Map<string, Character>): SignupWithCharacter[] {
   const team: SignupWithCharacter[] = []

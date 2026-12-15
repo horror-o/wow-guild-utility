@@ -24,11 +24,11 @@ import type { AppRole, Character, Player, PlayerNote, Raid, RaidInstance, RaidRo
 // teams. It is written to be read by people and by Claude, so it uses names
 // next to ids and Adelaide times next to UTC.
 
-export const EXPORT_FORMAT = 'tree-fiddy-export'
-export const EXPORT_VERSION = 2
+const EXPORT_FORMAT = 'tree-fiddy-export'
+const EXPORT_VERSION = 2
 
 /** How many raid weeks back the download reaches, besides the current one. */
-export const PAST_WEEKS = 4
+const PAST_WEEKS = 4
 
 /** Raid length the best starts are worked out for, in half hours. */
 const BEST_START_LENGTH = 6

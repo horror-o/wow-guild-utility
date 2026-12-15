@@ -4,7 +4,7 @@ export type Theme = 'dark' | 'light'
 
 const KEY = 'tf-theme'
 
-/** Dark by default. index.html applies a saved choice before the page draws. */
+/** Dark by default. public/theme.js applies a saved choice before the page draws. */
 export function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(() =>
     document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',

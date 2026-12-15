@@ -1,4 +1,4 @@
-import { BOSS_SEALS, ROLE_ICONS, classIcon, type Boss } from '../lib/icons'
+import { BOSS_SEALS, ROLE_ICONS, type Boss } from '../lib/icons'
 import type { RaidRole } from '../lib/types'
 
 interface IconProps {
@@ -25,10 +25,6 @@ export function Icon({ path, size = 20, className }: IconProps) {
       <path d={path} />
     </svg>
   )
-}
-
-export function ClassIcon({ name, size }: { name: string; size?: number }) {
-  return <Icon path={classIcon(name)} size={size} />
 }
 
 export function RoleIcon({ role, size = 16 }: { role: RaidRole; size?: number }) {
