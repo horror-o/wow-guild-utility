@@ -30,7 +30,7 @@ function input(extra: Partial<ExportInput> = {}): ExportInput {
   return {
     now: NOW,
     exportedBy: 'horror',
-    players: [player('p1', 'Sam', 'officer'), player('p2', 'Alex')],
+    players: [player('p1', 'Sam', 'officer'), player('p2', 'Alex', 'raider')],
     characters: [
       character('c1', 'p1', 'Grom Hammer', 'Warrior', 'tank'),
       character('c2', 'p1', 'Zug Zug', 'Priest', 'healer', false),
@@ -133,6 +133,18 @@ describe('buildExport', () => {
     const best = data.best_starts['10'][0]
     expect(best).toMatchObject({ day: 'Thursday', from: '20:00', to: '23:00', full_team: false })
     expect(best.free).toEqual(['Alex', 'Sam'])
+  })
+
+  it('keeps members\' weeks as extra information that best starts leave out', () => {
+    const players = [player('p1', 'Sam', 'officer'), player('p2', 'Alex', 'raider'), player('p3', 'Kit')]
+    const availability = [...evening('p1', 4, 40, 46), ...evening('p3', 5, 40, 46)]
+    const data = buildExport(input({ players, availability }))
+    const [alex, kit, sam] = data.players
+    expect(kit.availability.supplemental).toBe(true)
+    expect(kit.availability.week?.[2].free).toEqual(['20:00-23:00'])
+    expect(sam.availability.supplemental).toBe(false)
+    expect(data.best_starts['10'].every((s) => s.day === 'Thursday' && !s.free.includes('Kit'))).toBe(true)
+    expect(data.no_availability_yet).toEqual([alex.name])
   })
 
   it('gives players whose weeks alternate a Week A and a Week B', () => {

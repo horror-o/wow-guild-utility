@@ -6,6 +6,7 @@ const NOW = new Date('2026-12-17T01:30:00Z')
 // Players in fake-supabase.ts.
 const RAIDER = 'dela'
 const OFFICER = 'brenn'
+const MEMBER = 'lio'
 
 visit('raids', '/')
 visit('raids-20', '/?raid=hyjal')
@@ -23,6 +24,7 @@ visit('availability-change', '/availability', RAIDER, async (page) => {
   await expect(weekA).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('button', { name: 'Saturday 2:00 pm' }).click()
 })
+visit('availability-member', '/availability', MEMBER)
 visit('raids-officer', '/', OFFICER)
 visit('team-change', '/', OFFICER, async (page) => {
   await page.getByRole('button', { name: 'Fenna Thornbark, Feral Druid' }).click()

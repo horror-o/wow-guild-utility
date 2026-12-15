@@ -11,7 +11,7 @@ insert into auth.users (id, raw_user_meta_data) values
 
 update public.players set role = 'officer' where discord_id = '1021';
 update public.players set role = 'raid_leader' where discord_id = '1022';
--- Only raiders fill in availability.
+-- Only raiders count on Best times.
 update public.players set role = 'raider' where discord_id in ('1023', '1024');
 
 set role authenticated;

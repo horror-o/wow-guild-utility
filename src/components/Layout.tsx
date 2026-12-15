@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import { canFillAvailability, canPlanRaids, canViewRoster, isOfficer, ROLE_LABELS } from '../lib/permissions'
+import { canPlanRaids, canViewRoster, isOfficer, ROLE_LABELS } from '../lib/permissions'
 import { useNewPingCount } from '../lib/pings'
 import { useTheme } from '../lib/theme'
 import { Icon, MOON, SUN, Tabard } from './Icons'
@@ -24,7 +24,7 @@ export function Layout() {
               Raids
             </NavLink>
             {session && <NavLink to="/me">My characters</NavLink>}
-            {canFillAvailability(player?.role) && <NavLink to="/availability">Availability</NavLink>}
+            {player && <NavLink to="/availability">Availability</NavLink>}
             {canViewRoster(player?.role) && (
               <div className="war-room" role="group" aria-labelledby="war-room-name">
                 <span className="war-room-name" id="war-room-name">

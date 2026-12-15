@@ -16,11 +16,6 @@ export function isRaider(role: AppRole | undefined): boolean {
   return role !== undefined && role !== 'member'
 }
 
-/** Only regular raiders fill in availability. */
-export function canFillAvailability(role: AppRole | undefined): boolean {
-  return isRaider(role)
-}
-
 export function isOfficer(role: AppRole | undefined): boolean {
   return role === 'officer' || role === 'gm'
 }

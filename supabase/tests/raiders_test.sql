@@ -24,17 +24,25 @@ create function pg_temp.signup_pings(player text) returns bigint language sql as
   select count(*) from public.availability_pings where player_id = player::uuid and kind = 'signup'
 $$;
 
--- Availability is for raiders only.
+-- Raiders and members both fill in availability. Members never start a quiet
+-- window, so their changes never ping the officers.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000052', false);
 select public.set_availability('[{"weekday": 4, "slot": 40}]'::jsonb);
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000053', false);
-do $$ begin
-  perform public.set_availability('[{"weekday": 4, "slot": 40}]'::jsonb);
-  raise exception 'a member saved availability';
-exception when insufficient_privilege then null;
-end $$;
+select public.set_availability('[{"weekday": 4, "slot": 40}]'::jsonb);
+select public.set_availability('[{"weekday": 4, "slot": 42}]'::jsonb);
 reset role;
+do $$ begin
+  assert (select count(*) from public.availability where player_id = '00000000-0000-0000-0000-000000000053') = 1,
+    'a member saved availability';
+  assert exists (select 1 from public.availability_windows where player_id = '00000000-0000-0000-0000-000000000052'),
+    'a raider starts a quiet window';
+  assert not exists (select 1 from public.availability_windows where player_id = '00000000-0000-0000-0000-000000000053'),
+    'a member starts no quiet window';
+  assert not exists (select 1 from public.availability_pings
+    where player_id = '00000000-0000-0000-0000-000000000053' and kind = 'availability'), 'a member never pings';
+end $$;
 
 -- A new raid signs nobody up. Raiders sign up for each raid like everyone else.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000051', false);
