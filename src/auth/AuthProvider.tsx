@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import type { Session } from '@supabase/auth-js'
 import { supabase } from '../lib/supabase'
 import { PLAYER_COLUMNS, type Player } from '../lib/types'
 import { AuthContext } from './context'
