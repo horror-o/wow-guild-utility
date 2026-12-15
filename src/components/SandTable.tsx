@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { TABLE_ORDER, pinKey, type Formation, type Scene, type Spot } from '../lib/raids'
+import { TABLE_ORDER, pinKey, tankDuty, type Formation, type Scene, type Spot } from '../lib/raids'
 import { ROLE_WORDS, firstName } from '../lib/characters'
 import { classKey, type Boss } from '../lib/icons'
 import { BossIcon, Crown } from './Icons'
@@ -9,6 +9,7 @@ import { Token } from './Token'
 const SCENE_BOSS: Partial<Record<Scene, Boss>> = { barrow: 'yeti', onyxia: 'dragon' }
 
 const PAINT = { tank: 'Tanks', healer: 'Healers', damage: 'Damage' } as const
+const DUTY = { main: ['MT', 'main tank'], off: ['OT', 'off tank'] } as const
 /** Set once the table has been laid this session, so it isn't laid again. */
 const LAID = 'tf-table-laid'
 
@@ -28,6 +29,8 @@ interface Props {
   onSelect: (key: string) => void
   /** The player leading the raid, whose character wears the crown. */
   leaderId: string | null
+  /** The main tank's signup, once a leader has picked one. */
+  mainTank?: string | null
   /** Nothing is booked: the places show faded and can't be picked. */
   preview?: boolean
   /** Places held by a placeholder of a class rather than a character, by pin key. */
@@ -42,7 +45,7 @@ interface Props {
 }
 
 /** The raid laid out on a tilted table: the boss in the loch at the far end, tanks, then damage, then healers. */
-export function SandTable({ board, formation, selected, onSelect, leaderId, preview, placeholders, waiting, scene }: Props) {
+export function SandTable({ board, formation, selected, onSelect, leaderId, mainTank = null, preview, placeholders, waiting, scene }: Props) {
   const { boss, pins, bands } = formation
   const at = (spot: Spot): CSSProperties => ({ left: `${spot.x}%`, top: `${spot.y}%` })
 
@@ -69,7 +72,9 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
   const healers = pins.filter((p) => p.kind === 'player' && p.role === 'healer')
   const chosen = pins.find((p) => pinKey(p) === selected)
 
-  const threat = tanks.map((t) => segment(boss, t)).join('')
+  const isMain = (p: (typeof pins)[number]) => p.kind === 'player' && p.signup.id === mainTank
+  const threat = tanks.filter((t) => !isMain(t)).map((t) => segment(boss, t)).join('')
+  const mainThreat = tanks.filter(isMain).map((t) => segment(boss, t)).join('')
   const heal = healers.flatMap((h) => tanks.map((t) => segment(h, t))).join('')
   let focus = ''
   if (chosen?.kind === 'player' && chosen.role === 'tank') focus = segment(boss, chosen)
@@ -117,6 +122,7 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
             <g key={board} className="table-ink">
               {heal && <path className="heal" vectorEffect="non-scaling-stroke" d={heal} />}
               {threat && <path className="threat" vectorEffect="non-scaling-stroke" d={threat} />}
+              {mainThreat && <path className="threat main" vectorEffect="non-scaling-stroke" d={mainThreat} />}
               {focus && <path className="focus" vectorEffect="non-scaling-stroke" d={focus} />}
             </g>
           </svg>
@@ -154,12 +160,13 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
             const lead = Boolean(player && leaderId && player.player_id === leaderId)
             const maybe = player?.answer === 'maybe'
             const stand = Boolean(player && placeholders?.has(key))
+            const duty = player && !stand ? tankDuty({ ...player, role: pin.role }, mainTank) : null
             const label = stand
               ? player!.character.name === player!.character.class
                 ? `Placeholder ${player!.character.class}, ${ROLE_WORDS[pin.role].noun}`
                 : `${player!.character.name}, not signed up, ${player!.character.class} ${ROLE_WORDS[pin.role].noun}`
               : player
-              ? `${player.character.name}, ${player.character.spec ? player.character.spec + ' ' : ''}${player.character.class}${lead ? ', raid leader' : ''}${maybe ? ', maybe' : ''}`
+              ? `${player.character.name}, ${player.character.spec ? player.character.spec + ' ' : ''}${player.character.class}${duty ? `, ${DUTY[duty][1]}` : ''}${lead ? ', raid leader' : ''}${maybe ? ', maybe' : ''}`
               : `Open place, ${ROLE_WORDS[pin.role].noun} wanted`
             return (
               <div
@@ -183,6 +190,7 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
                       <span className="pin-name">
                         {lead && <Crown className="pin-crown" />}
                         <span className="pin-label">{player ? firstName(player.character.name) : 'Open'}</span>
+                        {duty && <span className={`pin-duty ${duty}`}>{DUTY[duty][0]}</span>}
                       </span>
                       <Token className={player?.character.class} role={pin.role} lead={lead} maybe={maybe} ghost={stand} />
                       <span className="pin-stake" />
@@ -197,12 +205,22 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
 
       {(tanks.length > 0 || healers.length > 0) && (
         <div className="table-legend" aria-hidden="true">
-          <span>
-            <svg width="22" height="6">
-              <path d="M0 3h22" stroke="var(--blood)" strokeWidth="1.6" strokeDasharray="7 5" />
-            </svg>
-            Tanking
-          </span>
+          {mainThreat && (
+            <span>
+              <svg width="22" height="6">
+                <path d="M0 3h22" stroke="var(--blood)" strokeWidth="2.4" />
+              </svg>
+              Main tank
+            </span>
+          )}
+          {threat && (
+            <span>
+              <svg width="22" height="6">
+                <path d="M0 3h22" stroke="var(--blood)" strokeWidth="1.6" strokeDasharray="7 5" />
+              </svg>
+              {mainThreat ? 'Off tank' : 'Tanking'}
+            </span>
+          )}
           <span>
             <svg width="22" height="6">
               <path d="M0 3h22" stroke="var(--heal-line)" strokeWidth="1.2" strokeDasharray="2 6" />

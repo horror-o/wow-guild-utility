@@ -48,6 +48,23 @@ export function switchRoles(s: { role: RaidRole | null; character: Pick<Characte
   return picked.includes(now) ? picked : [...picked, now]
 }
 
+export type TankDuty = 'main' | 'off'
+
+/**
+ * The main tank, while a leader's pick is in the team and tanking. Moved to
+ * the reserves or switched to another role, they stop being it.
+ */
+export function mainTankOf(mainTankId: string | null | undefined, team: SignupWithCharacter[]): string | null {
+  const found = team.find((s) => s.id === mainTankId)
+  return found && playedRole(found) === 'tank' ? found.id : null
+}
+
+/** Main or off tank, once a main tank is picked. Nothing for other roles, or before then. */
+export function tankDuty(s: SignupWithCharacter, mainTank: string | null): TankDuty | null {
+  if (!mainTank || playedRole(s) !== 'tank') return null
+  return s.id === mainTank ? 'main' : 'off'
+}
+
 export interface TeamSummary {
   placed: number
   size: number
@@ -180,12 +197,20 @@ export function formation(
   team: SignupWithCharacter[],
   open: Record<RaidRole, number>,
   perRow: number,
+  mainTank: string | null = null,
 ): Formation {
   const groups: { role: RaidRole; rows: (SignupWithCharacter | null)[][] }[] = []
   for (const role of TABLE_ORDER) {
     const people = team
       .filter((s) => playedRole(s) === role)
       .sort((a, b) => a.character.class.localeCompare(b.character.class) || a.character.name.localeCompare(b.character.name))
+    // The main tank stands in the middle of the front row, facing the boss.
+    const main = people.findIndex((s) => s.id === mainTank)
+    if (main >= 0) {
+      const all = people.length + open[role]
+      const front = Math.round(all / Math.ceil(all / perRow))
+      people.splice(Math.min(Math.floor((front - 1) / 2), people.length - 1), 0, ...people.splice(main, 1))
+    }
     const slots: (SignupWithCharacter | null)[] = [...people, ...Array<null>(open[role]).fill(null)]
     if (slots.length === 0) continue
     const count = Math.ceil(slots.length / perRow)

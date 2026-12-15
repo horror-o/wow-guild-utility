@@ -1194,6 +1194,22 @@ button.roll-line[aria-pressed='true'] {
 .roll-crown {
   margin-right: 5px;
 }
+.roll-duty {
+  margin-left: 6px;
+  font-family: Cinzel, Georgia, serif;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.roll-duty.main {
+  color: var(--gold-bright);
+}
+.facts dd > .duty-pick {
+  display: flex;
+  width: fit-content;
+  margin: 6px 0 4px;
+}
 .roll-role {
   display: inline-grid;
   color: var(--faint);
@@ -2067,6 +2083,11 @@ button.roll-line[aria-pressed='true'] {
   stroke-dasharray: 7 5;
   animation: march 1.1s linear infinite;
 }
+.table-lines .threat.main {
+  stroke-width: 3;
+  stroke-dasharray: none;
+  animation: none;
+}
 .table-lines .heal {
   fill: none;
   stroke: var(--heal-line);
@@ -2174,6 +2195,22 @@ button.roll-line[aria-pressed='true'] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Main and off tank hang off to the right of the name, like the crown on the left. */
+.pin-duty {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin-left: 0.45em;
+  transform: translateY(-50%);
+  font-family: Cinzel, Georgia, serif;
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.pin-duty.main {
+  color: var(--gold-bright);
 }
 /* The name is centred on its own, with the crown hung off to the left. */
 .pin-crown {
@@ -2320,7 +2357,8 @@ button.roll-line[aria-pressed='true'] {
   padding: 4px 9px;
   font-size: var(--text-sm);
 }
-.facts dd > .segmented + .role-note {
+.facts dd > .segmented + .role-note,
+.facts dd > .duty-pick + .role-note {
   display: block;
   margin-top: 4px;
   color: var(--muted);

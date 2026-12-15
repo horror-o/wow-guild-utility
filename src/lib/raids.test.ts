@@ -5,12 +5,14 @@ import {
   firstReserveWhoCould,
   formation,
   leaderChoices,
+  mainTankOf,
   switchRoles,
   raidComposition,
   reserveList,
   rowWidth,
   sceneFor,
   stepComposition,
+  tankDuty,
   teamSummary,
 } from './raids'
 import type { Character, RaidRole, SignupWithCharacter } from './types'
@@ -105,6 +107,15 @@ describe('formation', () => {
       expect(p.x).toBeGreaterThanOrEqual(10)
       expect(p.x).toBeLessThanOrEqual(90)
     }
+  })
+
+  it('stands the main tank in the middle of the front row', () => {
+    const tanks = [signup('tank'), signup('tank'), signup('tank')]
+    const at = (main: string) =>
+      formation(tanks, { tank: 0, healer: 0, damage: 0 }, 6, main).pins.findIndex(
+        (p) => p.kind === 'player' && p.signup.id === main,
+      )
+    for (const t of tanks) expect(at(t.id)).toBe(1)
   })
 
   const full = (size: number, perRow: number) => formation([], composition(size), perRow)
@@ -257,5 +268,30 @@ describe('sceneFor', () => {
   it('keeps the plain table for other sizes and while nothing is picked', () => {
     expect(sceneFor(25)).toBeUndefined()
     expect(sceneFor(undefined)).toBeUndefined()
+  })
+})
+
+describe('main and off tanks', () => {
+  const main = signup('tank')
+  const off = signup('tank')
+  const healer = signup('healer')
+  const team = [main, off, healer]
+
+  it('names the main tank and calls the other tanks off tanks', () => {
+    const picked = mainTankOf(main.id, team)
+    expect(picked).toBe(main.id)
+    expect(tankDuty(main, picked)).toBe('main')
+    expect(tankDuty(off, picked)).toBe('off')
+    expect(tankDuty(healer, picked)).toBeNull()
+  })
+
+  it('has no main or off tanks until one is picked', () => {
+    expect(mainTankOf(null, team)).toBeNull()
+    expect(tankDuty(main, null)).toBeNull()
+  })
+
+  it('drops the pick once they leave the team or stop tanking', () => {
+    expect(mainTankOf(main.id, [off, healer])).toBeNull()
+    expect(mainTankOf(main.id, [{ ...main, role: 'damage' }, off])).toBeNull()
   })
 })

@@ -27,6 +27,7 @@ import {
   firstReserveFor,
   firstReserveWhoCould,
   formation,
+  mainTankOf,
   pinKey,
   playedRole,
   raidComposition,
@@ -35,7 +36,9 @@ import {
   rowWidth,
   sceneFor,
   switchRoles,
+  tankDuty,
   teamSummary,
+  type TankDuty,
 } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import {
@@ -62,6 +65,8 @@ import { useRaidWeek } from '../lib/useRaidWeek'
 import { PRACTICE_ID, find, markWalkthroughSeen, practiceSignup, pressWord, seenWalkthrough, withPractice } from '../lib/walkthrough'
 import { count, listed } from '../lib/words'
 
+const DUTY_LABEL = { main: 'Main tank', off: 'Off tank' } as const
+
 /** Someone signed up, on the map or in the reserves. Leaders can change their role and say if they are coming. */
 function SignupCard({
   signup,
@@ -72,13 +77,17 @@ function SignupCard({
   leads,
   busy,
   full,
+  duty,
   onRole,
+  onDuty,
   onAnswer,
   onReserve,
   onPlace,
 }: {
   signup: SignupWithCharacter
   role: RaidRole
+  /** Main or off tank, for a tank in the team once a main tank is picked. */
+  duty?: TankDuty | null
   /** Their number in the reserves, or 0 on the map or when they can't make it. */
   reservePlace?: number
   playerName: string
@@ -87,6 +96,8 @@ function SignupCard({
   busy: boolean
   full: boolean
   onRole: (role: RaidRole) => void
+  /** Leaders make a tank in the team the main tank, or an off tank. */
+  onDuty?: (main: boolean) => void
   onAnswer: (answer: SignupAnswer) => void
   onReserve?: () => void
   onPlace?: () => void
@@ -94,6 +105,7 @@ function SignupCard({
   // Leaders can switch them to any role picked for the character.
   const roles = leads ? switchRoles(signup) : []
   const out = signup.answer === 'absent'
+  const picksDuty = Boolean(leads && onDuty && role === 'tank')
   return (
     <>
       <div className="focus-who" data-class={classKey(signup.character.class)}>
@@ -109,8 +121,22 @@ function SignupCard({
       <dl className="facts">
         <dt>Role</dt>
         <dd>
-          <RoleSwitch label="Role in this raid" roles={roles} role={role} busy={busy} onRole={onRole} />
-          {leader && (roles.length > 1 ? <span className="role-note">Raid leader</span> : ', raid leader')}
+          {duty && !picksDuty && roles.length < 2 ? (
+            DUTY_LABEL[duty]
+          ) : (
+            <RoleSwitch label="Role in this raid" roles={roles} role={role} busy={busy} onRole={onRole} />
+          )}
+          {picksDuty && (
+            <Segmented
+              className="small duty-pick"
+              label="Main or off tank"
+              options={(['main', 'off'] as const).map((d) => ({ value: d, label: DUTY_LABEL[d] }))}
+              value={duty ?? null}
+              busy={busy}
+              onChange={(d) => onDuty?.(d === 'main')}
+            />
+          )}
+          {leader && (roles.length > 1 || picksDuty ? <span className="role-note">Raid leader</span> : ', raid leader')}
         </dd>
         <dt>Signup</dt>
         <dd>
@@ -247,8 +273,9 @@ export function RaidsPage() {
   const lineUp = [...team, ...raidPlaceholderEntries(held, characters)]
   const heldKeys = new Set(held.map((p) => p.id))
   const summary = raid ? teamSummary(raid.size, lineUp, Boolean(raid.leader_id), raidComposition(raid)) : null
+  const mainTank = mainTankOf(raid?.main_tank_id, team)
   // With nothing booked, the table still shows the places of a 10 player team.
-  const table = formation(lineUp, summary?.open ?? composition(10), rowWidth(raid?.size ?? 10, narrow))
+  const table = formation(lineUp, summary?.open ?? composition(10), rowWidth(raid?.size ?? 10, narrow), mainTank)
   const chosen = table.pins.find((p) => pinKey(p) === selected)
   // Anyone off the team can be picked from the reserves list.
   const chosenReserve = chosen ? undefined : roll.find((s) => s.id === selected)
@@ -302,6 +329,10 @@ export function RaidsPage() {
   const swapIn = (id: string, s: SignupWithCharacter) =>
     run(() => supabase.rpc('fill_placeholder', { placeholder: id, signup_id: s.id }))
   const removeHeld = (id: string) => run(() => supabase.from('raid_placeholders').delete().eq('id', id))
+  const setMainTank = (s: SignupWithCharacter, main: boolean) =>
+    main || s.id === mainTank
+      ? run(() => supabase.rpc('set_main_tank', { raid: raid!.id, signup_id: main ? s.id : null }))
+      : Promise.resolve()
   const setMix = (mix: { tanks: number; healers: number } | null) =>
     run(() =>
       supabase.rpc('set_raid_roles', { raid: raid!.id, new_tanks: mix?.tanks ?? null, new_healers: mix?.healers ?? null }),
@@ -406,6 +437,7 @@ export function RaidsPage() {
           selected={selected}
           onSelect={(key) => setSelected(selected === key ? null : key)}
           leaderId={raid?.leader_id ?? null}
+          mainTank={mainTank}
           preview={!raid}
           placeholders={heldKeys}
           waiting={loading && raids.length === 0}
@@ -543,7 +575,9 @@ export function RaidsPage() {
                     leads={leads}
                     busy={busy}
                     full={false}
+                    duty={tankDuty({ ...chosen.signup, role: chosen.role }, mainTank)}
                     onRole={(r) => chosen.role !== r && void setRole(chosen.signup, r)}
+                    onDuty={(main) => void setMainTank(chosen.signup, main)}
                     onAnswer={(a) => void setAnswer(chosen.signup, a)}
                     onReserve={() => void place(chosen.signup, 'reserve').then(() => setSelected(null))}
                   />
@@ -568,6 +602,7 @@ export function RaidsPage() {
                 team={lineUp}
                 reserves={roll}
                 leaderCharacterId={raid.leader_character_id}
+                mainTank={mainTank}
                 selected={selected}
                 onSelect={(key) => setSelected(selected === key ? null : key)}
                 leads={leads}
