@@ -175,6 +175,7 @@ describe('buildExport', () => {
       size: 10,
       tanks: 1,
       healers: 3,
+      main_tank_id: null,
       leader_character_id: 'c1',
       leader_id: 'p1',
       created_by: 'p1',

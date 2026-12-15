@@ -216,6 +216,36 @@ do $$ begin
   assert (select tanks is null and healers is null from public.raids where id = '00000000-0000-0000-0000-0000000000a1'), 'usual mix';
 end $$;
 
+-- Raid leaders pick the main tank, only from the raid's own signups. Members can't.
+select public.set_main_tank('00000000-0000-0000-0000-0000000000a1', (select id from public.raid_signups
+  where raid_id = '00000000-0000-0000-0000-0000000000a1' and player_id = '00000000-0000-0000-0000-000000000014'));
+do $$ begin
+  assert (select main_tank_id from public.raids where id = '00000000-0000-0000-0000-0000000000a1') = (select id
+    from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a1'
+    and player_id = '00000000-0000-0000-0000-000000000014'), 'main tank set';
+  begin
+    perform public.set_main_tank('00000000-0000-0000-0000-0000000000a2', (select id from public.raid_signups
+      where raid_id = '00000000-0000-0000-0000-0000000000a1' limit 1));
+    raise exception 'FAIL: main tank from another raid' using errcode = 'assert_failure';
+  exception when raise_exception then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
+do $$ begin
+  begin
+    perform public.set_main_tank('00000000-0000-0000-0000-0000000000a1', null);
+    raise exception 'FAIL: member picked the main tank' using errcode = 'assert_failure';
+  exception when raise_exception then null;
+  end;
+end $$;
+-- Their signup going clears it.
+reset role;
+delete from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000a1'
+  and player_id = '00000000-0000-0000-0000-000000000014';
+do $$ begin
+  assert (select main_tank_id is null from public.raids where id = '00000000-0000-0000-0000-0000000000a1'), 'main tank gone';
+end $$;
+
 -- A raid whose leading character is deleted has no leader.
 reset role;
 insert into public.characters (id, owner_id, name, class, role) values

@@ -1,7 +1,7 @@
 import { RAID_ROLES, ROLE_WORDS } from '../lib/characters'
 import { classKey } from '../lib/icons'
 import { isPlaceholder } from '../lib/placeholders'
-import { playedRole } from '../lib/raids'
+import { playedRole, tankDuty } from '../lib/raids'
 import type { SignupWithCharacter } from '../lib/types'
 import { ARROW_DOWN, ARROW_UP, Crown, Icon, RoleIcon } from './Icons'
 import { Token } from './Token'
@@ -14,6 +14,8 @@ interface Props {
   reserves: SignupWithCharacter[]
   /** The leading character, to crown. */
   leaderCharacterId: string | null
+  /** The main tank's signup, once a leader has picked one. */
+  mainTank?: string | null
   selected: string | null
   onSelect: (key: string) => void
   /** Raid leaders and up order the reserves and bring them in. */
@@ -25,7 +27,7 @@ interface Props {
 }
 
 /** Everyone in the raid at a glance: the team with who is coming, then the reserves in order. */
-export function MusterRoll({ size, team, reserves, leaderCharacterId, selected, onSelect, leads, busy, full, onMove, onAdd }: Props) {
+export function MusterRoll({ size, team, reserves, leaderCharacterId, mainTank = null, selected, onSelect, leads, busy, full, onMove, onAdd }: Props) {
   // Reserves are numbered in order, skipping those who can't make it.
   const numbered = reserves.map((s, i) => ({
     s,
@@ -51,6 +53,7 @@ export function MusterRoll({ size, team, reserves, leaderCharacterId, selected, 
             {sorted.map((s) => {
               const held = isPlaceholder(s)
               const status = held ? 'held' : s.answer
+              const duty = held ? null : tankDuty(s, mainTank)
               return (
                 <li key={s.id}>
                   <button
@@ -69,6 +72,12 @@ export function MusterRoll({ size, team, reserves, leaderCharacterId, selected, 
                         </>
                       )}
                       {s.character.name}
+                      {duty && (
+                        <span className={`roll-duty ${duty}`}>
+                          {duty === 'main' ? 'MT' : 'OT'}
+                          <span className="visually-hidden">{duty === 'main' ? ', main tank' : ', off tank'}</span>
+                        </span>
+                      )}
                     </span>
                     <span className="roll-role" title={ROLE_WORDS[playedRole(s)].label}>
                       <RoleIcon role={playedRole(s)} size={13} />

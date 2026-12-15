@@ -73,6 +73,8 @@ export interface Raid {
   leader_character_id: string | null
   /** The person who owns the leading character. Set by the database. */
   leader_id: string | null
+  /** The main tank's signup, picked by a leader. The other tanks are off tanks. */
+  main_tank_id: string | null
   created_by: string | null
   created_at: string
 }

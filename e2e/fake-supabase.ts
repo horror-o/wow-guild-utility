@@ -88,6 +88,8 @@ const raids = week.map(([id, instance, title, starts_at, size, tanks, healers, l
   healers,
   leader_character_id: leader,
   leader_id: leader && ownerOf(leader),
+  // Ashka is Team A's main tank and Gorm is Hyjal's.
+  main_tank_id: { 'team-a': 'team-a-1', hyjal: 'hyjal-2' }[id] ?? null,
   created_by: 'ashka',
   created_at: MADE,
 }))
