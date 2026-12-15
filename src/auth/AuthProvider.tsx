@@ -65,7 +65,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async () => {
     await supabase.auth.signInWithOAuth({
       provider: 'discord',
-      options: { redirectTo: window.location.origin + window.location.pathname },
+      options: {
+        redirectTo: window.location.origin + window.location.pathname,
+        // Supabase asks Discord for "identify email" by default. We only use the
+        // Discord name, id and avatar, so ask for "identify" alone and Discord
+        // stops listing the email address on its consent screen. Needs "Allow
+        // users without an email" turned on for Discord in Supabase Auth.
+        queryParams: { scope: 'identify' },
+      },
     })
   }, [])
 
