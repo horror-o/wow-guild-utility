@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { PageLoading } from '../components/Loading'
+import { Segmented } from '../components/Segmented'
 import { Walkthrough, type Scene, type Tour } from '../components/Walkthrough'
 import { WeekGrid, ZoneNote } from '../components/WeekGrid'
+import { WeekTabs } from '../components/WeekTabs'
 import { markLook, weekSlots } from '../components/weekMarks'
 import {
+  CYCLE_NAME,
   WEEK_ORDER,
   alternates,
   cycleStarts,
@@ -25,7 +28,8 @@ import { canFillAvailability } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { TIME_ZONE, formatWeek, localToday, sameDay, weekStart, weekdayOf } from '../lib/time'
 import { useConfirm } from '../lib/useConfirm'
-import { availabilityDemo, dragPath, markWalkthroughSeen, seenWalkthrough, type Cell } from '../lib/walkthrough'
+import { availabilityDemo, dragPath, find, markWalkthroughSeen, pressWord, seenWalkthrough, type Cell } from '../lib/walkthrough'
+import { count } from '../lib/words'
 
 type Brush = Level | 'clear'
 
@@ -43,8 +47,6 @@ interface Schedule {
   a: Week
   b: Week
 }
-
-const CYCLE_NAME: Record<Cycle, string> = { 1: 'Week A', 2: 'Week B' }
 
 function weekOf(schedule: Schedule, cycle: Cycle): Week {
   return schedule.split && cycle === 2 ? schedule.b : schedule.a
@@ -102,12 +104,6 @@ function cellEl(c: Cell): Element {
   return el
 }
 
-function find(selector: string): Element {
-  const el = document.querySelector(selector)
-  if (!el) throw new Error(`Nothing at ${selector}`)
-  return el
-}
-
 /** On phones the brushes stick to the top of the window, so keep clear of them. */
 function stuckTools(): number {
   const tools = document.querySelector('.when-tools')
@@ -115,8 +111,7 @@ function stuckTools(): number {
 }
 
 function hours(week: Week, level: Level): string {
-  const n = [...week.values()].filter((l) => l === level).length / 2
-  return `${n} ${n === 1 ? 'hour' : 'hours'}`
+  return count([...week.values()].filter((l) => l === level).length / 2, 'hour')
 }
 
 /** The cell under a pointer, which for touch is not the event target once the finger moves. */
@@ -322,7 +317,7 @@ export function AvailabilityPage() {
   /** The walkthrough: a white hand paints a practice week, then points out the rest of the page. */
   function scenes(): Scene[] {
     const plan = availabilityDemo(gridHours(TIME_ZONE, thisWeek).first)
-    const verb = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'
+    const verb = pressWord()
     const pick = (b: Brush) => () => showDemo({ week: demoNow.current?.week ?? new Map(), brush: b })
 
     /** Starts a stroke on `from` the way a real one would, returning a painter for wherever it reaches. */
@@ -371,7 +366,7 @@ export function AvailabilityPage() {
       },
       {
         line: 'Pick Free for the times you can raid.',
-        act: (t) => t.click(find('.brushes .brush-free'), pick('free')),
+        act: (t) => t.click(find('.brushes [data-value="free"]'), pick('free')),
       },
       {
         line: 'Press and drag down the grid to paint them in.',
@@ -384,7 +379,7 @@ export function AvailabilityPage() {
       {
         line: 'If needed is for times you could make at a push.',
         act: async (t) => {
-          await t.click(find('.brushes .brush-maybe'), pick('maybe'))
+          await t.click(find('.brushes [data-value="maybe"]'), pick('maybe'))
           await drag(t, plan.maybe)
         },
       },
@@ -395,7 +390,7 @@ export function AvailabilityPage() {
       {
         line: 'Clear rubs out whatever you drag over.',
         act: async (t) => {
-          await t.click(find('.brushes .brush-clear'), pick('clear'))
+          await t.click(find('.brushes [data-value="clear"]'), pick('clear'))
           await drag(t, plan.clear)
         },
       },
@@ -467,43 +462,14 @@ export function AvailabilityPage() {
             </button>
           </div>
         )}
-        {schedule.split && (
-          <div className="cycle-tabs" role="tablist" aria-label="Weeks">
-            {([1, 2] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={cycle === c}
-                className="cycle-tab"
-                onClick={() => setTab(c)}
-              >
-                <span className="cycle-name">{CYCLE_NAME[c]}</span>
-                <span className="cycle-when">{isThisWeek(c) ? 'This week' : 'Next week'}</span>
-                <span className="cycle-dates">{formatWeek(starts[c])}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        {schedule.split && <WeekTabs starts={starts} thisWeek={thisWeek} tab={cycle} onTab={setTab} />}
         <p className="when-sum" style={loaded ? undefined : { visibility: 'hidden' }}>
           <span className="free-key" aria-hidden="true" /> {hours(shown, 'free')} free
           <br />
           <span className="maybe-key" aria-hidden="true" /> {hours(shown, 'maybe')} if needed
         </p>
         <div className="when-tools">
-          <div className="segmented brushes" role="group" aria-label="Brush">
-            {BRUSHES.map((b) => (
-              <button
-                key={b.value}
-                type="button"
-                aria-pressed={shownBrush === b.value}
-                className={`brush-${b.value}`}
-                onClick={() => setBrush(b.value)}
-              >
-                {b.label}
-              </button>
-            ))}
-          </div>
+          <Segmented className="brushes" label="Brush" options={BRUSHES} value={shownBrush} onChange={setBrush} />
           <p className="save-state" role="status">
             {status.error ? (
               <span className="error">{status.error}</span>

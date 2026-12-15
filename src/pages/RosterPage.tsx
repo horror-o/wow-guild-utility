@@ -7,7 +7,7 @@ import { DOWNLOAD, Icon, QUILL } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
 import { RoleEditor } from '../components/RoleEditor'
 import { activityById, hiddenIds, type ActivityRow } from '../lib/activity'
-import { canAddCharacter, describeSaveError, sortCharacters, type CharacterInput, type RoleSetup } from '../lib/characters'
+import { ROLE_WORDS, canAddCharacter, describeSaveError, sortCharacters, type CharacterInput, type RoleSetup } from '../lib/characters'
 import { downloadGuildData } from '../lib/downloadExport'
 import { usePageTitle } from '../lib/hooks'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } from '../lib/permissions'
@@ -100,7 +100,7 @@ export function RosterPage() {
       .from('characters')
       .update({ spec: next.spec || null, role: next.role, roles: next.roles })
       .eq('id', c.id)
-    const noun = { tank: 'tank', healer: 'healer', damage: 'damage dealer' }[next.role]
+    const noun = ROLE_WORDS[next.role].noun
     report(error, `${c.name} is now ${withArticle(`${next.spec ? `${next.spec} ` : ''}${noun}`)}.`)
     await load()
     setSavingRole(null)

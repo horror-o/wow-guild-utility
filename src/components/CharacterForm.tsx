@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import {
   RAID_ROLES,
+  ROLE_WORDS,
   classRoles,
   normaliseName,
   rolesFor,
@@ -50,7 +51,7 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel, su
   if (values.spec && specs.length > 0 && !specNames.includes(values.spec)) specNames.push(values.spec)
 
   const allowedRoles = rolesFor(values.class, values.spec)
-  const otherRoles = values.class ? RAID_ROLES.filter((r) => r.value !== values.role && classRoles(values.class).includes(r.value)) : []
+  const otherRoles = values.class ? RAID_ROLES.filter((r) => r !== values.role && classRoles(values.class).includes(r)) : []
 
   /** Keeps the main role one the class and spec can fill, and the others ones the class can. */
   function fitRole(v: CharacterInput): CharacterInput {
@@ -140,16 +141,16 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel, su
         <legend>Main role</legend>
         <div className="segmented">
           {RAID_ROLES.map((r) => (
-            <label key={r.value}>
+            <label key={r}>
               <input
                 type="radio"
                 name="role"
-                value={r.value}
-                checked={values.role === r.value}
-                disabled={!allowedRoles.includes(r.value)}
-                onChange={() => chooseMain(r.value)}
+                value={r}
+                checked={values.role === r}
+                disabled={!allowedRoles.includes(r)}
+                onChange={() => chooseMain(r)}
               />
-              {r.label}
+              {ROLE_WORDS[r].label}
             </label>
           ))}
         </div>
@@ -160,15 +161,15 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel, su
           <legend>Also plays</legend>
           <div className="segmented">
             {otherRoles.map((r) => (
-              <label key={r.value}>
+              <label key={r}>
                 <input
                   type="checkbox"
                   name="roles"
-                  value={r.value}
-                  checked={values.roles.includes(r.value)}
-                  onChange={(e) => toggleRole(r.value, e.target.checked)}
+                  value={r}
+                  checked={values.roles.includes(r)}
+                  onChange={(e) => toggleRole(r, e.target.checked)}
                 />
-                {r.label}
+                {ROLE_WORDS[r].label}
               </label>
             ))}
           </div>

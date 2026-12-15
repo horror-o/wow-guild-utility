@@ -1,5 +1,4 @@
-import { rolesOf } from './characters'
-import { classRoles } from './raids'
+import { classRoles, rolesOf } from './characters'
 import type { Character, RaidPlaceholder, RaidRole, SignupWithCharacter } from './types'
 
 type Pencilled = Pick<Character, 'id' | 'owner_id' | 'name'>

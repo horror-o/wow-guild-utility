@@ -1,13 +1,10 @@
-import { RAID_ROLES } from '../lib/characters'
+import { RAID_ROLES, ROLE_WORDS } from '../lib/characters'
 import { classKey } from '../lib/icons'
 import { isPlaceholder } from '../lib/placeholders'
 import { playedRole } from '../lib/raids'
 import type { SignupWithCharacter } from '../lib/types'
-import { ARROW_DOWN, ARROW_UP, Icon, RoleIcon } from './Icons'
+import { ARROW_DOWN, ARROW_UP, Crown, Icon, RoleIcon } from './Icons'
 import { Token } from './Token'
-
-const ROLE_ORDER = RAID_ROLES.map((r) => r.value)
-const ROLE_LABEL = Object.fromEntries(RAID_ROLES.map((r) => [r.value, r.label]))
 
 interface Props {
   size: number
@@ -37,7 +34,7 @@ export function MusterRoll({ size, team, reserves, leaderCharacterId, selected, 
   }))
   const sorted = [...team].sort(
     (a, b) =>
-      ROLE_ORDER.indexOf(playedRole(a)) - ROLE_ORDER.indexOf(playedRole(b)) ||
+      RAID_ROLES.indexOf(playedRole(a)) - RAID_ROLES.indexOf(playedRole(b)) ||
       Number(isPlaceholder(a)) - Number(isPlaceholder(b)) ||
       a.character.name.localeCompare(b.character.name),
   )
@@ -67,15 +64,13 @@ export function MusterRoll({ size, team, reserves, leaderCharacterId, selected, 
                     <span className="roll-name">
                       {s.character.id && s.character.id === leaderCharacterId && (
                         <>
-                          <svg className="roll-crown" width="14" height="8" viewBox="0 0 18 10" aria-hidden="true">
-                            <path d="M1 9l2-8 4 4 2-5 2 5 4-4 2 8z" fill="var(--gold-bright)" />
-                          </svg>
+                          <Crown className="roll-crown" />
                           <span className="visually-hidden">Raid leader </span>
                         </>
                       )}
                       {s.character.name}
                     </span>
-                    <span className="roll-role" title={ROLE_LABEL[playedRole(s)]}>
+                    <span className="roll-role" title={ROLE_WORDS[playedRole(s)].label}>
                       <RoleIcon role={playedRole(s)} size={13} />
                     </span>
                     <span className={`roll-status ${status}`}>{STATUS[status]}</span>
@@ -110,7 +105,7 @@ export function MusterRoll({ size, team, reserves, leaderCharacterId, selected, 
                 <button type="button" className="roll-name" aria-pressed={selected === s.id}>
                   {s.character.name}
                 </button>
-                <span className="roll-role" title={ROLE_LABEL[playedRole(s)]}>
+                <span className="roll-role" title={ROLE_WORDS[playedRole(s)].label}>
                   <RoleIcon role={playedRole(s)} size={13} />
                 </span>
                 <span className={`roll-status ${s.answer}`}>{STATUS[s.answer]}</span>

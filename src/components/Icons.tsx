@@ -31,6 +31,15 @@ export function RoleIcon({ role, size = 16 }: { role: RaidRole; size?: number })
   return <Icon path={ROLE_ICONS[role]} size={size} />
 }
 
+/** The raid leader's crown. */
+export function Crown({ className }: { className: string }) {
+  return (
+    <svg className={className} width="14" height="8" viewBox="0 0 18 10" aria-hidden="true">
+      <path d="M1 9l2-8 4 4 2-5 2 5 4-4 2 8z" fill="var(--gold-bright)" />
+    </svg>
+  )
+}
+
 export function BossIcon({ size = 76, boss = 'nessie' }: { size?: number; boss?: Boss }) {
   return (
     <svg
