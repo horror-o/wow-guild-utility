@@ -2566,47 +2566,6 @@ button.ledger-name:hover {
   gap: 7px;
   min-width: 0;
 }
-/* Characters that stopped raiding, folded away at the foot of the roster. */
-.inactive-group > summary {
-  cursor: pointer;
-  list-style: none;
-}
-.inactive-group > summary::-webkit-details-marker {
-  display: none;
-}
-.inactive-group > summary::before {
-  content: '';
-  align-self: center;
-  width: 6px;
-  height: 6px;
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
-  transform: rotate(-45deg);
-  transition: transform 0.15s;
-}
-.inactive-group[open] > summary::before {
-  transform: rotate(45deg);
-}
-.inactive-group > summary:hover {
-  color: var(--gold-bright);
-}
-.inactive-hint {
-  margin: 8px 10px 4px;
-}
-.inactive-row .ledger-name {
-  color: var(--muted);
-}
-.inactive-char {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-.inactive-when {
-  font-size: var(--text-xs);
-  font-style: italic;
-  color: var(--faint);
-}
 .ledger-note {
   min-width: 0;
   padding: 4px 0;
