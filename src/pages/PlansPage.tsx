@@ -1,19 +1,18 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { ClassPicker } from '../components/ClassPicker'
-import { PlaceholderName } from '../components/PlaceholderName'
 import { RoleIcon } from '../components/Icons'
 import { PageLoading } from '../components/Loading'
+import { PlanNotes, RenameForm, UseForRaid } from '../components/PlanForms'
+import { Bench, OpenSlot, PlanSlot } from '../components/PlanSlots'
 import { RoleMix } from '../components/RoleMix'
-import { RoleSwitch } from '../components/RoleSwitch'
 import { SandTable } from '../components/SandTable'
 import { Segmented } from '../components/Segmented'
-import { Token } from '../components/Token'
+import { TeamCount } from '../components/TeamCount'
 import { WaxSeal } from '../components/WaxSeal'
-import { RAID_ROLES, ROLE_WORDS, classRoles, describeSaveError, rolesOf } from '../lib/characters'
+import { RAID_ROLES, ROLE_WORDS, describeSaveError, rolesOf } from '../lib/characters'
 import { useMediaQuery, usePageTitle } from '../lib/hooks'
-import { classKey } from '../lib/icons'
 import { canPlanRaids } from '../lib/permissions'
 import { isPlaceholder } from '../lib/placeholders'
 import {
@@ -27,19 +26,9 @@ import {
   planTeam,
   storedRole,
 } from '../lib/plans'
-import {
-  composition,
-  formation,
-  pinKey,
-  playedRole,
-  raidComposition,
-  rowWidth,
-  sceneFor,
-  switchRoles,
-} from '../lib/raids'
+import { composition, formation, pinKey, playedRole, raidComposition, raidPath, rowWidth, sceneFor } from '../lib/raids'
 import { supabase } from '../lib/supabase'
-import { RAID_LENGTH_MS, dayKey, formatShortTime, localToday, monthName, weekStart, weekdayName } from '../lib/time'
-import type { Character, Raid, RaidPlan, RaidRole, SignupWithCharacter } from '../lib/types'
+import type { Character, RaidPlan, RaidRole, SignupWithCharacter } from '../lib/types'
 import { usePlans } from '../lib/usePlans'
 
 const ROLE_FILTERS: { value: RaidRole | null; label: ReactNode }[] = [
@@ -256,23 +245,12 @@ function Planner() {
                 busy={busy}
                 onChange={(size) => void updatePlan({ size, tanks: null, healers: null })}
               />
-              <div>
-                <span className="raid-count">
-                  {summary.placed} of {summary.size}
-                </span>
-                {placeholders.size > 0 && (
-                  <span className="meta">
-                    {placeholders.size} {placeholders.size === 1 ? 'placeholder' : 'placeholders'}
-                  </span>
-                )}
-                {summary.issues.length > 0 && (
-                  <ul className="issues">
-                    {summary.issues.map((issue) => (
-                      <li key={issue}>{issue}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <TeamCount
+                placed={summary.placed}
+                size={summary.size}
+                placeholders={placeholders.size}
+                issues={summary.issues}
+              />
               <RoleMix
                 want={summary.want}
                 custom={plan.tanks != null}
@@ -285,7 +263,7 @@ function Planner() {
                 busy={busy}
                 onUse={(raid) =>
                   void run(() => supabase.rpc('apply_plan_to_raid', { plan: plan.id, raid: raid.id })).then(
-                    (ok) => ok && navigate(raidLink(raid)),
+                    (ok) => ok && navigate(raidPath(raid)),
                   )
                 }
               />
@@ -378,7 +356,7 @@ function Planner() {
             {chosen && (
               <section className="focus-card" aria-label="Selected">
                 {chosen.kind === 'player' ? (
-                  <Chosen
+                  <PlanSlot
                     key={chosen.signup.id}
                     entry={chosen.signup}
                     role={chosen.role}
@@ -395,7 +373,7 @@ function Planner() {
                     onRemove={() => void remove(chosen.signup).then(() => setSelected(null))}
                   />
                 ) : (
-                  <OpenPlace
+                  <OpenSlot
                     role={chosen.role}
                     found={candidates(pickable, team, chosen.role)}
                     classes={classesFor(chosen.role, classNames)}
@@ -437,309 +415,5 @@ function Planner() {
         )}
       </div>
     </div>
-  )
-}
-
-/** The raids page address of a raid. */
-function raidLink(raid: Pick<Raid, 'id' | 'starts_at'>): string {
-  return `/?week=${dayKey(weekStart(localToday(new Date(raid.starts_at))))}&raid=${raid.id}`
-}
-
-/** A raid in a short list: "Sat 12 Dec, Team B, 8 pm". */
-function raidOption(raid: Pick<Raid, 'title' | 'starts_at'>): string {
-  const start = new Date(raid.starts_at)
-  const day = localToday(start)
-  return `${weekdayName(day).slice(0, 3)} ${day.d} ${monthName(day.m).slice(0, 3)}, ${raid.title}, ${formatShortTime(start)}`
-}
-
-/** Pick an upcoming raid of the plan's size and make its team match the plan. */
-function UseForRaid({ plan, busy, onUse }: { plan: RaidPlan; busy: boolean; onUse: (raid: Raid) => void }) {
-  const [open, setOpen] = useState(false)
-  const [raids, setRaids] = useState<Raid[] | null>(null)
-  const [picked, setPicked] = useState('')
-
-  useEffect(() => {
-    if (!open) return
-    void supabase
-      .from('raids')
-      .select('*')
-      .eq('size', plan.size)
-      .gte('starts_at', new Date(Date.now() - RAID_LENGTH_MS).toISOString())
-      .order('starts_at')
-      .limit(20)
-      .then(({ data }) => setRaids((data ?? []) as Raid[]))
-  }, [open, plan.size])
-
-  if (!open) {
-    return (
-      <button type="button" className="button small" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => setOpen(true)}>
-        Use for a raid
-      </button>
-    )
-  }
-  const raid = raids?.find((r) => r.id === picked) ?? raids?.[0]
-  return (
-    <div className="plan-use">
-      {raids === null ? null : raids.length === 0 ? (
-        <p className="hint">No {plan.size} player raids coming up.</p>
-      ) : (
-        <>
-          <label>
-            Raid
-            <select value={raid?.id ?? ''} onChange={(e) => setPicked(e.target.value)}>
-              {raids.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {raidOption(r)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="hint">This plan replaces the raid's team.</p>
-        </>
-      )}
-      <div className="plan-tools">
-        {raid && (
-          <button type="button" className="button small" disabled={busy} onClick={() => onUse(raid)}>
-            Use plan
-          </button>
-        )}
-        <button type="button" className="link-button" onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function RenameForm({
-  name,
-  busy,
-  onSave,
-  onCancel,
-}: {
-  name: string
-  busy: boolean
-  onSave: (name: string) => void
-  onCancel: () => void
-}) {
-  const [value, setValue] = useState(name)
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    const trimmed = value.trim()
-    if (trimmed) onSave(trimmed)
-  }
-  return (
-    <form className="plan-rename" onSubmit={submit}>
-      <label className="visually-hidden" htmlFor="plan-name">
-        Plan name
-      </label>
-      <input
-        id="plan-name"
-        value={value}
-        maxLength={40}
-        autoFocus
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => e.key === 'Escape' && onCancel()}
-      />
-      <div className="plan-tools">
-        <button type="submit" className="button small" disabled={busy || !value.trim()}>
-          Save
-        </button>
-        <button type="button" className="link-button" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-    </form>
-  )
-}
-
-function Chosen({
-  entry,
-  role,
-  placeholder,
-  isLeader,
-  player,
-  fillWith,
-  busy,
-  onRole,
-  savedName,
-  onName,
-  onLead,
-  onFill,
-  onRemove,
-}: {
-  entry: SignupWithCharacter
-  role: RaidRole
-  placeholder: boolean
-  isLeader: boolean
-  player: string
-  /** Characters of the same class who could take a placeholder's place. */
-  fillWith: Character[]
-  busy: boolean
-  onRole: (role: RaidRole) => void
-  /** A placeholder's typed name, such as a pug's. */
-  savedName: string
-  onName: (name: string | null) => void
-  onLead: (on: boolean) => void
-  onFill: (c: Character) => void
-  onRemove: () => void
-}) {
-  const c = entry.character
-  const roles = placeholder ? classRoles(c.class) : switchRoles(entry)
-  return (
-    <>
-      <div className="focus-who" data-class={classKey(c.class)}>
-        <Token className={c.class} size="medium" ghost={placeholder} />
-        <div>
-          <div className="display">{placeholder && !savedName ? 'Placeholder' : c.name}</div>
-          <div className="meta">
-            {c.spec && !placeholder ? `${c.spec} ` : ''}
-            {c.class}
-          </div>
-        </div>
-      </div>
-      {placeholder && <PlaceholderName saved={savedName} onSave={onName} />}
-      <dl className="facts">
-        <dt>Role</dt>
-        <dd>
-          <RoleSwitch label="Role in this plan" roles={roles} role={role} busy={busy} onRole={onRole} />
-        </dd>
-        {!placeholder && (
-          <>
-            <dt>Player</dt>
-            <dd>{player}</dd>
-            {!c.ready_for_raids && (
-              <>
-                <dt>Ready</dt>
-                <dd style={{ color: 'var(--maybe)' }}>Not yet</dd>
-              </>
-            )}
-          </>
-        )}
-      </dl>
-      {placeholder && fillWith.length > 0 && (
-        <div>
-          <div className="meta">Fill with</div>
-          <ul className="plain fill-list">
-            {fillWith.map((f) => (
-              <li key={f.id} data-class={classKey(f.class)}>
-                <button type="button" className="link-button class-colour" disabled={busy} onClick={() => onFill(f)}>
-                  {f.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className="plan-tools">
-        {!placeholder && (
-          <button type="button" className="button quiet small" disabled={busy} onClick={() => onLead(!isLeader)}>
-            {isLeader ? 'Remove as leader' : 'Make leader'}
-          </button>
-        )}
-        <button type="button" className="button quiet small" disabled={busy} onClick={onRemove}>
-          Take out
-        </button>
-      </div>
-    </>
-  )
-}
-
-function OpenPlace({
-  role,
-  found,
-  classes,
-  playerName,
-  busy,
-  onAdd,
-  onPlaceholder,
-}: {
-  role: RaidRole
-  found: { plays: Character[]; could: Character[] }
-  classes: string[]
-  playerName: (id: string) => string
-  busy: boolean
-  onAdd: (c: Character) => void
-  onPlaceholder: (className: string) => void
-}) {
-  return (
-    <>
-      <div className="focus-who">
-        <Token size="medium" />
-        <div>
-          <div className="display">Open place</div>
-          <div className="meta">{ROLE_WORDS[role].noun} wanted</div>
-        </div>
-      </div>
-      {found.plays.length === 0 && found.could.length === 0 ? (
-        <p className="hint">Nobody left who can play this.</p>
-      ) : (
-        <Bench list={[...found.plays, ...found.could]} switchTo={role} playerName={playerName} busy={busy} onAdd={onAdd} />
-      )}
-      <ClassPicker classes={classes} busy={busy} label={(name) => `Add a placeholder ${name} ${ROLE_WORDS[role].noun}`} onPick={onPlaceholder} />
-    </>
-  )
-}
-
-/** Characters not in the plan yet, with an Add button each. */
-function Bench({
-  list,
-  switchTo,
-  playerName,
-  busy,
-  onAdd,
-}: {
-  list: Character[]
-  /** The role they'd play if added, when it isn't their own. */
-  switchTo?: RaidRole
-  playerName: (id: string) => string
-  busy: boolean
-  onAdd: (c: Character) => void
-}) {
-  if (list.length === 0) return <p className="hint">Everyone is in.</p>
-  return (
-    <ul className="plain bench">
-      {list.map((c) => {
-        const role = switchTo ?? c.role
-        return (
-          <li key={c.id} className="reserve" data-class={classKey(c.class)}>
-            <Token className={c.class} size="small" />
-            <span className="name">
-              <strong>{c.name}</strong>{' '}
-              <span className="meta">
-                <RoleIcon role={role} size={13} /> <span className="visually-hidden">{ROLE_WORDS[role].label}</span>
-                {playerName(c.owner_id)}
-              </span>
-              {role !== c.role && <em> as {ROLE_WORDS[role].noun}</em>}
-              {!c.ready_for_raids && <em> not ready</em>}
-            </span>
-            <button type="button" className="button quiet small" disabled={busy} onClick={() => onAdd(c)}>
-              Add
-            </button>
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
-function PlanNotes({ notes, onSave }: { notes: string; onSave: (notes: string) => void }) {
-  const [value, setValue] = useState(notes)
-  return (
-    <section aria-labelledby="plan-notes-title">
-      <label id="plan-notes-title" className="section-label" htmlFor="plan-notes">
-        Notes
-      </label>
-      <textarea
-        id="plan-notes"
-        className="plan-notes"
-        rows={6}
-        maxLength={2000}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={() => value !== notes && onSave(value)}
-      />
-    </section>
   )
 }

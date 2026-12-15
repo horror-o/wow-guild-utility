@@ -1,5 +1,6 @@
 import { RAID_ROLES, ROLE_WORDS, rolesOf } from './characters'
 import { isOfficer } from './permissions'
+import { dayKey, localToday, weekStart } from './time'
 import type { AppRole, Character, Raid, RaidRole, SignupAnswer, SignupWithCharacter } from './types'
 import { withArticle } from './words'
 
@@ -105,6 +106,11 @@ export function teamSummary(
 export const ANSWER_LABEL: Record<SignupAnswer, string> = { coming: 'Coming', maybe: 'Maybe', absent: "Can't make it" }
 /** The same answers as buttons, in order. */
 export const ANSWERS = (['coming', 'maybe', 'absent'] as const).map((value) => ({ value, label: ANSWER_LABEL[value] }))
+
+/** The raids page address that opens `raid` in its week. */
+export function raidPath(raid: Pick<Raid, 'id' | 'starts_at'>): string {
+  return `/?week=${dayKey(weekStart(localToday(new Date(raid.starts_at))))}&raid=${raid.id}`
+}
 
 /** Reserves in the order leaders set, signup order to begin with. People who can't come are left out. */
 export function reserveList(signups: SignupWithCharacter[]): SignupWithCharacter[] {
