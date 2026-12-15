@@ -1,6 +1,6 @@
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react'
 import { DAY_LONG, DAY_SHORT, SLOTS, WEEK_ORDER, slotClock, slotLabel } from '../lib/availability'
-import { addDays, monthName, zoneName, type Day } from '../lib/time'
+import { addDays, localTimeToDate, monthName, zoneName, zoneTitle, type Day } from '../lib/time'
 
 export interface CellLook {
   className?: string
@@ -96,3 +96,22 @@ export function WeekGrid({ look, onCell, window, today, start, slots = SLOTS, gr
   )
 }
 
+
+/**
+ * The line over a week grid saying whose clock it runs on. `week` is the
+ * Wednesday shown, for daylight saving; `children` follows the zone.
+ */
+export function ZoneNote({ lead, week, children }: { lead: string; week: Day; children?: ReactNode }) {
+  const when = localTimeToDate(addDays(week, 3), 12, 0)
+  return (
+    <p className="zone-note">
+      <svg className="zone-clock" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.4" />
+        <path d="M8 4.4V8l2.4 1.6" />
+      </svg>
+      <span>
+        {lead} <span className="zone-name">{zoneTitle(when)}</span>.{children ? <> {children}</> : null}
+      </span>
+    </p>
+  )
+}

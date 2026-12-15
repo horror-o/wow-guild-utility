@@ -120,6 +120,13 @@ export function zoneLabel(date: Date, zone = TIME_ZONE): string {
   return short ? `${short} (${utc})` : utc
 }
 
+/** "Adelaide, ACDT (UTC+10:30)": the place and the clock it keeps on `date`. */
+export function zoneTitle(date: Date, zone = TIME_ZONE): string {
+  const name = zoneName(zone)
+  const label = zoneLabel(date, zone)
+  return label.startsWith(name) ? label : `${name}, ${label}`
+}
+
 export function addDays(day: Day, n: number): Day {
   const t = new Date(Date.UTC(day.y, day.m - 1, day.d + n))
   return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }
