@@ -11,12 +11,11 @@ import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isOfficer } from '../lib/permissions'
 import { firstCharacter, isNew, lastSeen, markSeen, pingSummary, pingsByDay, type AvailabilityPing } from '../lib/pings'
-import { ANSWER_LABEL } from '../lib/raids'
+import { ANSWER_LABEL, raidPath } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import {
   TIME_ZONE,
   addDays,
-  dayKey,
   formatClock,
   formatRaidTime,
   localParts,
@@ -207,7 +206,6 @@ function RaidPing({ ping, raid, who }: { ping: AvailabilityPing; raid: Raid | un
   const theirs = signups?.find((s) => s.player_id === ping.player_id)
   const coming = signups?.filter((s) => s.answer !== 'absent').length ?? 0
   const start = new Date(raid.starts_at)
-  const week = dayKey(weekStart(localToday(start)))
 
   return (
     <section className="ping-player">
@@ -228,7 +226,7 @@ function RaidPing({ ping, raid, who }: { ping: AvailabilityPing; raid: Raid | un
             </dd>
           </dl>
         )}
-        <Link className="button small" to={`/?week=${week}&raid=${raid.id}`}>
+        <Link className="button small" to={raidPath(raid)}>
           Open the raid
         </Link>
       </div>
