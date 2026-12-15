@@ -166,6 +166,7 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
               <div
                 key={`${board}:${key}`}
                 className={`table-spot${on ? ' selected' : ''}`}
+                data-key={key}
                 style={{ ...at(pin), '--delay': delay(i) } as CSSProperties}
               >
                 <span className="table-shadow" aria-hidden="true" />

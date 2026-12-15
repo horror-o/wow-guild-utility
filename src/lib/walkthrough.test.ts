@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { gridHours, slotRange } from './availability'
-import { availabilityDemo, dragPath, markWalkthroughSeen, seenWalkthrough } from './walkthrough'
+import { reserveList, reserveRoll } from './raids'
+import type { Character, SignupWithCharacter } from './types'
+import {
+  PRACTICE_ID,
+  availabilityDemo,
+  dragPath,
+  markWalkthroughSeen,
+  practiceSignup,
+  seenWalkthrough,
+  withPractice,
+} from './walkthrough'
 
 describe('dragPath', () => {
   it('runs straight down one day', () => {
@@ -68,5 +78,54 @@ describe('seenWalkthrough', () => {
     })
     expect(seenWalkthrough('availability', 'a')).toBe(true)
     expect(() => markWalkthroughSeen('availability', 'a')).not.toThrow()
+  })
+})
+
+describe('practice signups', () => {
+  const character = (id: string, owner: string): Character => ({
+    id,
+    owner_id: owner,
+    name: id,
+    class: 'Mage',
+    spec: null,
+    role: 'damage',
+    roles: ['damage'],
+    level: 60,
+    is_main: true,
+    ready_for_raids: true,
+    created_at: '2026-12-01T00:00:00Z',
+  })
+  const signup = (id: string, owner: string, order: number): SignupWithCharacter => ({
+    id,
+    raid_id: 'r1',
+    character_id: id,
+    player_id: owner,
+    answer: 'coming',
+    placement: 'reserve',
+    role: null,
+    reserve_order: order,
+    created_at: '2026-12-10T00:00:00Z',
+    character: character(id, owner),
+  })
+  const signups = [signup('a', 'p1', 1), signup('mine', 'me', 2), signup('b', 'p2', 3)]
+  const practice = practiceSignup('r1', 'me', character('Pyra', 'me'), new Date('2026-12-15T01:00:00Z'))
+
+  it('starts coming, in the reserves', () => {
+    expect(practice).toMatchObject({ id: PRACTICE_ID, raid_id: 'r1', player_id: 'me', answer: 'coming', placement: 'reserve' })
+  })
+
+  it("hides the player's own signup before they practise signing up", () => {
+    expect(withPractice(signups, 'me', null).map((s) => s.id)).toEqual(['a', 'b'])
+  })
+
+  it('puts the practice signup last in the reserves', () => {
+    const shown = withPractice(signups, 'me', practice)
+    expect(reserveRoll(shown).map((s) => s.id)).toEqual(['a', 'b', PRACTICE_ID])
+  })
+
+  it("keeps its place when it can't make it", () => {
+    const shown = withPractice(signups, 'me', { ...practice, answer: 'absent' })
+    expect(reserveRoll(shown).map((s) => s.id)).toEqual(['a', 'b', PRACTICE_ID])
+    expect(reserveList(shown).map((s) => s.id)).toEqual(['a', 'b'])
   })
 })

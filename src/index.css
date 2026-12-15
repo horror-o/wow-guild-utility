@@ -993,6 +993,14 @@ legend {
 .raid-title {
   font-size: var(--text-2xl);
 }
+.raid-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.raid-head .help-button {
+  margin-top: 2px;
+}
 .raid-title .instance {
   display: block;
   margin-top: 4px;

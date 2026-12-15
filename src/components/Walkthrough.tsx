@@ -64,6 +64,25 @@ function pinned(el: Element): boolean {
   return false
 }
 
+/**
+ * Scrolls any box that `el` sits in and that scrolls by itself, such as a long
+ * list in a panel, so that `el` shows in it. The window is left alone.
+ * True if anything had to move.
+ */
+function showInBoxes(el: Element, smooth: boolean): boolean {
+  let moved = false
+  for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+    const { overflowY } = getComputedStyle(box)
+    if ((overflowY !== 'auto' && overflowY !== 'scroll') || box.scrollHeight <= box.clientHeight) continue
+    const r = el.getBoundingClientRect()
+    const b = box.getBoundingClientRect()
+    if (r.top >= b.top && r.bottom <= b.bottom) continue
+    box.scrollTo({ top: box.scrollTop + (r.top + r.bottom) / 2 - (b.top + b.bottom) / 2, behavior: smooth ? 'smooth' : 'auto' })
+    moved = true
+  }
+  return moved
+}
+
 function pageAt(el: Element, [fx, fy]: [number, number] = [0.5, 0.5]) {
   const r = el.getBoundingClientRect()
   return { x: r.left + r.width * fx + window.scrollX, y: r.top + r.height * fy + window.scrollY }
@@ -122,6 +141,8 @@ export function Walkthrough({ scenes, onEnd, topInset }: Props) {
     }
 
     const reveal = async (...els: Element[]) => {
+      // A list that scrolls inside the page is brought round first.
+      if (els.map((el) => showInBoxes(el, !still)).some(Boolean)) await wait(still ? 50 : 600)
       // Anything stuck to the window is in view already, and scrolling will not move it.
       const loose = els.filter((el) => !pinned(el))
       if (loose.length === 0) return

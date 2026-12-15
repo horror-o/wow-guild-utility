@@ -104,6 +104,7 @@ export function SignupBox(props: Props) {
           <button
             key={a.value}
             type="button"
+            data-answer={a.value}
             aria-pressed={mine.answer === a.value}
             disabled={busy}
             onClick={() => props.onAnswer(a.value, characterId)}
