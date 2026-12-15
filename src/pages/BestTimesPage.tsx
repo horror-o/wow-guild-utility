@@ -4,7 +4,7 @@ import { useAuth } from '../auth/context'
 import { RoleIcon } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
 import { Token } from '../components/Token'
-import { WeekGrid } from '../components/WeekGrid'
+import { WeekGrid, ZoneNote } from '../components/WeekGrid'
 import {
   WEEK_ORDER,
   alternates,
@@ -219,6 +219,7 @@ export function BestTimesPage() {
       </div>
 
       <div className="best-grid">
+        <ZoneNote lead="Everyone's hours in your local time:" week={week} />
         <WeekGrid
           className="heat"
           look={look}

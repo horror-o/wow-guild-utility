@@ -13,6 +13,7 @@ import {
   parseDayKey,
   weekStart,
   zoneName,
+  zoneTitle,
 } from './time'
 
 const ADL = 'Australia/Adelaide'
@@ -122,5 +123,16 @@ describe('zoneLabel', () => {
   it('falls back to the offset', () => {
     expect(zoneLabel(summer, 'Asia/Singapore')).toBe('UTC+8')
     expect(zoneLabel(summer, 'Europe/London')).toBe('UTC')
+  })
+})
+
+describe('zoneTitle', () => {
+  const summer = new Date('2026-12-10T10:00:00Z')
+  it('puts the place before the clock', () => {
+    expect(zoneTitle(summer, 'Australia/Adelaide')).toBe('Adelaide, ACDT (UTC+10:30)')
+    expect(zoneTitle(summer, 'Asia/Singapore')).toBe('Singapore, UTC+8')
+  })
+  it('says UTC once', () => {
+    expect(zoneTitle(summer, 'UTC')).toBe('UTC')
   })
 })

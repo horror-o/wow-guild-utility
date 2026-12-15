@@ -3,7 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { PageLoading } from '../components/Loading'
 import { Walkthrough, type Scene, type Tour } from '../components/Walkthrough'
-import { WeekGrid } from '../components/WeekGrid'
+import { WeekGrid, ZoneNote } from '../components/WeekGrid'
 import { markLook, weekSlots } from '../components/weekMarks'
 import {
   WEEK_ORDER,
@@ -525,19 +525,24 @@ export function AvailabilityPage() {
         )}
       </section>
 
-      <WeekGrid
-        className={`editing${loaded ? '' : ' waiting'}`}
-        look={look}
-        onCell={key}
-        slots={slots}
-        today={showsThisWeek ? weekdayOf(localToday(now)) : undefined}
-        start={schedule.split ? starts[cycle] : undefined}
-        onPointerDown={start}
-        onPointerMove={move}
-        aria-label={
-          schedule.split ? `Your ${CYCLE_NAME[cycle]}, ${formatWeek(starts[cycle])}` : 'Your usual raid week'
-        }
-      />
+      <div className="when-grid">
+        <ZoneNote lead="Your local time:" week={schedule.split ? starts[cycle] : thisWeek}>
+          Other players see your hours in their own time.
+        </ZoneNote>
+        <WeekGrid
+          className={`editing${loaded ? '' : ' waiting'}`}
+          look={look}
+          onCell={key}
+          slots={slots}
+          today={showsThisWeek ? weekdayOf(localToday(now)) : undefined}
+          start={schedule.split ? starts[cycle] : undefined}
+          onPointerDown={start}
+          onPointerMove={move}
+          aria-label={
+            schedule.split ? `Your ${CYCLE_NAME[cycle]}, ${formatWeek(starts[cycle])}` : 'Your usual raid week'
+          }
+        />
+      </div>
     </div>
   )
 }
