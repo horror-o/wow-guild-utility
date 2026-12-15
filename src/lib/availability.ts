@@ -24,9 +24,9 @@ export interface AvailabilityRow {
 }
 
 /** The guild's raid hours start at 9 am Adelaide time. */
-export const FIRST_SLOT = 18
+const FIRST_SLOT = 18
 /** And end at 2 am, this being the half hour from 1:30. */
-export const LAST_SLOT = 51
+const LAST_SLOT = 51
 const DAY = 48
 const WEEK = 7 * DAY
 
@@ -64,7 +64,7 @@ export function gridHours(zone: string, week: Day): GridHours {
 // Two week schedules ----------------------------------------------------------------
 
 /** Week A is the raid week from Wednesday 9 December 2026, and every second week after. */
-export const WEEK_A: Day = { y: 2026, m: 12, d: 9 }
+const WEEK_A: Day = { y: 2026, m: 12, d: 9 }
 
 /** 1 if the raid week holding `day` is a Week A, 2 if it is a Week B. */
 export function cycleWeekOf(day: Day): 1 | 2 {
@@ -85,7 +85,7 @@ export function alternates(rows: { cycle_week?: number | null }[]): boolean {
 }
 
 /** The rows that count in Week A or Week B: that week's, and every week rows. */
-export function rowsForCycle<T extends { cycle_week?: number | null }>(rows: T[], cycle: 1 | 2): T[] {
+function rowsForCycle<T extends { cycle_week?: number | null }>(rows: T[], cycle: 1 | 2): T[] {
   return rows.filter((r) => !r.cycle_week || r.cycle_week === cycle)
 }
 

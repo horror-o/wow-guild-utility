@@ -1,7 +1,7 @@
 // Stroke icons drawn for the site, on a 24 by 24 grid. Class colours live in
 // index.css so light mode can darken them.
 
-export const CLASS_ICONS: Record<string, string> = {
+const CLASS_ICONS: Record<string, string> = {
   Warrior: 'M5 21L15.5 6.5M12.5 4.5c3-1.5 7 .5 7.5 5-2.5 1-5 .3-6.5-1.2S12 6.5 12.5 4.5z',
   Rogue: 'M19.5 4.5L11 13l-1.5-1.5L18 3h1.5zM8 11l5 5M10.5 13.5L5 19',
   Hunter: 'M6 3c7 1 13 7 15 15M6 3l15 15M3 21l10-10M13 11h-3.5M13 11v3.5',
@@ -15,7 +15,7 @@ export const CLASS_ICONS: Record<string, string> = {
 }
 
 /** For a class added later in the wow_classes table. */
-export const UNKNOWN_CLASS_ICON = 'M12 4l8 8-8 8-8-8z'
+const UNKNOWN_CLASS_ICON = 'M12 4l8 8-8 8-8-8z'
 
 export const ROLE_ICONS = {
   tank: 'M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z',

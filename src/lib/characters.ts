@@ -1,7 +1,7 @@
 import type { Character, RaidRole } from './types'
 
 /** Each Discord login can add this many characters, to prevent spam. */
-export const MAX_CHARACTERS_PER_PLAYER = 4
+const MAX_CHARACTERS_PER_PLAYER = 4
 
 export const RAID_ROLES: { value: RaidRole; label: string }[] = [
   { value: 'tank', label: 'Tank' },
@@ -19,7 +19,7 @@ const spec = (name: string, ...roles: RaidRole[]): Spec => ({ name, roles })
 const damage = (...names: string[]): Spec[] => names.map((name) => spec(name, 'damage'))
 
 /** Talent trees in WoW Forever. */
-export const SPECS: Record<string, Spec[]> = {
+const SPECS: Record<string, Spec[]> = {
   Druid: [spec('Balance', 'damage'), spec('Feral', 'tank', 'damage'), spec('Restoration', 'healer')],
   Hunter: damage('Beast Mastery', 'Marksmanship', 'Survival'),
   Mage: damage('Arcane', 'Fire', 'Frost'),

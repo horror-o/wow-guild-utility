@@ -826,12 +826,6 @@ legend {
   align-items: baseline;
   gap: 6px 16px;
 }
-.rule {
-  height: 1px;
-  border: 0;
-  margin: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 45%, transparent), transparent);
-}
 .plain {
   margin: 0;
   padding: 0;
@@ -2331,30 +2325,10 @@ button.roll-line[aria-pressed='true'] {
   margin-top: 4px;
   color: var(--muted);
 }
-/* The rows share columns, so the move and Add controls line up just past the longest name. */
-.reserves {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: 16px auto minmax(0, max-content) auto 1fr;
-  gap: 6px 10px;
-}
 .reserve {
   display: grid;
   align-items: center;
   gap: 10px;
-}
-.reserves > .reserve {
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-}
-.reserves .reserve-tools {
-  margin-left: 14px;
-}
-.reserve .pos {
-  font-family: Cinzel, Georgia, serif;
-  color: var(--faint);
 }
 .reserve .name {
   min-width: 0;
@@ -2367,11 +2341,6 @@ button.roll-line[aria-pressed='true'] {
 .reserve .name em {
   color: var(--maybe);
   font-size: var(--text-xs);
-}
-.reserve-tools {
-  display: flex;
-  gap: 2px;
-  align-items: center;
 }
 .section-label {
   font-family: Cinzel, Georgia, serif;
@@ -4134,7 +4103,7 @@ button.ledger-name:hover {
 .pings > h1 {
   grid-area: head;
 }
-.ledger {
+.pings > .ledger {
   grid-area: ledger;
 }
 .ping-week {

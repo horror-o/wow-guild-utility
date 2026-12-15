@@ -136,7 +136,6 @@ export interface Formation {
   bands: Partial<Record<RaidRole, [number, number]>>
 }
 
-/** Where the first and last rows sit on the table. */
 /** How the table is dressed for a raid. */
 export type Scene = 'hyjal' | 'barrow' | 'onyxia'
 
@@ -148,6 +147,7 @@ export function sceneFor(size: number | undefined): Scene | undefined {
   return undefined
 }
 
+/** Where the first and last rows sit on the table. */
 const FRONT = 30
 const BACK = 89
 /** A crowded team also uses the ground by the shore and the near edge. */

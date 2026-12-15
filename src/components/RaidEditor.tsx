@@ -41,7 +41,6 @@ function initialValues(raid: Raid | null, instances: RaidInstance[], day: Day): 
   }
 }
 
-/** New raid and edit raid, in a dialog. Times are entered in the viewer's time. */
 /** The zone for the date and time being picked, so daylight saving shows right. */
 function zoneShown(date: string, time: string): string {
   const day = parseDayKey(date)
@@ -49,6 +48,7 @@ function zoneShown(date: string, time: string): string {
   return zoneLabel(day ? localTimeToDate(day, clock ? Number(clock[1]) : 20, clock ? Number(clock[2]) : 0) : new Date())
 }
 
+/** New raid and edit raid, in a dialog. Times are entered in the viewer's time. */
 export function RaidEditor({ raid, instances, characters, players, defaultDay, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [confirmElement, confirm] = useConfirm()
