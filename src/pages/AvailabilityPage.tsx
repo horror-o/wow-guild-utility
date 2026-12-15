@@ -413,7 +413,15 @@ export function AvailabilityPage() {
   return (
     <div className="when" inert={demo !== null}>
       {confirmElement}
-      {demo && <Walkthrough scenes={scenes()} onEnd={() => showDemo(null)} topInset={stuckTools} />}
+      {demo && (
+        <Walkthrough
+          scenes={scenes()}
+          onEnd={() => showDemo(null)}
+          snapshot={() => demoNow.current}
+          restore={showDemo}
+          topInset={stuckTools}
+        />
+      )}
       <section className="when-head">
         <div className="when-title">
           <h1>Availability</h1>

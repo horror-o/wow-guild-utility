@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { ClassPicker } from '../components/ClassPicker'
@@ -184,6 +184,11 @@ function SignupCard({
   )
 }
 
+/** The walkthrough's practice signup, once the hand has signed up. */
+interface Practice {
+  signup: SignupWithCharacter | null
+}
+
 /** The next raid that hasn't finished, or the last one of the week. */
 function defaultRaid(raids: Raid[], now: Date): Raid | undefined {
   return raids.find((r) => new Date(r.starts_at).getTime() + RAID_LENGTH_MS > now.getTime()) ?? raids.at(-1)
@@ -217,7 +222,12 @@ export function RaidsPage() {
   const [owned, setOwned] = useState<{ owner: string; list: Character[] }>({ owner: '', list: [] })
   const [pickedCharacter, setPickedCharacter] = useState('')
   // While the walkthrough plays, the player's own signup makes way for a practice one that is never saved.
-  const [practice, setPractice] = useState<{ signup: SignupWithCharacter | null } | null>(null)
+  const [practice, setPractice] = useState<Practice | null>(null)
+  // The practice as the page last showed it, for the walkthrough to step back to.
+  const practiceNow = useRef<Practice | null>(null)
+  useEffect(() => {
+    practiceNow.current = practice
+  }, [practice])
   const me = session?.user.id
   const leads = canManageTeams(player?.role)
   const officer = canManageRaids(player?.role)
@@ -429,7 +439,14 @@ export function RaidsPage() {
 
   return (
     <div className="raids" inert={practice !== null}>
-      {practice && <Walkthrough scenes={scenes()} onEnd={() => setPractice(null)} />}
+      {practice && (
+        <Walkthrough
+          scenes={scenes()}
+          onEnd={() => setPractice(null)}
+          snapshot={() => practiceNow.current ?? { signup: null }}
+          restore={setPractice}
+        />
+      )}
       <section className={`loch-hero${raid ? ' with-roll' : ''}`} aria-label={raid ? `${raid.title} line-up` : 'Line-up'}>
         <SandTable
           board={raid?.id ?? 'empty'}
