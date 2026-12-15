@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { Countdown } from '../components/Countdown'
@@ -88,6 +88,11 @@ export function RaidsPage() {
   const [owned, setOwned] = useState<{ owner: string; list: Character[] }>({ owner: '', list: [] })
   const [pickedCharacter, setPickedCharacter] = useState('')
   const [practice, setPractice] = useState<Practice>(null)
+  // The practice as the page last showed it, for the walkthrough to step back to.
+  const practiceNow = useRef<Practice>(null)
+  useEffect(() => {
+    practiceNow.current = practice
+  }, [practice])
   const me = session?.user.id
   const leads = canManageTeams(player?.role)
   const officer = canManageRaids(player?.role)
@@ -228,6 +233,8 @@ export function RaidsPage() {
             setPractice,
           })}
           onEnd={() => setPractice(null)}
+          snapshot={() => practiceNow.current ?? { signup: null }}
+          restore={setPractice}
         />
       )}
       <section className={`loch-hero${raid ? ' with-roll' : ''}`} aria-label={raid ? `${raid.title} line-up` : 'Line-up'}>
