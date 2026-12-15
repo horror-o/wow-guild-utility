@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-/** What a scene can do with the hand. Every wait ends early, by throwing, once the walkthrough is skipped. */
+/**
+ * What a scene can do with the hand. Every wait ends early, by throwing, once the
+ * walkthrough is skipped or sent back a step. Sent on a step, the waits shorten
+ * to a frame each, so the scene plays out at once and leaves the page as it would.
+ */
 export interface Tour {
   /** True on touch screens, to say tap rather than click. */
   touch: boolean
@@ -26,10 +30,14 @@ export interface Scene {
   act: (tour: Tour) => Promise<void>
 }
 
-interface Props {
+interface Props<S> {
   scenes: Scene[]
   /** Called once it has played through or been skipped. */
   onEnd: () => void
+  /** The page as the scenes have left it, taken as each scene starts. */
+  snapshot: () => S
+  /** Puts the page back as it was, to play a scene again. */
+  restore: (state: S) => void
   /** Space kept clear at the top of the window, under anything that sticks there. */
   topInset?: () => number
 }
@@ -50,10 +58,20 @@ interface Ripple {
 }
 
 const GLIDE = 'cubic-bezier(0.45, 0, 0.25, 1)'
-/** Two clicks this close together skip it. */
-const SKIP_WINDOW = 2000
 
-class Skipped extends Error {}
+class Stopped extends Error {}
+
+/** Long enough for the page to draw what the last step changed. */
+const frame = (then: () => void) => {
+  let t = 0
+  const f = requestAnimationFrame(() => {
+    t = window.setTimeout(then)
+  })
+  return () => {
+    cancelAnimationFrame(f)
+    window.clearTimeout(t)
+  }
+}
 
 /** True inside something sticky or fixed. A box laid out as `display: contents` sticks to nothing. */
 function pinned(el: Element): boolean {
@@ -88,61 +106,95 @@ function pageAt(el: Element, [fx, fy]: [number, number] = [0.5, 0.5]) {
   return { x: r.left + r.width * fx + window.scrollX, y: r.top + r.height * fy + window.scrollY }
 }
 
-/** Reading time for a line: slow enough for anyone to follow. */
-function readingTime(line: string): number {
-  return Math.max(2200, line.split(/\s+/).length * 330)
+/**
+ * How long a scene stays up, counted from when its line shows, and the least
+ * it stays once the hand is done. A short line goes by with the hand still
+ * moving, so it gets a second more.
+ */
+function readingTime(line: string): { total: number; after: number } {
+  const words = line.split(/\s+/).length
+  const extra = words <= 12 ? 1000 : 0
+  return { total: Math.max(2200, words * 330) + extra, after: 700 + extra }
 }
 
 /**
  * A white hand that shows how a page works by doing it, a scene at a time,
  * with a line of text for each. Clicks on the page are held back while it
- * plays: two within two seconds, or Escape, skip it.
+ * plays: a click moves on a step and a right click goes back one. Escape or
+ * Skip ends it.
  */
-export function Walkthrough({ scenes, onEnd, topInset }: Props) {
+export function Walkthrough<S>({ scenes, onEnd, snapshot, restore, topInset }: Props<S>) {
   const [hand, setHand] = useState<Hand>({ x: 0, y: 0, ms: 0, ease: GLIDE, shown: false, down: false })
   const [ripples, setRipples] = useState<Ripple[]>([])
   const [step, setStep] = useState(0)
-  const [nudge, setNudge] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [room, setRoom] = useState(0)
   const skip = useRef<() => void>(() => {})
+  const next = useRef<() => void>(() => {})
+  const back = useRef<() => void>(() => {})
   const plaque = useRef<HTMLDivElement>(null)
-  const lastClick = useRef(-Infinity)
-  const nudgeTimer = useRef(0)
   const [touch] = useState(() => window.matchMedia('(pointer: coarse)').matches)
   // Taken once: the walkthrough plays from start to end with what it was given.
-  const [props] = useState(() => ({ scenes, onEnd, topInset }))
+  const [props] = useState(() => ({ scenes, onEnd, snapshot, restore, topInset }))
 
   useEffect(() => {
     const ctrl = new AbortController()
     const { signal } = ctrl
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let where = { x: 0, y: 0 }
     let rippleId = 0
+    // The scene playing now, and how many scenes to hurry through from it.
+    let at = 0
+    let ahead = 0
+    let scene = new AbortController()
+    // Cuts short the wait in progress.
+    let hurry: (() => void) | null = null
+    const still = () => reduced || ahead > 0
 
     const wait = (ms: number) =>
       new Promise<void>((resolve, reject) => {
-        if (signal.aborted) return reject(new Skipped())
-        const t = window.setTimeout(resolve, ms)
-        signal.addEventListener(
-          'abort',
-          () => {
-            window.clearTimeout(t)
-            reject(new Skipped())
-          },
-          { once: true },
-        )
+        const here = scene.signal
+        if (signal.aborted || here.aborted) return reject(new Stopped())
+        let cancel = () => {}
+        const off = () => {
+          cancel()
+          hurry = null
+          signal.removeEventListener('abort', stop)
+          here.removeEventListener('abort', stop)
+        }
+        const done = () => {
+          off()
+          resolve()
+        }
+        const stop = () => {
+          off()
+          reject(new Stopped())
+        }
+        const soon = () => {
+          cancel()
+          hurry = null
+          cancel = frame(done)
+        }
+        signal.addEventListener('abort', stop)
+        here.addEventListener('abort', stop)
+        if (ahead > 0) {
+          soon()
+        } else {
+          const t = window.setTimeout(done, ms)
+          cancel = () => window.clearTimeout(t)
+          hurry = soon
+        }
       })
 
     const glide = async (to: { x: number; y: number }, ms: number, ease: string) => {
       where = to
-      setHand((h) => ({ ...h, ...to, ms, ease }))
+      setHand((h) => ({ ...h, ...to, ms: ahead > 0 ? Math.min(ms, 120) : ms, ease }))
       await wait(ms)
     }
 
     const reveal = async (...els: Element[]) => {
       // A list that scrolls inside the page is brought round first.
-      if (els.map((el) => showInBoxes(el, !still)).some(Boolean)) await wait(still ? 50 : 600)
+      if (els.map((el) => showInBoxes(el, !still())).some(Boolean)) await wait(still() ? 50 : 600)
       // Anything stuck to the window is in view already, and scrolling will not move it.
       const loose = els.filter((el) => !pinned(el))
       if (loose.length === 0) return
@@ -155,13 +207,13 @@ export function Walkthrough({ scenes, onEnd, topInset }: Props) {
       const room = clearBottom - clearTop
       // Centre it in the clear band, or line up its top when it will not fit.
       const shift = bottom - top > room ? top - clearTop : (top + bottom) / 2 - (clearTop + clearBottom) / 2
-      window.scrollTo({ top: window.scrollY + shift, behavior: still ? 'auto' : 'smooth' })
-      await wait(still ? 50 : 700)
+      window.scrollTo({ top: window.scrollY + shift, behavior: still() ? 'auto' : 'smooth' })
+      await wait(still() ? 50 : 700)
     }
 
     const press = async () => {
       setHand((h) => ({ ...h, down: true }))
-      if (!still) {
+      if (!still()) {
         const id = ++rippleId
         setRipples((r) => [...r, { id, ...where }])
         window.setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), 2600)
@@ -203,17 +255,45 @@ export function Walkthrough({ scenes, onEnd, topInset }: Props) {
       },
     }
 
+    // Where each scene found the page, to go back to.
+    const marks: S[] = []
+    let backTo = 0
+
     skip.current = () => ctrl.abort()
+    next.current = () => {
+      ahead++
+      hurry?.()
+    }
+    back.current = () => {
+      if (at >= props.scenes.length) return
+      ahead = 0
+      backTo = Math.max(0, at - 1)
+      scene.abort()
+    }
     setRoom((plaque.current?.offsetHeight ?? 0) + 40)
 
     void (async () => {
       try {
-        for (let i = 0; i < props.scenes.length; i++) {
-          const { line, act } = props.scenes[i]
-          setStep(i)
-          const said = performance.now()
-          await act(tour)
-          await wait(Math.max(700, readingTime(line) - (performance.now() - said)))
+        while (at < props.scenes.length) {
+          const { line, act } = props.scenes[at]
+          setStep(at)
+          marks[at] = props.snapshot()
+          scene = new AbortController()
+          try {
+            const said = performance.now()
+            await act(tour)
+            const { total, after } = readingTime(line)
+            await wait(Math.max(after, total - (performance.now() - said)))
+            ahead = Math.max(0, ahead - 1)
+            at++
+          } catch (e) {
+            if (signal.aborted || !scene.signal.aborted) throw e
+            // Sent back: the page goes back to how that scene found it, and it plays again.
+            props.restore(marks[backTo])
+            setHand((h) => ({ ...h, down: false }))
+            at = backTo
+            await new Promise<void>((resolve) => frame(resolve))
+          }
         }
         setHand((h) => ({ ...h, shown: false }))
         setLeaving(true)
@@ -228,33 +308,28 @@ export function Walkthrough({ scenes, onEnd, topInset }: Props) {
 
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') ctrl.abort()
+      else if (e.key === 'ArrowRight') next.current()
+      else if (e.key === 'ArrowLeft') back.current()
     }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
       ctrl.abort('gone')
-      window.clearTimeout(nudgeTimer.current)
     }
   }, [props, touch])
 
-  function onClick() {
-    const now = performance.now()
-    if (now - lastClick.current < SKIP_WINDOW) {
-      skip.current()
-      return
-    }
-    lastClick.current = now
-    setNudge(true)
-    window.clearTimeout(nudgeTimer.current)
-    nudgeTimer.current = window.setTimeout(() => setNudge(false), SKIP_WINDOW)
-  }
-
-  const verb = touch ? 'Tap' : 'Click'
   const scene = props.scenes[step]
 
   return createPortal(
     <>
-      <div className="tour-cover" onClick={onClick} />
+      <div
+        className="tour-cover"
+        onClick={() => next.current()}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          back.current()
+        }}
+      />
       <div className="tour-layer" aria-hidden="true">
         {ripples.map((r) => (
           <span key={r.id} className="tour-ripple" style={{ left: r.x, top: r.y }}>
@@ -292,8 +367,16 @@ export function Walkthrough({ scenes, onEnd, topInset }: Props) {
               <i key={i} className={i < step ? 'done' : i === step ? 'now' : undefined} />
             ))}
           </span>
-          <span className={`tour-skip${nudge ? ' nudge' : ''}`}>
-            {nudge ? `${verb} again to skip` : `${verb} twice to skip`}
+          <span className="tour-hint">{touch ? 'Tap for next' : 'Click for next, right click for back'}</span>
+          <span className="tour-buttons">
+            {touch && (
+              <button type="button" className="tour-button" disabled={step === 0} onClick={() => back.current()}>
+                Back
+              </button>
+            )}
+            <button type="button" className="tour-button" onClick={() => skip.current()}>
+              Skip
+            </button>
           </span>
         </div>
       </div>
