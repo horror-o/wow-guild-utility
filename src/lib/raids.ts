@@ -92,8 +92,13 @@ export function teamSummary(
 
 /** Reserves in the order leaders set, signup order to begin with. People who can't come are left out. */
 export function reserveList(signups: SignupWithCharacter[]): SignupWithCharacter[] {
+  return reserveRoll(signups).filter((s) => s.answer !== 'absent')
+}
+
+/** Everyone off the team in their order, those who can't make it included: they keep their place for when they can. */
+export function reserveRoll(signups: SignupWithCharacter[]): SignupWithCharacter[] {
   return signups
-    .filter((s) => s.placement === 'reserve' && s.answer !== 'absent')
+    .filter((s) => s.placement === 'reserve')
     .sort((a, b) => a.reserve_order - b.reserve_order || a.created_at.localeCompare(b.created_at))
 }
 

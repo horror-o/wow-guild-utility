@@ -16,7 +16,7 @@ import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isPlaceholder, raidPlaceholderEntries, swapCandidates } from '../lib/placeholders'
 import { classesFor } from '../lib/plans'
-import { canManageRaids, canManageTeams, isRaider } from '../lib/permissions'
+import { canManageRaids, canManageTeams } from '../lib/permissions'
 import {
   classRoles,
   composition,
@@ -24,8 +24,10 @@ import {
   firstReserveWhoCould,
   formation,
   pinKey,
+  playedRole,
   raidComposition,
   reserveList,
+  reserveRoll,
   rowWidth,
   sceneFor,
   switchRoles,
@@ -56,6 +58,121 @@ import { useRaidWeek } from '../lib/useRaidWeek'
 
 const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
 const ROLE_WANTED = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
+
+const ANSWER_LABEL: Record<SignupAnswer, string> = { coming: 'Coming', maybe: 'Maybe', absent: "Can't make it" }
+const ANSWER_ORDER: SignupAnswer[] = ['coming', 'maybe', 'absent']
+
+/** Someone signed up, on the map or in the reserves. Leaders can change their role and say if they are coming. */
+function SignupCard({
+  signup,
+  role,
+  reservePlace,
+  playerName,
+  leader,
+  leads,
+  busy,
+  full,
+  onRole,
+  onAnswer,
+  onReserve,
+  onPlace,
+}: {
+  signup: SignupWithCharacter
+  role: RaidRole
+  /** Their number in the reserves, or 0 on the map or when they can't make it. */
+  reservePlace?: number
+  playerName: string
+  leader: boolean
+  leads: boolean
+  busy: boolean
+  full: boolean
+  onRole: (role: RaidRole) => void
+  onAnswer: (answer: SignupAnswer) => void
+  onReserve?: () => void
+  onPlace?: () => void
+}) {
+  // Leaders can switch them to any role picked for the character.
+  const roles = leads ? switchRoles(signup) : []
+  const out = signup.answer === 'absent'
+  return (
+    <>
+      <div className="focus-who" data-class={classKey(signup.character.class)}>
+        <Token className={signup.character.class} size="medium" />
+        <div>
+          <div className="display">{signup.character.name}</div>
+          <div className="meta">
+            {signup.character.spec ? `${signup.character.spec} ` : ''}
+            {signup.character.class}
+          </div>
+        </div>
+      </div>
+      <dl className="facts">
+        <dt>Role</dt>
+        <dd>
+          {roles.length > 1 ? (
+            <div className="segmented small" role="group" aria-label="Role in this raid">
+              {roles.map((r) => (
+                <button key={r} type="button" aria-pressed={role === r} disabled={busy} onClick={() => onRole(r)}>
+                  <RoleIcon role={r} size={14} />
+                  {ROLE_LABEL[r]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            ROLE_LABEL[role]
+          )}
+          {leader && (roles.length > 1 ? <span className="role-note">Raid leader</span> : ', raid leader')}
+        </dd>
+        <dt>Signup</dt>
+        <dd>
+          {leads ? (
+            <div className="segmented small" role="group" aria-label={`Is ${signup.character.name} coming?`}>
+              {ANSWER_ORDER.map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  aria-pressed={signup.answer === a}
+                  disabled={busy}
+                  onClick={() => signup.answer !== a && onAnswer(a)}
+                >
+                  {ANSWER_LABEL[a]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className={`answer-${signup.answer}`}>{ANSWER_LABEL[signup.answer]}</span>
+          )}
+        </dd>
+        <dt>Place</dt>
+        <dd>{signup.placement === 'team' ? 'In the team' : reservePlace ? `Reserve ${reservePlace}` : 'Reserves'}</dd>
+        <dt>Player</dt>
+        <dd>{playerName}</dd>
+      </dl>
+      {leads && onReserve && (
+        <button
+          type="button"
+          className="button quiet small"
+          style={{ alignSelf: 'flex-start' }}
+          disabled={busy}
+          onClick={onReserve}
+        >
+          Move to reserves
+        </button>
+      )}
+      {leads && onPlace && (
+        <button
+          type="button"
+          className="button quiet small"
+          style={{ alignSelf: 'flex-start' }}
+          disabled={busy || full || out}
+          onClick={onPlace}
+        >
+          Add to the team
+        </button>
+      )}
+    </>
+  )
+}
 
 /** The next raid that hasn't finished, or the last one of the week. */
 function defaultRaid(raids: Raid[], now: Date): Raid | undefined {
@@ -106,7 +223,8 @@ export function RaidsPage() {
   const raidSignups = signups.filter((s) => s.raid_id === raid?.id)
   const team = raidSignups.filter((s) => s.placement === 'team')
   const reserves = reserveList(raidSignups)
-  const absent = raidSignups.filter((s) => s.answer === 'absent')
+  // The reserves as listed, with those who can't make it in their place.
+  const roll = reserveRoll(raidSignups)
   // Placeholders hold places in the team until a real player takes them.
   const held = placeholders.filter((p) => p.raid_id === raid?.id)
   const lineUp = [...team, ...raidPlaceholderEntries(held, characters)]
@@ -115,8 +233,8 @@ export function RaidsPage() {
   // With nothing booked, the table still shows the places of a 10 player team.
   const table = formation(lineUp, summary?.open ?? composition(10), rowWidth(raid?.size ?? 10, narrow))
   const chosen = table.pins.find((p) => pinKey(p) === selected)
-  // Leaders can switch the selected player to any role they picked for the character.
-  const roleChoices = leads && chosen?.kind === 'player' ? switchRoles(chosen.signup) : []
+  // Anyone off the team can be picked from the reserves list.
+  const chosenReserve = chosen ? undefined : roll.find((s) => s.id === selected)
   const mine = raidSignups.find((s) => s.player_id === me)
   // The leading character's name. The person's name is only for raids saved before leaders were characters.
   const leaderName =
@@ -171,8 +289,10 @@ export function RaidsPage() {
     run(() =>
       supabase.rpc('set_raid_roles', { raid: raid!.id, new_tanks: mix?.tanks ?? null, new_healers: mix?.healers ?? null }),
     )
+  const setAnswer = (s: SignupWithCharacter, value: SignupAnswer) =>
+    run(() => supabase.from('raid_signups').update({ answer: value }).eq('id', s.id))
   const move = (index: number, by: number) => {
-    const ids = reserves.map((s) => s.id)
+    const ids = roll.map((s) => s.id)
     const [item] = ids.splice(index, 1)
     ids.splice(index + by, 0, item)
     return run(() => supabase.rpc('set_reserve_order', { raid: raid!.id, ordered: ids }))
@@ -240,7 +360,6 @@ export function RaidsPage() {
                 {countdown(new Date(raid.starts_at), now).state !== 'over' && (
                   <SignupBox
                     signedIn={Boolean(session)}
-                    raider={isRaider(player?.role)}
                     onSignIn={() => void signIn()}
                     characters={myCharacters}
                     mine={mine}
@@ -267,14 +386,29 @@ export function RaidsPage() {
 
         {raid && (
           <aside className="roll-panel" aria-label="Who is coming">
-            {chosen ? (
+            {chosen || chosenReserve ? (
               <>
                 <button type="button" className="link-button roll-back" onClick={() => setSelected(null)}>
                   <Icon path={ARROW_LEFT} size={13} />
                   Everyone
                 </button>
                 <section className="focus-card" aria-label="Selected">
-                {chosen.kind === 'player' && isPlaceholder(chosen.signup) ? (
+                {chosenReserve ? (
+                  <SignupCard
+                    key={chosenReserve.id}
+                    signup={chosenReserve}
+                    role={playedRole(chosenReserve)}
+                    reservePlace={reserves.findIndex((s) => s.id === chosenReserve.id) + 1}
+                    playerName={players.find((p) => p.id === chosenReserve.player_id)?.display_name ?? ''}
+                    leader={chosenReserve.player_id === raid.leader_id}
+                    leads={leads}
+                    busy={busy}
+                    full={(summary?.placed ?? 0) >= raid.size}
+                    onRole={(r) => void setRole(chosenReserve, r)}
+                    onAnswer={(a) => void setAnswer(chosenReserve, a)}
+                    onPlace={() => void place(chosenReserve, 'team')}
+                  />
+                ) : chosen?.kind === 'player' && isPlaceholder(chosen.signup) ? (
                   <HeldPlace
                     key={chosen.signup.id}
                     entry={chosen.signup}
@@ -288,63 +422,21 @@ export function RaidsPage() {
                     onSwap={(s) => void swapIn(chosen.signup.id, s).then(() => setSelected(null))}
                     onRemove={() => void removeHeld(chosen.signup.id).then(() => setSelected(null))}
                   />
-                ) : chosen.kind === 'player' ? (
-                  <>
-                    <div className="focus-who" data-class={classKey(chosen.signup.character.class)}>
-                      <Token className={chosen.signup.character.class} size="medium" />
-                      <div>
-                        <div className="display">{chosen.signup.character.name}</div>
-                        <div className="meta">
-                          {chosen.signup.character.spec ? `${chosen.signup.character.spec} ` : ''}
-                          {chosen.signup.character.class}
-                        </div>
-                      </div>
-                    </div>
-                    <dl className="facts">
-                      <dt>Role</dt>
-                      <dd>
-                        {roleChoices.length > 1 ? (
-                          <div className="segmented small" role="group" aria-label="Role in this raid">
-                            {roleChoices.map((r) => (
-                              <button
-                                key={r}
-                                type="button"
-                                aria-pressed={chosen.role === r}
-                                disabled={busy}
-                                onClick={() => chosen.role !== r && void setRole(chosen.signup, r)}
-                              >
-                                <RoleIcon role={r} size={14} />
-                                {ROLE_LABEL[r]}
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          ROLE_LABEL[chosen.role]
-                        )}
-                        {chosen.signup.player_id === raid.leader_id && (
-                          roleChoices.length > 1 ? <span className="role-note">Raid leader</span> : ', raid leader'
-                        )}
-                      </dd>
-                      <dt>Signup</dt>
-                      <dd style={{ color: chosen.signup.answer === 'maybe' ? 'var(--maybe)' : 'var(--good)' }}>
-                        {chosen.signup.answer === 'maybe' ? 'Maybe' : 'Coming'}
-                      </dd>
-                      <dt>Player</dt>
-                      <dd>{players.find((p) => p.id === chosen.signup.player_id)?.display_name ?? ''}</dd>
-                    </dl>
-                    {leads && (
-                      <button
-                        type="button"
-                        className="button quiet small"
-                        style={{ alignSelf: 'flex-start' }}
-                        disabled={busy}
-                        onClick={() => void place(chosen.signup, 'reserve').then(() => setSelected(null))}
-                      >
-                        Move to reserves
-                      </button>
-                    )}
-                  </>
-                ) : (
+                ) : chosen?.kind === 'player' ? (
+                  <SignupCard
+                    key={chosen.signup.id}
+                    signup={chosen.signup}
+                    role={chosen.role}
+                    playerName={players.find((p) => p.id === chosen.signup.player_id)?.display_name ?? ''}
+                    leader={chosen.signup.player_id === raid.leader_id}
+                    leads={leads}
+                    busy={busy}
+                    full={false}
+                    onRole={(r) => chosen.role !== r && void setRole(chosen.signup, r)}
+                    onAnswer={(a) => void setAnswer(chosen.signup, a)}
+                    onReserve={() => void place(chosen.signup, 'reserve').then(() => setSelected(null))}
+                  />
+                ) : chosen ? (
                   <OpenPlace
                     role={chosen.role}
                     next={firstReserveFor(chosen.role, reserves)}
@@ -356,15 +448,14 @@ export function RaidsPage() {
                     classes={classesFor(chosen.role, classNames)}
                     onHold={(name) => void addHeld(name, chosen.role).then(() => setSelected(null))}
                   />
-                )}
+                ) : null}
               </section>
               </>
             ) : (
               <MusterRoll
                 size={raid.size}
                 team={lineUp}
-                reserves={reserves}
-                absent={absent}
+                reserves={roll}
                 leaderCharacterId={raid.leader_character_id}
                 selected={selected}
                 onSelect={(key) => setSelected(selected === key ? null : key)}

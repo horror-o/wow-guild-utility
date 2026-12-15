@@ -24,7 +24,7 @@ export function Ground({ scene }: { scene?: Scene }) {
   if (scene === 'barrow') {
     return (
       <g className="ground drifts">
-        <path d="M0 12H100V20C94 23 88 20 80 22S68 27 60 26 50 29 44 26 34 20 26 23 14 24 6 25 0 22Z" />
+        <path d="M0 12H100V20C94 23 88 20 80 22S68 27 60 26 50 29 44 26 34 20 26 23 14 24 6 25L0 22Z" />
         <path d="M0 40C3 44 2 50 4 56S2 64 0 66Z" />
         <path d="M100 30C97 36 98 42 96 48S99 56 100 58Z" />
         <path d="M0 100V89C4 91 9 95 13 100Z" />
@@ -35,7 +35,7 @@ export function Ground({ scene }: { scene?: Scene }) {
   if (scene === 'onyxia') {
     return (
       <g className="ground scorch">
-        <path d="M0 12H100V24C92 27 84 24 76 27S62 31 54 30 42 33 34 27 22 29 10 30 0 27Z" />
+        <path d="M0 12H100V24C92 27 84 24 76 27S62 31 54 30 42 33 34 27 22 29 10 30L0 27Z" />
         <path className="fissure-glow" vectorEffect="non-scaling-stroke" d={FISSURES} />
         <path className="fissure" vectorEffect="non-scaling-stroke" d={FISSURES} />
       </g>
