@@ -57,6 +57,7 @@ import { useNextRaidStart } from '../lib/useNextRaid'
 import { useClasses } from '../lib/useClasses'
 import { useRaidWeek } from '../lib/useRaidWeek'
 import { PRACTICE_ID, markWalkthroughSeen, practiceSignup, seenWalkthrough, withPractice } from '../lib/walkthrough'
+import { count, listed } from '../lib/words'
 
 const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
 const ROLE_WANTED = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
@@ -745,18 +746,15 @@ function Countdown({ startsAt, now }: { startsAt: Date; now: Date }) {
     )
   }
   const parts: [number, string, string][] = [
-    [c.days, c.days === 1 ? 'DAY' : 'DAYS', 'days'],
-    [c.hours, c.hours === 1 ? 'HR' : 'HRS', 'hours'],
-    [c.minutes, 'MIN', 'minutes'],
+    [c.days, c.days === 1 ? 'DAY' : 'DAYS', 'day'],
+    [c.hours, c.hours === 1 ? 'HR' : 'HRS', 'hour'],
+    [c.minutes, 'MIN', 'minute'],
   ]
+  const spoken = listed(parts.filter(([value]) => value > 0).map(([value, , name]) => count(value, name)))
   return (
-    <div
-      className="countdown"
-      role="timer"
-      aria-label={`Starts in ${c.days} days, ${c.hours} hours and ${c.minutes} minutes`}
-    >
-      {parts.map(([value, unit, key]) => (
-        <span key={key} className="countdown-part" aria-hidden="true">
+    <div className="countdown" role="timer" aria-label={`Starts in ${spoken}`}>
+      {parts.map(([value, unit, name]) => (
+        <span key={name} className="countdown-part" aria-hidden="true">
           <span className="countdown-value">{String(value).padStart(2, '0')}</span>
           <span className="countdown-unit">{unit}</span>
         </span>

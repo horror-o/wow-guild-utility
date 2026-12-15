@@ -298,7 +298,7 @@ export function BestTimesPage() {
             <RoleNeeds free={focusCrowd.free} maybe={focusCrowd.maybe} size={size} />
             <PeopleList title="Free the whole time" people={focusCrowd.free} />
             {focusCrowd.maybe.length > 0 && <PeopleList title="If needed" people={focusCrowd.maybe} maybe />}
-            {focusCrowd.free.length === 0 && focusCrowd.maybe.length === 0 && <p className="hint">Nobody.</p>}
+            {focusCrowd.free.length === 0 && focusCrowd.maybe.length === 0 && <p className="hint">Nobody is free then.</p>}
           </section>
         )}
 

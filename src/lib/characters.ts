@@ -144,7 +144,7 @@ export function validateCharacter(
   if (!input.role) errors.role = 'Pick a role.'
   else if (!rolesFor(input.class, input.spec).includes(input.role)) errors.role = "That spec can't fill this role."
   else if (input.roles.some((r) => !classRoles(input.class).includes(r))) errors.roles = "That class can't fill every role picked."
-  if (input.spec.trim().length > 32) errors.spec = 'Keep the spec under 32 characters.'
+  if (input.spec.trim().length > 32) errors.spec = 'Keep the spec to 32 characters or fewer.'
 
   return errors
 }

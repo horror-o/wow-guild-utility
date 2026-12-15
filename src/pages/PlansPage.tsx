@@ -496,7 +496,7 @@ function UseForRaid({ plan, busy, onUse }: { plan: RaidPlan; busy: boolean; onUs
               ))}
             </select>
           </label>
-          <p className="hint">Replaces its team.</p>
+          <p className="hint">This plan replaces the raid's team.</p>
         </>
       )}
       <div className="plan-tools">
