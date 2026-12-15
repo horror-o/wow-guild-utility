@@ -15,8 +15,8 @@ import {
   type AvailabilityRow,
   type Level,
 } from './availability'
-import { classRoles, composition, playedRole, raidComposition, reserveList, teamSummary } from './raids'
-import { rolesOf, sortCharacters } from './characters'
+import { composition, playedRole, raidComposition, reserveList, teamSummary } from './raids'
+import { classRoles, rolesOf, sortCharacters } from './characters'
 import { GUILD_TIME_ZONE, RAID_LENGTH_MS, addDays, dayKey, localParts, localToday, monthName, weekStart, weekdayName, type Day } from './time'
 import type { AppRole, Character, Player, PlayerNote, Raid, RaidInstance, RaidRole, Signup, SignupAnswer } from './types'
 

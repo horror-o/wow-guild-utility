@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { candidates, classesFor, copyName, isPlaceholder, lastChanged, placeholderRole, planSummary, planTeam, storedRole } from './plans'
+import { isPlaceholder } from './placeholders'
+import { candidates, classesFor, copyName, lastChanged, placeholderRole, planSummary, planTeam, storedRole } from './plans'
 import { composition } from './raids'
 import type { Character, RaidPlanSlot, RaidRole } from './types'
 

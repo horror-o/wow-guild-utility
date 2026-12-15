@@ -1,13 +1,9 @@
 import { Link } from 'react-router-dom'
 import { classKey } from '../lib/icons'
+import { ANSWERS } from '../lib/raids'
 import type { Character, SignupAnswer, SignupWithCharacter } from '../lib/types'
+import { Segmented } from './Segmented'
 import { Token } from './Token'
-
-const ANSWERS: { value: SignupAnswer; label: string }[] = [
-  { value: 'coming', label: 'Coming' },
-  { value: 'maybe', label: 'Maybe' },
-  { value: 'absent', label: "Can't make it" },
-]
 
 interface Props {
   signedIn: boolean
@@ -99,20 +95,14 @@ export function SignupBox(props: Props) {
         </div>
       </div>
       {picker}
-      <div className="segmented signup-answers" role="group" aria-label="Are you coming?">
-        {ANSWERS.map((a) => (
-          <button
-            key={a.value}
-            type="button"
-            data-answer={a.value}
-            aria-pressed={mine.answer === a.value}
-            disabled={busy}
-            onClick={() => props.onAnswer(a.value, characterId)}
-          >
-            {a.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        className="signup-answers"
+        label="Are you coming?"
+        options={ANSWERS}
+        value={mine.answer}
+        busy={busy}
+        onChange={(answer) => props.onAnswer(answer, characterId)}
+      />
       <button type="button" className="link-button signup-withdraw" disabled={busy} onClick={props.onWithdraw}>
         Withdraw
       </button>

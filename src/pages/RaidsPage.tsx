@@ -4,22 +4,25 @@ import { useAuth } from '../auth/context'
 import { ClassPicker } from '../components/ClassPicker'
 import { MusterRoll } from '../components/MusterRoll'
 import { PlaceholderName } from '../components/PlaceholderName'
-import { ARROW_LEFT, ARROW_RIGHT, Icon, RoleIcon } from '../components/Icons'
+import { ARROW_LEFT, ARROW_RIGHT, Icon } from '../components/Icons'
 import { RaidEditor } from '../components/RaidEditor'
 import { RoleMix } from '../components/RoleMix'
+import { RoleSwitch } from '../components/RoleSwitch'
 import { SandTable } from '../components/SandTable'
+import { Segmented } from '../components/Segmented'
 import { SignupBox } from '../components/SignupBox'
 import { Token } from '../components/Token'
 import { Walkthrough, type Scene, type Tour } from '../components/Walkthrough'
 import { WaxSeal } from '../components/WaxSeal'
-import { describeSaveError, sortCharacters } from '../lib/characters'
+import { ROLE_WORDS, classRoles, describeSaveError, sortCharacters } from '../lib/characters'
 import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isPlaceholder, raidPlaceholderEntries, swapCandidates } from '../lib/placeholders'
 import { classesFor } from '../lib/plans'
 import { canManageRaids, canManageTeams } from '../lib/permissions'
 import {
-  classRoles,
+  ANSWERS,
+  ANSWER_LABEL,
   composition,
   firstReserveFor,
   firstReserveWhoCould,
@@ -56,14 +59,8 @@ import type { Character, Raid, RaidPlaceholder, RaidRole, SignupAnswer, SignupPl
 import { useNextRaidStart } from '../lib/useNextRaid'
 import { useClasses } from '../lib/useClasses'
 import { useRaidWeek } from '../lib/useRaidWeek'
-import { PRACTICE_ID, markWalkthroughSeen, practiceSignup, seenWalkthrough, withPractice } from '../lib/walkthrough'
+import { PRACTICE_ID, find, markWalkthroughSeen, practiceSignup, pressWord, seenWalkthrough, withPractice } from '../lib/walkthrough'
 import { count, listed } from '../lib/words'
-
-const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
-const ROLE_WANTED = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
-
-const ANSWER_LABEL: Record<SignupAnswer, string> = { coming: 'Coming', maybe: 'Maybe', absent: "Can't make it" }
-const ANSWER_ORDER: SignupAnswer[] = ['coming', 'maybe', 'absent']
 
 /** Someone signed up, on the map or in the reserves. Leaders can change their role and say if they are coming. */
 function SignupCard({
@@ -112,36 +109,20 @@ function SignupCard({
       <dl className="facts">
         <dt>Role</dt>
         <dd>
-          {roles.length > 1 ? (
-            <div className="segmented small" role="group" aria-label="Role in this raid">
-              {roles.map((r) => (
-                <button key={r} type="button" aria-pressed={role === r} disabled={busy} onClick={() => onRole(r)}>
-                  <RoleIcon role={r} size={14} />
-                  {ROLE_LABEL[r]}
-                </button>
-              ))}
-            </div>
-          ) : (
-            ROLE_LABEL[role]
-          )}
+          <RoleSwitch label="Role in this raid" roles={roles} role={role} busy={busy} onRole={onRole} />
           {leader && (roles.length > 1 ? <span className="role-note">Raid leader</span> : ', raid leader')}
         </dd>
         <dt>Signup</dt>
         <dd>
           {leads ? (
-            <div className="segmented small" role="group" aria-label={`Is ${signup.character.name} coming?`}>
-              {ANSWER_ORDER.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  aria-pressed={signup.answer === a}
-                  disabled={busy}
-                  onClick={() => signup.answer !== a && onAnswer(a)}
-                >
-                  {ANSWER_LABEL[a]}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              className="small"
+              label={`Is ${signup.character.name} coming?`}
+              options={ANSWERS}
+              value={signup.answer}
+              busy={busy}
+              onChange={onAnswer}
+            />
           ) : (
             <span className={`answer-${signup.answer}`}>{ANSWER_LABEL[signup.answer]}</span>
           )}
@@ -175,12 +156,6 @@ function SignupCard({
       )}
     </>
   )
-}
-
-function find(selector: string): Element {
-  const el = document.querySelector(selector)
-  if (!el) throw new Error(`Nothing at ${selector}`)
-  return el
 }
 
 /** The next raid that hasn't finished, or the last one of the week. */
@@ -344,12 +319,12 @@ export function RaidsPage() {
 
   /** The walkthrough: a white hand signs up for this raid for practice, then shows what each answer does. */
   function scenes(): Scene[] {
-    const verb = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'
+    const verb = pressWord()
     const character = myCharacters.find((c) => c.id === pickedCharacter) ?? myCharacters[0]
     const change = (next: Partial<SignupWithCharacter>) =>
       setPractice((p) => (p?.signup ? { signup: { ...p.signup, ...next } } : p))
     const say = (value: SignupAnswer) => (t: Tour) =>
-      t.click(find(`.signup-answers [data-answer="${value}"]`), () =>
+      t.click(find(`.signup-answers [data-value="${value}"]`), () =>
         // Saying no to a raid takes a place in the team back to the reserves, as it does for real.
         change(value === 'absent' ? { answer: value, placement: 'reserve' } : { answer: value }),
       )
@@ -792,7 +767,7 @@ function OpenPlace({
         <Token size="medium" />
         <div>
           <div className="display">Open place</div>
-          <div className="meta">{ROLE_WANTED[role]} wanted</div>
+          <div className="meta">{ROLE_WORDS[role].noun} wanted</div>
         </div>
       </div>
       {next ? (
@@ -822,7 +797,7 @@ function OpenPlace({
           disabled={busy}
           onClick={() => onPlaceAs(could)}
         >
-          Add {could.character.name} as {ROLE_WANTED[role]}
+          Add {could.character.name} as {ROLE_WORDS[role].noun}
         </button>
       )}
       {canPlace && (
@@ -831,7 +806,7 @@ function OpenPlace({
           <ClassPicker
             classes={classes}
             busy={busy}
-            label={(name) => `Hold for a ${name} ${ROLE_WANTED[role]}`}
+            label={(name) => `Hold for a ${name} ${ROLE_WORDS[role].noun}`}
             onPick={onHold}
           />
         </div>
@@ -885,17 +860,10 @@ function HeldPlace({
       <dl className="facts">
         <dt>Role</dt>
         <dd>
-          {canEdit && roles.length > 1 ? (
-            <div className="segmented small" role="group" aria-label="Role in this raid">
-              {roles.map((r) => (
-                <button key={r} type="button" aria-pressed={role === r} disabled={busy} onClick={() => role !== r && onRole(r)}>
-                  <RoleIcon role={r} size={14} />
-                  {ROLE_LABEL[r]}
-                </button>
-              ))}
-            </div>
+          {canEdit ? (
+            <RoleSwitch label="Role in this raid" roles={roles} role={role} busy={busy} onRole={onRole} />
           ) : (
-            ROLE_LABEL[role]
+            ROLE_WORDS[role].label
           )}
         </dd>
       </dl>
