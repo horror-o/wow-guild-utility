@@ -6,9 +6,11 @@ import { CharacterForm } from '../components/CharacterForm'
 import { DOWNLOAD, Icon, QUILL } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
 import { RoleEditor } from '../components/RoleEditor'
+import { activityById, hiddenIds, type Activity, type ActivityRow } from '../lib/activity'
 import { canAddCharacter, describeSaveError, sortCharacters, type CharacterInput, type RoleSetup } from '../lib/characters'
 import { downloadGuildData } from '../lib/downloadExport'
 import { usePageTitle } from '../lib/hooks'
+import { monthName } from '../lib/time'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { PLAYER_COLUMNS, type AppRole, type Character, type Player, type PlayerNote, type WaitingPlayer } from '../lib/types'
@@ -21,6 +23,8 @@ export function RosterPage() {
   const classes = useClasses()
   const [players, setPlayers] = useState<Player[]>([])
   const [characters, setCharacters] = useState<Character[]>([])
+  const [activity, setActivity] = useState<Map<string, Activity>>(new Map())
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [waiting, setWaiting] = useState<Record<string, WaitingPlayer>>({})
   const [message, setMessage] = useState<string | null>(null)
@@ -35,12 +39,18 @@ export function RosterPage() {
   const officer = isOfficer(me?.role)
 
   const load = useCallback(async () => {
-    const [p, c] = await Promise.all([
+    // Characters hidden for 6 months are deleted when an officer opens the roster.
+    if (officer) await supabase.rpc('prune_inactive_characters')
+    const [p, c, a] = await Promise.all([
       supabase.from('players').select(PLAYER_COLUMNS).order('display_name'),
       supabase.from('characters').select('*'),
+      supabase.rpc('character_activity'),
     ])
     setPlayers(((p.data ?? []) as Player[]).sort((a, b) => a.display_name.localeCompare(b.display_name)))
     setCharacters((c.data ?? []) as Character[])
+    const seen = activityById((a.data ?? []) as ActivityRow[])
+    setActivity(seen)
+    setHidden(hiddenIds(seen, new Date()))
     if (showNotes) {
       const [n, w] = await Promise.all([
         supabase.from('player_notes').select('*'),
@@ -50,21 +60,30 @@ export function RosterPage() {
       setWaiting(Object.fromEntries(((w.data ?? []) as WaitingPlayer[]).map((x) => [x.player_id, x])))
     }
     setLoaded(true)
-  }, [showNotes])
+  }, [showNotes, officer])
 
   useEffect(() => {
     if (canViewRoster(me?.role)) void load()
   }, [load, me?.role])
 
+  // Characters that stopped raiding drop off the roster into the Inactive list at the bottom.
   const byOwner = useMemo(() => {
     const map = new Map<string, Character[]>()
-    for (const c of characters) map.set(c.owner_id, [...(map.get(c.owner_id) ?? []), c])
+    for (const c of characters) if (!hidden.has(c.id)) map.set(c.owner_id, [...(map.get(c.owner_id) ?? []), c])
     return map
-  }, [characters])
+  }, [characters, hidden])
+  const hiddenByOwner = useMemo(() => {
+    const map = new Map<string, Character[]>()
+    for (const c of characters) if (hidden.has(c.id)) map.set(c.owner_id, [...(map.get(c.owner_id) ?? []), c])
+    return map
+  }, [characters, hidden])
+  // Someone whose characters have all dropped off is only listed under Inactive.
+  const listed = useMemo(() => players.filter((p) => byOwner.has(p.id) || !hiddenByOwner.has(p.id)), [players, byOwner, hiddenByOwner])
+  const inactive = useMemo(() => players.filter((p) => hiddenByOwner.has(p.id)), [players, hiddenByOwner])
 
   const ranks = useMemo(
-    () => RANK_ORDER.map((rank) => ({ rank, players: players.filter((p) => p.role === rank) })).filter((g) => g.players.length > 0),
-    [players],
+    () => RANK_ORDER.map((rank) => ({ rank, players: listed.filter((p) => p.role === rank) })).filter((g) => g.players.length > 0),
+    [listed],
   )
 
   if (loading) return <PageLoading title="Roster" />
@@ -187,8 +206,9 @@ export function RosterPage() {
       </div>
       {loaded ? (
         <p className="hint">
-          {players.length} players, {characters.length} characters
-          {waitingCount > 0 ? `, ${waitingCount} not signed in yet` : ''}.
+          {listed.length} players, {characters.length - hidden.size} characters
+          {waitingCount > 0 ? `, ${waitingCount} not signed in yet` : ''}
+          {hidden.size > 0 ? `, ${hidden.size} inactive` : ''}.
         </p>
       ) : (
         <LoadingRule />
@@ -339,9 +359,49 @@ export function RosterPage() {
             </ul>
           </section>
         ))}
+        {inactive.length > 0 && (
+          <details className="ledger-group inactive-group">
+            <summary className="ledger-head">
+              <span>Inactive</span>
+              <span className="ledger-count">{hidden.size}</span>
+            </summary>
+            <p className="hint inactive-hint">
+              No raid signup in 6 weeks, or 16 for raiders and up. They come back when they sign up again, and are
+              deleted 6 months after dropping off.
+            </p>
+            <ul className="plain ledger-rows">
+              {inactive.map((p) => (
+                <li key={p.id} className="ledger-row inactive-row">
+                  <div className="ledger-line">
+                    <div className="ledger-who">
+                      <span className="ledger-name">{p.display_name}</span>
+                      <span className="tag">{ROLE_LABELS[p.role].toUpperCase()}</span>
+                    </div>
+                    <ul className="plain ledger-chars">
+                      {sortCharacters(hiddenByOwner.get(p.id) ?? []).map((c) => {
+                        const a = activity.get(c.id)
+                        return (
+                          <li key={c.id} className="inactive-char">
+                            <CharacterBadge character={c} />
+                            {a && <span className="inactive-when">Deleted {shortDate(a.deleteFrom)}</span>}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
     </section>
   )
+}
+
+/** "6 May 2027" */
+function shortDate(d: Date): string {
+  return `${d.getDate()} ${monthName(d.getMonth() + 1)} ${d.getFullYear()}`
 }
 
 const RANK_ORDER: AppRole[] = ['gm', 'officer', 'raid_leader', 'raider', 'member']

@@ -13,8 +13,8 @@ interface Props {
   size: number
   /** The team, placeholders included. */
   team: SignupWithCharacter[]
+  /** Everyone off the team in order. Those who can't make it keep their place but take no number. */
   reserves: SignupWithCharacter[]
-  absent: SignupWithCharacter[]
   /** The leading character, to crown. */
   leaderCharacterId: string | null
   selected: string | null
@@ -27,8 +27,14 @@ interface Props {
   onAdd: (signup: SignupWithCharacter) => void
 }
 
-/** Everyone in the raid at a glance: the team with who is coming, the reserves in order, and who can't make it. */
-export function MusterRoll({ size, team, reserves, absent, leaderCharacterId, selected, onSelect, leads, busy, full, onMove, onAdd }: Props) {
+/** Everyone in the raid at a glance: the team with who is coming, then the reserves in order. */
+export function MusterRoll({ size, team, reserves, leaderCharacterId, selected, onSelect, leads, busy, full, onMove, onAdd }: Props) {
+  // Reserves are numbered in order, skipping those who can't make it.
+  const numbered = reserves.map((s, i) => ({
+    s,
+    out: s.answer === 'absent',
+    place: reserves.slice(0, i + 1).filter((r) => r.answer !== 'absent').length,
+  }))
   const sorted = [...team].sort(
     (a, b) =>
       ROLE_ORDER.indexOf(playedRole(a)) - ROLE_ORDER.indexOf(playedRole(b)) ||
@@ -89,11 +95,20 @@ export function MusterRoll({ size, team, reserves, absent, leaderCharacterId, se
           <p className="hint">None yet.</p>
         ) : (
           <ol className="plain roll-list">
-            {reserves.map((s, i) => (
-              <li key={s.id} className="roll-line reserve-line" data-class={classKey(s.character.class)}>
-                <span className="roll-pos">{i + 1}</span>
+            {numbered.map(({ s, out, place }, i) => (
+              <li
+                key={s.id}
+                className={`roll-line reserve-line${out ? ' absent' : ''}${selected === s.id ? ' selected' : ''}`}
+                data-class={classKey(s.character.class)}
+                onClick={(e) => {
+                  if (!(e.target as HTMLElement).closest('.roll-tools')) onSelect(s.id)
+                }}
+              >
+                <span className="roll-pos">{out ? '' : place}</span>
                 <Token className={s.character.class} size="small" />
-                <span className="roll-name">{s.character.name}</span>
+                <button type="button" className="roll-name" aria-pressed={selected === s.id}>
+                  {s.character.name}
+                </button>
                 <span className="roll-role" title={ROLE_LABEL[playedRole(s)]}>
                   <RoleIcon role={playedRole(s)} size={13} />
                 </span>
@@ -122,7 +137,7 @@ export function MusterRoll({ size, team, reserves, absent, leaderCharacterId, se
                       type="button"
                       className="button quiet small"
                       aria-label={`Add ${s.character.name} to the team`}
-                      disabled={busy || full}
+                      disabled={busy || full || out}
                       onClick={() => onAdd(s)}
                     >
                       Add
@@ -135,21 +150,6 @@ export function MusterRoll({ size, team, reserves, absent, leaderCharacterId, se
         )}
       </section>
 
-      {absent.length > 0 && (
-        <section aria-labelledby="roll-absent">
-          <h2 id="roll-absent" className="roll-head">
-            Can't make it <span className="roll-count">{absent.length}</span>
-          </h2>
-          <ul className="plain roll-absent">
-            {absent.map((s) => (
-              <li key={s.id} data-class={classKey(s.character.class)}>
-                <Token className={s.character.class} size="small" />
-                {s.character.name}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   )
 }

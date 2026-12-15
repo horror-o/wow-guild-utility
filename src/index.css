@@ -1212,8 +1212,35 @@ button.roll-line[aria-pressed='true'] {
 .roll-status.held {
   color: var(--faint);
 }
+.roll-status.absent {
+  color: var(--warn);
+}
 .reserve-line {
   grid-template-columns: 12px 24px minmax(0, 1fr) 14px auto auto;
+  cursor: pointer;
+}
+/* A reserve's name opens their card, like a name in the team. */
+.reserve-line button.roll-name {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+.reserve-line.selected {
+  background: var(--panel-2);
+  box-shadow: inset 2px 0 0 var(--gold);
+}
+/* Out for this raid, but keeping their place for when they can come. */
+.reserve-line.absent .roll-name {
+  color: color-mix(in srgb, var(--cls) 50%, var(--faint));
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--faint) 70%, transparent);
+}
+.reserve-line.absent .token {
+  filter: grayscale(0.7);
 }
 .roll-pos {
   text-align: right;
@@ -1282,19 +1309,6 @@ button.roll-line[aria-pressed='true'] {
   margin-left: 4px;
   padding: 2px 8px;
   font-size: var(--text-xs);
-}
-.roll-absent {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  padding: 0 4px;
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-.roll-absent li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
 }
 .roll-back {
   display: inline-flex;
@@ -1494,6 +1508,18 @@ button.roll-line[aria-pressed='true'] {
 .signup-status {
   font-size: var(--text-sm);
   color: var(--muted);
+}
+.signup-button {
+  align-self: flex-start;
+}
+.signup-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--faint);
+}
+.signup-withdraw {
+  align-self: flex-start;
 }
 
 /* The sand table */
@@ -2272,6 +2298,15 @@ button.roll-line[aria-pressed='true'] {
 .facts dt {
   color: var(--faint);
 }
+.facts .answer-coming {
+  color: var(--good);
+}
+.facts .answer-maybe {
+  color: var(--maybe);
+}
+.facts .answer-absent {
+  color: var(--warn);
+}
 .facts dd {
   margin: 0;
 }
@@ -2530,6 +2565,47 @@ button.ledger-name:hover {
   flex-direction: column;
   gap: 7px;
   min-width: 0;
+}
+/* Characters that stopped raiding, folded away at the foot of the roster. */
+.inactive-group > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.inactive-group > summary::-webkit-details-marker {
+  display: none;
+}
+.inactive-group > summary::before {
+  content: '';
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.inactive-group[open] > summary::before {
+  transform: rotate(45deg);
+}
+.inactive-group > summary:hover {
+  color: var(--gold-bright);
+}
+.inactive-hint {
+  margin: 8px 10px 4px;
+}
+.inactive-row .ledger-name {
+  color: var(--muted);
+}
+.inactive-char {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.inactive-when {
+  font-size: var(--text-xs);
+  font-style: italic;
+  color: var(--faint);
 }
 .ledger-note {
   min-width: 0;

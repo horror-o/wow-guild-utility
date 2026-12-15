@@ -1,4 +1,4 @@
--- Behaviour tests for raiders, signups by default and waiting players.
+-- Behaviour tests for raiders, signups and waiting players.
 -- Each block raises an exception if the rule it checks is broken.
 \set ON_ERROR_STOP on
 \o /dev/null
@@ -36,7 +36,7 @@ exception when insufficient_privilege then null;
 end $$;
 reset role;
 
--- A new raid signs up every raider as coming, and nobody else.
+-- A new raid signs nobody up. Raiders sign up for each raid like everyone else.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000051', false);
 set role authenticated;
 insert into public.raids (id, instance, title, starts_at, size) values
@@ -45,18 +45,20 @@ insert into public.raids (id, instance, title, starts_at, size) values
   ('00000000-0000-0000-0000-0000000000d3', 'Barrow Deeps', 'Old', now() - interval '3 days', 10);
 reset role;
 do $$ begin
-  assert (pg_temp.signup('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-0000000000d1')).answer = 'coming',
-    'raider is coming by default';
-  assert (pg_temp.signup('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-0000000000d1')).by_default,
-    'marked as a default signup';
-  assert (pg_temp.signup('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-0000000000d1')).answer = 'coming',
-    'officers count as raiders';
-  assert (pg_temp.signup('00000000-0000-0000-0000-000000000053', '00000000-0000-0000-0000-0000000000d1')).id is null,
-    'pugs are not signed up';
-  assert (pg_temp.signup('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-0000000000d2')).id is null,
-    'only the first raid at the same time';
-  assert (pg_temp.signup('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-0000000000d3')).id is null,
-    'no signups for raids that have started';
+  assert not exists (select 1 from public.raid_signups
+    where raid_id in ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d2')),
+    'nobody signed up by the site';
+end $$;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000052', false);
+set role authenticated;
+insert into public.raid_signups (raid_id, character_id, player_id, answer)
+  select '00000000-0000-0000-0000-0000000000d1', id, owner_id, 'coming' from public.characters where name = 'Raid Er';
+reset role;
+do $$ begin
+  assert (pg_temp.signup('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-0000000000d1')).placement = 'reserve',
+    'a signup starts in the reserves';
+  assert pg_temp.signup_pings('00000000-0000-0000-0000-000000000052') = 0, 'signing up as coming does not ping';
 end $$;
 
 -- A raider saying they can't make it pings the officers. Leaders changing it don't.
@@ -67,8 +69,6 @@ update public.raid_signups set answer = 'absent'
 reset role;
 do $$ begin
   assert pg_temp.signup_pings('00000000-0000-0000-0000-000000000052') = 1, 'absent pings';
-  assert not (pg_temp.signup('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-0000000000d1')).by_default,
-    'a picked answer is no longer the default';
   assert exists (select 1 from public.availability_pings where kind = 'signup' and answer = 'absent'
     and raid_id = '00000000-0000-0000-0000-0000000000d1'), 'ping names the raid';
 end $$;
@@ -104,25 +104,58 @@ do $$ begin
   assert pg_temp.signup_pings('00000000-0000-0000-0000-000000000053') = 0, 'pugs do not ping';
 end $$;
 
--- Becoming a raider signs them up. Going back to member takes the untouched ones away.
+-- Changing rank signs nobody up and takes nothing away.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000051', false);
 set role authenticated;
 select public.set_player_role('00000000-0000-0000-0000-000000000053', 'raider');
-reset role;
-do $$ begin
-  assert (pg_temp.signup('00000000-0000-0000-0000-000000000053', '00000000-0000-0000-0000-0000000000d2')).answer = 'coming',
-    'new raider signed up';
-  assert (pg_temp.signup('00000000-0000-0000-0000-000000000053', '00000000-0000-0000-0000-0000000000d1')).answer = 'absent',
-    'existing answer kept';
-end $$;
-set role authenticated;
 select public.set_player_role('00000000-0000-0000-0000-000000000053', 'member');
 reset role;
 do $$ begin
   assert (pg_temp.signup('00000000-0000-0000-0000-000000000053', '00000000-0000-0000-0000-0000000000d2')).id is null,
-    'default signup removed';
-  assert (pg_temp.signup('00000000-0000-0000-0000-000000000053', '00000000-0000-0000-0000-0000000000d1')).id is not null,
+    'no signup from becoming a raider';
+  assert (pg_temp.signup('00000000-0000-0000-0000-000000000053', '00000000-0000-0000-0000-0000000000d1')).answer = 'absent',
     'their own signup stays';
+end $$;
+
+-- Can't make it takes someone out of the team, and coming back keeps their place in the reserves.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000051', false);
+set role authenticated;
+insert into public.raid_signups (raid_id, character_id, player_id, answer)
+  select '00000000-0000-0000-0000-0000000000d2', id, owner_id, 'coming' from public.characters where name = 'Raid Er';
+insert into public.raid_signups (raid_id, character_id, player_id, answer)
+  select '00000000-0000-0000-0000-0000000000d2', id, owner_id, 'coming' from public.characters where name = 'Offi Cer';
+select public.place_signup(
+  (select id from public.raid_signups where raid_id = '00000000-0000-0000-0000-0000000000d2'
+    and player_id = '00000000-0000-0000-0000-000000000052'), 'team');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000052', false);
+set role authenticated;
+update public.raid_signups set answer = 'absent'
+  where player_id = '00000000-0000-0000-0000-000000000052' and raid_id = '00000000-0000-0000-0000-0000000000d2';
+reset role;
+do $$ begin
+  assert (pg_temp.signup('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-0000000000d2')).placement = 'reserve',
+    'off the team';
+end $$;
+set role authenticated;
+update public.raid_signups set answer = 'coming'
+  where player_id = '00000000-0000-0000-0000-000000000052' and raid_id = '00000000-0000-0000-0000-0000000000d2';
+reset role;
+do $$ begin
+  assert (pg_temp.signup('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-0000000000d2')).reserve_order
+    < (pg_temp.signup('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-0000000000d2')).reserve_order,
+    'keeps their place ahead of later signups';
+end $$;
+
+-- Raiders can withdraw a signup made by mistake.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000052', false);
+set role authenticated;
+delete from public.raid_signups
+  where player_id = '00000000-0000-0000-0000-000000000052' and raid_id = '00000000-0000-0000-0000-0000000000d2';
+reset role;
+do $$ begin
+  assert (pg_temp.signup('00000000-0000-0000-0000-000000000052', '00000000-0000-0000-0000-0000000000d2')).id is null,
+    'withdrawn';
 end $$;
 
 -- Only officers add waiting players.
@@ -155,9 +188,14 @@ begin
     'waiting raider added';
   assert (select discord_username from public.waiting_players where player_id = heal) = 'healbot_1',
     'username tidied';
-  assert (select answer from public.raid_signups where player_id = heal and raid_id = '00000000-0000-0000-0000-0000000000d1') = 'coming',
-    'waiting raiders are signed up too';
+  assert not exists (select 1 from public.raid_signups where player_id = heal), 'nobody signed up by the site';
 end $$;
+
+-- Officers can sign up a player who has not signed in yet.
+set role authenticated;
+insert into public.raid_signups (raid_id, character_id, player_id, answer)
+  select '00000000-0000-0000-0000-0000000000d1', id, owner_id, 'coming' from public.characters where name = 'Heal Bot';
+reset role;
 
 -- Members can't see who is waiting for which Discord login.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000052', false);

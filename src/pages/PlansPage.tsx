@@ -66,7 +66,9 @@ function Planner() {
   const narrow = useMediaQuery('(max-width: 640px)')
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const { plans, slots, characters, players, classes, loading, error, reload } = usePlans(true)
+  const { plans, slots, characters, hidden, players, classes, loading, error, reload } = usePlans(true)
+  // Characters that stopped raiding stay on plans they are in, but aren't offered for new places.
+  const pickable = useMemo(() => characters.filter((c) => !hidden.has(c.id)), [characters, hidden])
   // The shelf keeps the order plans were made in. With none picked, open the one changed last.
   const plan = plans.find((p) => p.id === params.get('plan')) ?? lastChanged(plans)
 
@@ -378,7 +380,7 @@ function Planner() {
                     placeholder={isPlaceholder(chosen.signup)}
                     isLeader={chosen.signup.character_id === plan.leader_character_id && !isPlaceholder(chosen.signup)}
                     player={chosen.signup.player_id ? playerName(chosen.signup.player_id) : ''}
-                    fillWith={candidates(characters, team, null).plays.filter((c) => c.class === chosen.signup.character.class)}
+                    fillWith={candidates(pickable, team, null).plays.filter((c) => c.class === chosen.signup.character.class)}
                     busy={busy}
                     onRole={(r) => void setRole(chosen.signup, r)}
                     savedName={planSlots.find((s) => s.id === chosen.signup.id)?.name ?? ''}
@@ -390,7 +392,7 @@ function Planner() {
                 ) : (
                   <OpenPlace
                     role={chosen.role}
-                    found={candidates(characters, team, chosen.role)}
+                    found={candidates(pickable, team, chosen.role)}
                     classes={classesFor(chosen.role, classNames)}
                     playerName={playerName}
                     busy={busy}
@@ -416,7 +418,7 @@ function Planner() {
                 </div>
               </div>
               <Bench
-                list={candidates(characters, team, filter).plays}
+                list={candidates(pickable, team, filter).plays}
                 playerName={playerName}
                 busy={busy || full}
                 onAdd={(c) => void addCharacter(c)}

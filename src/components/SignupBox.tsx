@@ -11,8 +11,6 @@ const ANSWERS: { value: SignupAnswer; label: string }[] = [
 
 interface Props {
   signedIn: boolean
-  /** Raiders are signed up for every raid and say when they can't make it, so they don't withdraw. */
-  raider: boolean
   onSignIn: () => void
   characters: Character[]
   mine: SignupWithCharacter | undefined
@@ -25,7 +23,11 @@ interface Props {
   onSelectCharacter: (id: string) => void
 }
 
-/** Where a member says if they are coming, and on which character. */
+/**
+ * Where a player signs up for a raid, on which character, and then says if
+ * they are coming. Everyone signs up for each raid they mean to come to and
+ * starts in the reserves until a leader brings them into the team.
+ */
 export function SignupBox(props: Props) {
   const { signedIn, characters, mine, busy } = props
 
@@ -45,9 +47,43 @@ export function SignupBox(props: Props) {
   }
 
   const characterId = mine?.character_id ?? props.selectedCharacter
-  const status = !mine
-    ? null
-    : mine.answer === 'absent'
+
+  const picker = characters.length > 1 && (
+    <label>
+      <span className="visually-hidden">Character</span>
+      <select
+        value={characterId}
+        disabled={busy}
+        onChange={(e) => (mine ? props.onCharacter(e.target.value) : props.onSelectCharacter(e.target.value))}
+      >
+        {characters.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}, {c.class}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+
+  if (!mine) {
+    return (
+      <section className="signup" aria-label="Sign up">
+        {picker}
+        <button
+          type="button"
+          className="button signup-button"
+          disabled={busy}
+          onClick={() => props.onAnswer('coming', characterId)}
+        >
+          Sign up
+        </button>
+        <p className="signup-hint">You start in the reserves until a leader adds you to the team.</p>
+      </section>
+    )
+  }
+
+  const status =
+    mine.answer === 'absent'
       ? "You can't make it"
       : mine.placement === 'team'
         ? 'You are in the team'
@@ -55,37 +91,20 @@ export function SignupBox(props: Props) {
 
   return (
     <section className="signup" aria-label="Your signup">
-      {mine ? (
-        <div className="signup-who" data-class={classKey(mine.character.class)}>
-          <Token className={mine.character.class} size="medium" />
-          <div>
-            <strong>{mine.character.name}</strong>
-            <div className="signup-status">{status}</div>
-          </div>
+      <div className="signup-who" data-class={classKey(mine.character.class)}>
+        <Token className={mine.character.class} size="medium" />
+        <div>
+          <strong>{mine.character.name}</strong>
+          <div className="signup-status">{status}</div>
         </div>
-      ) : null}
-      {characters.length > 1 && (
-        <label>
-          <span className="visually-hidden">Character</span>
-          <select
-            value={characterId}
-            disabled={busy}
-            onChange={(e) => (mine ? props.onCharacter(e.target.value) : props.onSelectCharacter(e.target.value))}
-          >
-            {characters.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}, {c.class}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <div className="segmented" role="group" aria-label="Are you coming?">
+      </div>
+      {picker}
+      <div className="segmented signup-answers" role="group" aria-label="Are you coming?">
         {ANSWERS.map((a) => (
           <button
             key={a.value}
             type="button"
-            aria-pressed={mine?.answer === a.value}
+            aria-pressed={mine.answer === a.value}
             disabled={busy}
             onClick={() => props.onAnswer(a.value, characterId)}
           >
@@ -93,11 +112,9 @@ export function SignupBox(props: Props) {
           </button>
         ))}
       </div>
-      {mine && !props.raider && (
-        <button type="button" className="link-button" style={{ alignSelf: 'flex-start' }} onClick={props.onWithdraw}>
-          Withdraw
-        </button>
-      )}
+      <button type="button" className="link-button signup-withdraw" disabled={busy} onClick={props.onWithdraw}>
+        Withdraw
+      </button>
     </section>
   )
 }
