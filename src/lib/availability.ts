@@ -1,5 +1,5 @@
 import { composition } from './raids'
-import { rolesOf, sortCharacters } from './characters'
+import { RAID_ROLES, rolesOf, sortCharacters } from './characters'
 import { GUILD_TIME_ZONE, addDays, formatClock, localParts, localTimeToDate, weekStart, weekdayOf, type Day } from './time'
 import type { Character, RaidRole } from './types'
 
@@ -62,6 +62,8 @@ export function gridHours(zone: string, week: Day): GridHours {
 }
 
 // Two week schedules ----------------------------------------------------------------
+
+export const CYCLE_NAME: Record<1 | 2, string> = { 1: 'Week A', 2: 'Week B' }
 
 /** Week A is the raid week from Wednesday 9 December 2026, and every second week after. */
 const WEEK_A: Day = { y: 2026, m: 12, d: 9 }
@@ -288,9 +290,8 @@ export function crowd(index: GuildWeek, people: Person[], weekday: number, slot:
  */
 export function canFill(people: Person[], size: number): boolean {
   const want = composition(size)
-  const roles: RaidRole[] = ['tank', 'healer', 'damage']
   for (let mask = 1; mask < 8; mask++) {
-    const group = roles.filter((_, i) => mask & (1 << i))
+    const group = RAID_ROLES.filter((_, i) => mask & (1 << i))
     const needed = group.reduce((n, r) => n + want[r], 0)
     const able = people.filter((p) => group.some((r) => p.roles.has(r))).length
     if (able < needed) return false

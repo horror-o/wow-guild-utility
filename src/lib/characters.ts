@@ -3,11 +3,14 @@ import type { Character, RaidRole } from './types'
 /** Each Discord login can add this many characters, to prevent spam. */
 const MAX_CHARACTERS_PER_PLAYER = 4
 
-export const RAID_ROLES: { value: RaidRole; label: string }[] = [
-  { value: 'tank', label: 'Tank' },
-  { value: 'healer', label: 'Healer' },
-  { value: 'damage', label: 'Damage' },
-]
+export const RAID_ROLES: RaidRole[] = ['tank', 'healer', 'damage']
+
+/** How the site names each role: on a button, as in "healer wanted", and for several. */
+export const ROLE_WORDS: Record<RaidRole, { label: string; noun: string; plural: string }> = {
+  tank: { label: 'Tank', noun: 'tank', plural: 'tanks' },
+  healer: { label: 'Healer', noun: 'healer', plural: 'healers' },
+  damage: { label: 'Damage', noun: 'damage dealer', plural: 'damage dealers' },
+}
 
 export interface Spec {
   name: string
@@ -65,7 +68,7 @@ export function rolesFor(className: string, specName: string): RaidRole[] {
   const names = specList(specName)
   const chosen = specs.filter((s) => names.includes(s.name))
   const possible = new Set((chosen.length > 0 ? chosen : specs).flatMap((s) => s.roles))
-  return RAID_ROLES.map((r) => r.value).filter((role) => specs.length === 0 || possible.has(role))
+  return RAID_ROLES.filter((role) => specs.length === 0 || possible.has(role))
 }
 
 /** The roles a class can play with any spec. */
@@ -76,7 +79,7 @@ export function classRoles(className: string): RaidRole[] {
 /** Every role a character's player is happy to play on it, main role first. */
 export function rolesOf(c: Pick<Character, 'role' | 'roles'>): RaidRole[] {
   const picked = new Set<RaidRole>(c.roles ?? [])
-  return [c.role, ...RAID_ROLES.map((r) => r.value).filter((r) => r !== c.role && picked.has(r))]
+  return [c.role, ...RAID_ROLES.filter((r) => r !== c.role && picked.has(r))]
 }
 
 export interface CharacterInput {
@@ -93,7 +96,7 @@ export interface CharacterInput {
 /** Keeps the picked roles to ones the class can play, with the main role among them, in the usual order. */
 export function tidyRoles(className: string, main: RaidRole, picked: RaidRole[]): RaidRole[] {
   const can = classRoles(className)
-  return RAID_ROLES.map((r) => r.value).filter((r) => r === main || (picked.includes(r) && can.includes(r)))
+  return RAID_ROLES.filter((r) => r === main || (picked.includes(r) && can.includes(r)))
 }
 
 export type RoleSetup = Pick<Character, 'class' | 'spec' | 'role' | 'roles'>

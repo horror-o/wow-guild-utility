@@ -1,6 +1,7 @@
-import { rolesOf } from './characters'
+import { RAID_ROLES, ROLE_WORDS, rolesOf } from './characters'
 import { isOfficer } from './permissions'
-import type { AppRole, Character, Raid, RaidRole, SignupWithCharacter } from './types'
+import type { AppRole, Character, Raid, RaidRole, SignupAnswer, SignupWithCharacter } from './types'
+import { withArticle } from './words'
 
 /** How many of each role a full team wants, by raid size. */
 export function composition(size: number): Record<RaidRole, number> {
@@ -15,7 +16,8 @@ export function composition(size: number): Record<RaidRole, number> {
   return { tank, healer, damage: size - tank - healer }
 }
 
-export const ROLE_ORDER: RaidRole[] = ['tank', 'damage', 'healer']
+/** How the roles stand on the sand table, from the boss back. */
+export const TABLE_ORDER: RaidRole[] = ['tank', 'damage', 'healer']
 
 /** The mix of roles a raid wants: what a leader set, or the usual one for its size. */
 export function raidComposition(raid: Pick<Raid, 'size' | 'tanks' | 'healers'>): Record<RaidRole, number> {
@@ -39,19 +41,11 @@ export function playedRole(s: { role: RaidRole | null; character: Pick<Character
   return s.role ?? s.character.role
 }
 
-export { classRoles } from './characters'
-
 /** The roles a leader can switch someone to: the ones they picked, plus the one they play now. */
 export function switchRoles(s: { role: RaidRole | null; character: Pick<Character, 'role' | 'roles'> }): RaidRole[] {
   const picked = rolesOf(s.character)
   const now = playedRole(s)
   return picked.includes(now) ? picked : [...picked, now]
-}
-
-const ROLE_NOUNS: Record<RaidRole, [string, string]> = {
-  tank: ['a tank', 'tanks'],
-  healer: ['a healer', 'healers'],
-  damage: ['a damage dealer', 'damage dealers'],
 }
 
 export interface TeamSummary {
@@ -74,7 +68,7 @@ export function teamSummary(
   for (const s of team) have[playedRole(s)] += 1
   let left = Math.max(0, size - team.length)
   const open: Record<RaidRole, number> = { tank: 0, healer: 0, damage: 0 }
-  for (const role of ['tank', 'healer', 'damage'] as RaidRole[]) {
+  for (const role of RAID_ROLES) {
     open[role] = Math.min(left, Math.max(0, want[role] - have[role]))
     left -= open[role]
   }
@@ -82,13 +76,18 @@ export function teamSummary(
 
   const issues: string[] = []
   if (!hasLeader) issues.push('No raid leader yet')
-  for (const role of ['tank', 'healer', 'damage'] as RaidRole[]) {
+  for (const role of RAID_ROLES) {
     const n = open[role]
-    if (n === 1) issues.push(`Needs ${ROLE_NOUNS[role][0]}`)
-    else if (n > 1) issues.push(`Needs ${n} ${ROLE_NOUNS[role][1]}`)
+    if (n === 1) issues.push(`Needs ${withArticle(ROLE_WORDS[role].noun)}`)
+    else if (n > 1) issues.push(`Needs ${n} ${ROLE_WORDS[role].plural}`)
   }
   return { placed: team.length, size, have, want, open, issues }
 }
+
+/** The answers to "Are you coming?" */
+export const ANSWER_LABEL: Record<SignupAnswer, string> = { coming: 'Coming', maybe: 'Maybe', absent: "Can't make it" }
+/** The same answers as buttons, in order. */
+export const ANSWERS = (['coming', 'maybe', 'absent'] as const).map((value) => ({ value, label: ANSWER_LABEL[value] }))
 
 /** Reserves in the order leaders set, signup order to begin with. People who can't come are left out. */
 export function reserveList(signups: SignupWithCharacter[]): SignupWithCharacter[] {
@@ -183,7 +182,7 @@ export function formation(
   perRow: number,
 ): Formation {
   const groups: { role: RaidRole; rows: (SignupWithCharacter | null)[][] }[] = []
-  for (const role of ROLE_ORDER) {
+  for (const role of TABLE_ORDER) {
     const people = team
       .filter((s) => playedRole(s) === role)
       .sort((a, b) => a.character.class.localeCompare(b.character.class) || a.character.name.localeCompare(b.character.name))

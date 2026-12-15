@@ -1,10 +1,9 @@
-import { RAID_ROLES, classRoles, rolesOf, specsFor, withMainRole, withOtherRole, withSpec, type RoleSetup } from '../lib/characters'
-import type { Character, RaidRole } from '../lib/types'
+import { ROLE_WORDS, classRoles, rolesOf, specsFor, withMainRole, withOtherRole, withSpec, type RoleSetup } from '../lib/characters'
+import type { Character } from '../lib/types'
 import { classKey } from '../lib/icons'
 import { RoleIcon } from './Icons'
+import { RoleSwitch } from './RoleSwitch'
 import { Token } from './Token'
-
-const LABEL = Object.fromEntries(RAID_ROLES.map((r) => [r.value, r.label])) as Record<RaidRole, string>
 
 /** Officers set a character's spec, main role and other roles, limited to what the class can do. */
 export function RoleEditor({
@@ -46,20 +45,13 @@ export function RoleEditor({
       )}
       {can.length > 1 ? (
         <>
-          <div className="segmented small" role="group" aria-label={`Main role for ${c.name}`}>
-            {can.map((r) => (
-              <button
-                key={r}
-                type="button"
-                aria-pressed={c.role === r}
-                disabled={busy}
-                onClick={() => c.role !== r && onChange(withMainRole(c, r))}
-              >
-                <RoleIcon role={r} size={14} />
-                {LABEL[r]}
-              </button>
-            ))}
-          </div>
+          <RoleSwitch
+            label={`Main role for ${c.name}`}
+            roles={can}
+            role={c.role}
+            busy={busy}
+            onRole={(r) => onChange(withMainRole(c, r))}
+          />
           <div className="role-editor-also">
             <span className="tag">ALSO</span>
             <div className="segmented small" role="group" aria-label={`${c.name} also plays`}>
@@ -72,7 +64,7 @@ export function RoleEditor({
                   onClick={() => onChange(withOtherRole(c, r, !played.includes(r)))}
                 >
                   <RoleIcon role={r} size={14} />
-                  {LABEL[r]}
+                  {ROLE_WORDS[r].label}
                 </button>
               ))}
             </div>
@@ -81,7 +73,7 @@ export function RoleEditor({
       ) : (
         <span className="role-editor-only">
           <RoleIcon role={c.role} size={14} />
-          {LABEL[c.role]} only
+          {ROLE_WORDS[c.role].label} only
         </span>
       )}
     </li>
