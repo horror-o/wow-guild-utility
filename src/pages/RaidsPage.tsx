@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { ClassPicker } from '../components/ClassPicker'
@@ -10,6 +10,7 @@ import { RoleMix } from '../components/RoleMix'
 import { SandTable } from '../components/SandTable'
 import { SignupBox } from '../components/SignupBox'
 import { Token } from '../components/Token'
+import { Walkthrough, type Scene, type Tour } from '../components/Walkthrough'
 import { WaxSeal } from '../components/WaxSeal'
 import { describeSaveError, sortCharacters } from '../lib/characters'
 import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
@@ -55,6 +56,7 @@ import type { Character, Raid, RaidPlaceholder, RaidRole, SignupAnswer, SignupPl
 import { useNextRaidStart } from '../lib/useNextRaid'
 import { useClasses } from '../lib/useClasses'
 import { useRaidWeek } from '../lib/useRaidWeek'
+import { PRACTICE_ID, markWalkthroughSeen, practiceSignup, seenWalkthrough, withPractice } from '../lib/walkthrough'
 
 const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
 const ROLE_WANTED = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
@@ -174,6 +176,12 @@ function SignupCard({
   )
 }
 
+function find(selector: string): Element {
+  const el = document.querySelector(selector)
+  if (!el) throw new Error(`Nothing at ${selector}`)
+  return el
+}
+
 /** The next raid that hasn't finished, or the last one of the week. */
 function defaultRaid(raids: Raid[], now: Date): Raid | undefined {
   return raids.find((r) => new Date(r.starts_at).getTime() + RAID_LENGTH_MS > now.getTime()) ?? raids.at(-1)
@@ -206,6 +214,8 @@ export function RaidsPage() {
   const [editing, setEditing] = useState<Raid | 'new' | null>(null)
   const [owned, setOwned] = useState<{ owner: string; list: Character[] }>({ owner: '', list: [] })
   const [pickedCharacter, setPickedCharacter] = useState('')
+  // While the walkthrough plays, the player's own signup makes way for a practice one that is never saved.
+  const [practice, setPractice] = useState<{ signup: SignupWithCharacter | null } | null>(null)
   const me = session?.user.id
   const leads = canManageTeams(player?.role)
   const officer = canManageRaids(player?.role)
@@ -219,8 +229,39 @@ export function RaidsPage() {
       .then(({ data }) => setOwned({ owner: me, list: sortCharacters((data ?? []) as Character[]) }))
   }, [me])
   const myCharacters = owned.owner === me ? owned.list : []
+  const signingUp = Boolean(
+    raid && session && myCharacters.length > 0 && countdown(new Date(raid.starts_at), now).state !== 'over',
+  )
 
-  const raidSignups = signups.filter((s) => s.raid_id === raid?.id)
+  const startPractice = useCallback(() => {
+    setSelection({ raid: '', key: null })
+    setPractice({ signup: null })
+  }, [])
+
+  // The walkthrough plays by itself the first time someone who can sign up opens the page on this device.
+  useEffect(() => {
+    if (loading || !me || !signingUp || seenWalkthrough('signup', me)) return
+    let timer = 0
+    const begin = () => {
+      if (document.hidden) return
+      document.removeEventListener('visibilitychange', begin)
+      // A table still being laid down settles first.
+      const settle = document.querySelector('.table-stage.opening') ? 2800 : 900
+      timer = window.setTimeout(() => {
+        markWalkthroughSeen('signup', me)
+        startPractice()
+      }, settle)
+    }
+    document.addEventListener('visibilitychange', begin)
+    begin()
+    return () => {
+      document.removeEventListener('visibilitychange', begin)
+      window.clearTimeout(timer)
+    }
+  }, [loading, me, signingUp, startPractice])
+
+  const savedSignups = signups.filter((s) => s.raid_id === raid?.id)
+  const raidSignups = practice && me ? withPractice(savedSignups, me, practice.signup) : savedSignups
   const team = raidSignups.filter((s) => s.placement === 'team')
   const reserves = reserveList(raidSignups)
   // The reserves as listed, with those who can't make it in their place.
@@ -300,8 +341,88 @@ export function RaidsPage() {
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
 
+  /** The walkthrough: a white hand signs up for this raid for practice, then shows what each answer does. */
+  function scenes(): Scene[] {
+    const verb = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'
+    const character = myCharacters.find((c) => c.id === pickedCharacter) ?? myCharacters[0]
+    const change = (next: Partial<SignupWithCharacter>) =>
+      setPractice((p) => (p?.signup ? { signup: { ...p.signup, ...next } } : p))
+    const say = (value: SignupAnswer) => (t: Tour) =>
+      t.click(find(`.signup-answers [data-answer="${value}"]`), () =>
+        // Saying no to a raid takes a place in the team back to the reserves, as it does for real.
+        change(value === 'absent' ? { answer: value, placement: 'reserve' } : { answer: value }),
+      )
+    // Points along the practice line in the reserves, keeping clear of the name. When the
+    // reserves are down past the map, as on phones, the line under the raid says it instead.
+    const toReserves = async (t: Tour, part: '.roll-pos' | '.roll-status') => {
+      await t.wait(600)
+      const roll = find('.roll-panel').getBoundingClientRect()
+      const card = find('.raid-card').getBoundingClientRect()
+      if (roll.top < card.bottom) await t.move(find(`.reserve-line[data-key="${PRACTICE_ID}"] ${part}`))
+      else await t.move(find('.signup-who > :first-child'), 1100, [0.35, 0.75])
+    }
+
+    const list: Scene[] = [
+      {
+        line: "Here's how to sign up for a raid. It's only practice, so nothing gets saved.",
+        act: (t) => t.appear(find('.raid-card .raid-title')),
+      },
+      {
+        line: `Each raid this week has a diamond below. ${verb} one to open that raid.`,
+        act: (t) => t.move(find('.route-day.current .peg')),
+      },
+    ]
+    if (myCharacters.length > 1) {
+      list.push({
+        line: 'Pick the character you want to bring.',
+        act: (t) => t.move(find('.signup select')),
+      })
+    }
+    list.push({
+      line: 'Sign up for each raid you want to come to. You start in the reserves.',
+      act: async (t) => {
+        await t.click(find('.signup-button'), () =>
+          setPractice({ signup: practiceSignup(raid!.id, me!, character, new Date()) }),
+        )
+        await toReserves(t, '.roll-pos')
+      },
+    })
+    list.push(
+      {
+        // Shown even with a full team, where the practice signup stands in as one more.
+        line: 'When a leader picks the team, they move you onto the map.',
+        act: async (t) => {
+          change({ placement: 'team' })
+          await t.wait(700)
+          await t.move(find(`.table-spot[data-key="${PRACTICE_ID}"] .pin`))
+        },
+      },
+      {
+        line: 'Not sure yet? Say Maybe. You can change your answer any time.',
+        act: say('maybe'),
+      },
+      {
+        line: "Can't make it takes you off the map, and you keep your place in the reserves.",
+        act: async (t) => {
+          await say('absent')(t)
+          await toReserves(t, '.roll-status')
+        },
+      },
+      {
+        line: 'Switch back to Coming and that place is still yours.',
+        act: say('coming'),
+      },
+      {
+        line: `${verb} ? any time to watch this again.`,
+        act: (t) => t.move(find('.raid-card .help-button')),
+      },
+    )
+    return list
+  }
+
   return (
-    <div className="raids">
+    <div className="raids" inert={practice !== null}>
+      {practice && <Walkthrough scenes={scenes()} onEnd={() => setPractice(null)} />}
       <section className={`loch-hero${raid ? ' with-roll' : ''}`} aria-label={raid ? `${raid.title} line-up` : 'Line-up'}>
         <SandTable
           board={raid?.id ?? 'empty'}
@@ -320,10 +441,24 @@ export function RaidsPage() {
           <div className="raid-card-body">
             {raid && summary ? (
               <>
-                <h1 className="raid-title">
-                  {raid.title}
-                  <span className="instance">{raid.instance}</span>
-                </h1>
+                <div className="raid-head">
+                  <h1 className="raid-title">
+                    {raid.title}
+                    <span className="instance">{raid.instance}</span>
+                  </h1>
+                  {signingUp && (
+                    <button
+                      type="button"
+                      className="help-button"
+                      aria-label="Show me how to sign up"
+                      title="Show me how to sign up"
+                      disabled={loading}
+                      onClick={startPractice}
+                    >
+                      <span aria-hidden="true">?</span>
+                    </button>
+                  )}
+                </div>
                 <p className="raid-when">
                   {formatRaidTime(new Date(raid.starts_at))}
                   <span className="meta">

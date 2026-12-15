@@ -1,4 +1,5 @@
 import { WEEK_ORDER } from './availability'
+import type { Character, SignupWithCharacter } from './types'
 
 /** A page walkthrough plays by itself once per player on each device. */
 const KEY = 'tf-walkthrough'
@@ -57,4 +58,36 @@ export function availabilityDemo(first: number) {
     /** Sunday wiped with the Clear brush. */
     clear: [at(0, 18), at(0, 20, 1)],
   } satisfies Record<string, Cell | Cell[]>
+}
+
+/** The Raids walkthrough's practice signup. It is only ever shown, never saved. */
+export const PRACTICE_ID = 'practice'
+
+/** A practice signup as it stands just after signing up: coming, and last in the reserves. */
+export function practiceSignup(raidId: string, playerId: string, character: Character, at: Date): SignupWithCharacter {
+  return {
+    id: PRACTICE_ID,
+    raid_id: raidId,
+    character_id: character.id,
+    player_id: playerId,
+    answer: 'coming',
+    placement: 'reserve',
+    role: null,
+    reserve_order: Number.MAX_SAFE_INTEGER,
+    created_at: at.toISOString(),
+    character,
+  }
+}
+
+/**
+ * A raid's signups as the walkthrough shows them. The player's own signup
+ * steps aside for the practice one, so it starts from not signed up.
+ */
+export function withPractice(
+  signups: SignupWithCharacter[],
+  playerId: string,
+  practice: SignupWithCharacter | null,
+): SignupWithCharacter[] {
+  const others = signups.filter((s) => s.player_id !== playerId)
+  return practice ? [...others, practice] : others
 }

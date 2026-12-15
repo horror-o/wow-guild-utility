@@ -100,6 +100,7 @@ export function MusterRoll({ size, team, reserves, leaderCharacterId, selected, 
                 key={s.id}
                 className={`roll-line reserve-line${out ? ' absent' : ''}${selected === s.id ? ' selected' : ''}`}
                 data-class={classKey(s.character.class)}
+                data-key={s.id}
                 onClick={(e) => {
                   if (!(e.target as HTMLElement).closest('.roll-tools')) onSelect(s.id)
                 }}
