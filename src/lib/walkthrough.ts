@@ -21,6 +21,18 @@ export function markWalkthroughSeen(page: string, playerId: string): void {
   }
 }
 
+/** The element a scene points at. */
+export function find(selector: string): Element {
+  const el = document.querySelector(selector)
+  if (!el) throw new Error(`Nothing at ${selector}`)
+  return el
+}
+
+/** How a scene tells someone to press a button: "Tap" on a touch screen, "Click" elsewhere. */
+export function pressWord(): string {
+  return window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'
+}
+
 export interface Cell {
   weekday: number
   slot: number

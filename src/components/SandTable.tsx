@@ -1,14 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { pinKey, type Formation, type Scene, type Spot } from '../lib/raids'
-import { firstName } from '../lib/characters'
+import { TABLE_ORDER, pinKey, type Formation, type Scene, type Spot } from '../lib/raids'
+import { ROLE_WORDS, firstName } from '../lib/characters'
 import { classKey, type Boss } from '../lib/icons'
-import { BossIcon } from './Icons'
+import { BossIcon, Crown } from './Icons'
 import { Ground, Lake, Scenery, Swell } from './Scenery'
 import { Token } from './Token'
 
 const SCENE_BOSS: Partial<Record<Scene, Boss>> = { barrow: 'yeti', onyxia: 'dragon' }
 
-const ROLE_WORDS = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
 const PAINT = { tank: 'Tanks', healer: 'Healers', damage: 'Damage' } as const
 /** Set once the table has been laid this session, so it isn't laid again. */
 const LAID = 'tf-table-laid'
@@ -123,7 +122,7 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
           </svg>
 
           <div key={board} className="table-paint table-ink" aria-hidden="true">
-            {(['tank', 'damage', 'healer'] as const).map((role) => {
+            {TABLE_ORDER.map((role) => {
               const band = bands[role]
               if (!band) return null
               return (
@@ -157,11 +156,11 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
             const stand = Boolean(player && placeholders?.has(key))
             const label = stand
               ? player!.character.name === player!.character.class
-                ? `Placeholder ${player!.character.class}, ${ROLE_WORDS[pin.role]}`
-                : `${player!.character.name}, not signed up, ${player!.character.class} ${ROLE_WORDS[pin.role]}`
+                ? `Placeholder ${player!.character.class}, ${ROLE_WORDS[pin.role].noun}`
+                : `${player!.character.name}, not signed up, ${player!.character.class} ${ROLE_WORDS[pin.role].noun}`
               : player
               ? `${player.character.name}, ${player.character.spec ? player.character.spec + ' ' : ''}${player.character.class}${lead ? ', raid leader' : ''}${maybe ? ', maybe' : ''}`
-              : `Open place, ${ROLE_WORDS[pin.role]} wanted`
+              : `Open place, ${ROLE_WORDS[pin.role].noun} wanted`
             return (
               <div
                 key={`${board}:${key}`}
@@ -182,7 +181,7 @@ export function SandTable({ board, formation, selected, onSelect, leaderId, prev
                   >
                     <span className="pin-lift">
                       <span className="pin-name">
-                        {lead && <Crown />}
+                        {lead && <Crown className="pin-crown" />}
                         <span className="pin-label">{player ? firstName(player.character.name) : 'Open'}</span>
                       </span>
                       <Token className={player?.character.class} role={pin.role} lead={lead} maybe={maybe} ghost={stand} />
@@ -226,14 +225,6 @@ function Compass() {
       <text x="60" y="7" textAnchor="middle">
         N
       </text>
-    </svg>
-  )
-}
-
-function Crown() {
-  return (
-    <svg className="pin-crown" width="14" height="8" viewBox="0 0 18 10" aria-hidden="true">
-      <path d="M1 9l2-8 4 4 2-5 2 5 4-4 2 8z" fill="var(--gold-bright)" />
     </svg>
   )
 }

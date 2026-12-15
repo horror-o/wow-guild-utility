@@ -1,6 +1,6 @@
-import { RAID_ROLES, rolesOf } from './characters'
-import { isPlaceholder, placeholderEntry } from './placeholders'
-import { classRoles, teamSummary, type TeamSummary } from './raids'
+import { RAID_ROLES, classRoles, rolesOf } from './characters'
+import { placeholderEntry } from './placeholders'
+import { teamSummary, type TeamSummary } from './raids'
 import type { Character, RaidPlan, RaidPlanSlot, RaidRole, SignupWithCharacter } from './types'
 
 /** The raid sizes a plan can be. */
@@ -38,8 +38,6 @@ export function planTeam(slots: RaidPlanSlot[], characters: Map<string, Characte
   }
   return team
 }
-
-export { isPlaceholder }
 
 /** What the plan still needs, plus anyone who is in it on two characters. */
 export function planSummary(
@@ -95,7 +93,7 @@ export function classesFor(role: RaidRole, classNames: string[]): string[] {
  */
 export function placeholderRole(className: string, open: Record<RaidRole, number>): RaidRole {
   const can = classRoles(className)
-  const needed = RAID_ROLES.map((r) => r.value).find((role) => open[role] > 0 && can.includes(role))
+  const needed = RAID_ROLES.find((role) => open[role] > 0 && can.includes(role))
   return needed ?? (can.includes('damage') ? 'damage' : can[0] ?? 'damage')
 }
 

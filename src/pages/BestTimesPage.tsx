@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { RoleIcon } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
+import { Segmented, type SegmentedProps } from '../components/Segmented'
 import { Token } from '../components/Token'
 import { WeekGrid } from '../components/WeekGrid'
 import {
@@ -22,7 +23,7 @@ import {
   type AvailabilityRow,
   type Person,
 } from '../lib/availability'
-import { RAID_ROLES } from '../lib/characters'
+import { RAID_ROLES, ROLE_WORDS } from '../lib/characters'
 import { useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { canViewRoster, isRaider } from '../lib/permissions'
@@ -47,7 +48,6 @@ const WHICH: { value: Which; label: string }[] = [
   { value: 'this', label: 'This week' },
   { value: 'next', label: 'Next week' },
 ]
-const ROLE_ORDER: Record<RaidRole, number> = { tank: 0, healer: 1, damage: 2 }
 
 interface Spot {
   weekday: number
@@ -70,8 +70,8 @@ function stepStarts(max: number): number[] {
 }
 
 function byRole(a: Person, b: Person): number {
-  const ra = a.main ? ROLE_ORDER[a.main.role] : 3
-  const rb = b.main ? ROLE_ORDER[b.main.role] : 3
+  const ra = a.main ? RAID_ROLES.indexOf(a.main.role) : 3
+  const rb = b.main ? RAID_ROLES.indexOf(b.main.role) : 3
   return ra - rb || a.name.localeCompare(b.name)
 }
 
@@ -204,18 +204,18 @@ export function BestTimesPage() {
       <div className="best-tools">
         {twoWeeks && (
           <div className="tool">
-            <Segmented label="Week" options={WHICH} value={which} onChange={setWhich} />
+            <Tool label="Week" options={WHICH} value={which} onChange={setWhich} />
             {shown !== 'every' && <span className="tool-label">{formatWeek(week)}</span>}
           </div>
         )}
-        <Segmented label="Team" options={SIZES.map((s) => ({ value: s, label: String(s) }))} value={size} onChange={setSize} />
-        <Segmented
+        <Tool label="Team" options={SIZES.map((s) => ({ value: s, label: String(s) }))} value={size} onChange={setSize} />
+        <Tool
           label="Raid length"
           options={LENGTHS.map((l) => ({ value: l, label: `${l / 2}h` }))}
           value={length}
           onChange={setLength}
         />
-        <Segmented label="Show" options={VIEWS} value={view} onChange={setView} />
+        <Tool label="Show" options={VIEWS} value={view} onChange={setView} />
       </div>
 
       <div className="best-grid">
@@ -313,27 +313,12 @@ export function BestTimesPage() {
   )
 }
 
-function Segmented<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: { value: T; label: string }[]
-  value: T
-  onChange: (value: T) => void
-}) {
+/** A labelled row of buttons in the bar above the heatmap. */
+function Tool<T extends string | number>(props: SegmentedProps<T>) {
   return (
     <div className="tool">
-      <span className="tool-label">{label}</span>
-      <div className="segmented" role="group" aria-label={label}>
-        {options.map((o) => (
-          <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-            {o.label}
-          </button>
-        ))}
-      </div>
+      <span className="tool-label">{props.label}</span>
+      <Segmented {...props} />
     </div>
   )
 }
@@ -362,14 +347,14 @@ function RoleNeeds({ free, maybe, size }: { free: Person[]; maybe: Person[]; siz
           </span>
         </li>
         {RAID_ROLES.map((r) => (
-          <li key={r.value} className={have[r.value] >= want[r.value] ? 'met' : 'short'}>
-            <RoleIcon role={r.value} size={15} />
-            <span className="count">{have[r.value]}</span>
+          <li key={r} className={have[r] >= want[r] ? 'met' : 'short'}>
+            <RoleIcon role={r} size={15} />
+            <span className="count">{have[r]}</span>
             <span className="of">
-              of {want[r.value]}
-              {extra[r.value] > 0 ? ` +${extra[r.value]}` : ''}
+              of {want[r]}
+              {extra[r] > 0 ? ` +${extra[r]}` : ''}
             </span>
-            <span className="visually-hidden">{r.label}</span>
+            <span className="visually-hidden">{ROLE_WORDS[r].label}</span>
           </li>
         ))}
       </ul>
@@ -391,8 +376,8 @@ function PeopleList({ title, people, maybe }: { title: string; people: Person[];
               {p.main && <span className="meta"> {p.name}</span>}
             </span>
             <span className="roles" aria-label={[...p.roles].join(', ')}>
-              {RAID_ROLES.filter((r) => p.roles.has(r.value)).map((r) => (
-                <RoleIcon key={r.value} role={r.value} size={13} />
+              {RAID_ROLES.filter((r) => p.roles.has(r)).map((r) => (
+                <RoleIcon key={r} role={r} size={13} />
               ))}
             </span>
           </li>

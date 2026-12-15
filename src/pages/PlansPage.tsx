@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { ClassPicker } from '../components/ClassPicker'
@@ -6,19 +6,21 @@ import { PlaceholderName } from '../components/PlaceholderName'
 import { RoleIcon } from '../components/Icons'
 import { PageLoading } from '../components/Loading'
 import { RoleMix } from '../components/RoleMix'
+import { RoleSwitch } from '../components/RoleSwitch'
 import { SandTable } from '../components/SandTable'
+import { Segmented } from '../components/Segmented'
 import { Token } from '../components/Token'
 import { WaxSeal } from '../components/WaxSeal'
-import { describeSaveError, rolesOf } from '../lib/characters'
+import { RAID_ROLES, ROLE_WORDS, classRoles, describeSaveError, rolesOf } from '../lib/characters'
 import { useMediaQuery, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { canPlanRaids } from '../lib/permissions'
+import { isPlaceholder } from '../lib/placeholders'
 import {
   PLAN_SIZES,
   candidates,
   classesFor,
   copyName,
-  isPlaceholder,
   lastChanged,
   placeholderRole,
   planSummary,
@@ -26,7 +28,6 @@ import {
   storedRole,
 } from '../lib/plans'
 import {
-  classRoles,
   composition,
   formation,
   pinKey,
@@ -41,9 +42,18 @@ import { RAID_LENGTH_MS, dayKey, formatShortTime, localToday, monthName, weekSta
 import type { Character, Raid, RaidPlan, RaidRole, SignupWithCharacter } from '../lib/types'
 import { usePlans } from '../lib/usePlans'
 
-const ROLE_LABEL = { tank: 'Tank', healer: 'Healer', damage: 'Damage' } as const
-const ROLE_WANTED = { tank: 'tank', healer: 'healer', damage: 'damage dealer' } as const
-const ROLE_FILTERS: (RaidRole | null)[] = [null, 'tank', 'healer', 'damage']
+const ROLE_FILTERS: { value: RaidRole | null; label: ReactNode }[] = [
+  { value: null, label: 'All' },
+  ...RAID_ROLES.map((r) => ({
+    value: r,
+    label: (
+      <>
+        <RoleIcon role={r} size={14} />
+        <span className="visually-hidden">{ROLE_WORDS[r].label}</span>
+      </>
+    ),
+  })),
+]
 
 type SaveError = { code?: string; message: string }
 type Work = () => PromiseLike<{ error: SaveError | null }>
@@ -238,19 +248,14 @@ function Planner() {
                   <span className="instance">Raid plan{leader ? `, led by ${leader.character.name}` : ''}</span>
                 </h1>
               )}
-              <div className="segmented small" role="group" aria-label="Raid size">
-                {PLAN_SIZES.map((size) => (
-                  <button
-                    key={size}
-                    type="button"
-                    aria-pressed={plan.size === size}
-                    disabled={busy || size < team.length}
-                    onClick={() => plan.size !== size && void updatePlan({ size, tanks: null, healers: null })}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                className="small"
+                label="Raid size"
+                options={PLAN_SIZES.map((size) => ({ value: size, label: size, disabled: size < team.length }))}
+                value={plan.size}
+                busy={busy}
+                onChange={(size) => void updatePlan({ size, tanks: null, healers: null })}
+              />
               <div>
                 <span className="raid-count">
                   {summary.placed} of {summary.size}
@@ -408,14 +413,7 @@ function Planner() {
                 <div id="bench-title" className="section-label">
                   Roster
                 </div>
-                <div className="segmented small" role="group" aria-label="Show role">
-                  {ROLE_FILTERS.map((r) => (
-                    <button key={r ?? 'all'} type="button" aria-pressed={filter === r} onClick={() => setFilter(r)}>
-                      {r ? <RoleIcon role={r} size={14} /> : null}
-                      {r ? <span className="visually-hidden">{ROLE_LABEL[r]}</span> : 'All'}
-                    </button>
-                  ))}
-                </div>
+                <Segmented className="small" label="Show role" options={ROLE_FILTERS} value={filter} onChange={setFilter} />
               </div>
               <Bench
                 list={candidates(pickable, team, filter).plays}
@@ -605,18 +603,7 @@ function Chosen({
       <dl className="facts">
         <dt>Role</dt>
         <dd>
-          {roles.length > 1 ? (
-            <div className="segmented small" role="group" aria-label="Role in this plan">
-              {roles.map((r) => (
-                <button key={r} type="button" aria-pressed={role === r} disabled={busy} onClick={() => role !== r && onRole(r)}>
-                  <RoleIcon role={r} size={14} />
-                  {ROLE_LABEL[r]}
-                </button>
-              ))}
-            </div>
-          ) : (
-            ROLE_LABEL[role]
-          )}
+          <RoleSwitch label="Role in this plan" roles={roles} role={role} busy={busy} onRole={onRole} />
         </dd>
         {!placeholder && (
           <>
@@ -682,7 +669,7 @@ function OpenPlace({
         <Token size="medium" />
         <div>
           <div className="display">Open place</div>
-          <div className="meta">{ROLE_WANTED[role]} wanted</div>
+          <div className="meta">{ROLE_WORDS[role].noun} wanted</div>
         </div>
       </div>
       {found.plays.length === 0 && found.could.length === 0 ? (
@@ -690,7 +677,7 @@ function OpenPlace({
       ) : (
         <Bench list={[...found.plays, ...found.could]} switchTo={role} playerName={playerName} busy={busy} onAdd={onAdd} />
       )}
-      <ClassPicker classes={classes} busy={busy} label={(name) => `Add a placeholder ${name} ${ROLE_WANTED[role]}`} onPick={onPlaceholder} />
+      <ClassPicker classes={classes} busy={busy} label={(name) => `Add a placeholder ${name} ${ROLE_WORDS[role].noun}`} onPick={onPlaceholder} />
     </>
   )
 }
@@ -721,10 +708,10 @@ function Bench({
             <span className="name">
               <strong>{c.name}</strong>{' '}
               <span className="meta">
-                <RoleIcon role={role} size={13} /> <span className="visually-hidden">{ROLE_LABEL[role]}</span>
+                <RoleIcon role={role} size={13} /> <span className="visually-hidden">{ROLE_WORDS[role].label}</span>
                 {playerName(c.owner_id)}
               </span>
-              {role !== c.role && <em> as {ROLE_WANTED[role]}</em>}
+              {role !== c.role && <em> as {ROLE_WORDS[role].noun}</em>}
               {!c.ready_for_raids && <em> not ready</em>}
             </span>
             <button type="button" className="button quiet small" disabled={busy} onClick={() => onAdd(c)}>
