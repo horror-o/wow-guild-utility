@@ -35,9 +35,9 @@ const BEST_START_LENGTH = 6
 
 const ABOUT = [
   'Times are Adelaide time (Australia/Adelaide) on a 24 hour clock. Fields ending in _utc are UTC.',
-  'Raid weeks run Thursday to Wednesday. The weekly reset is Thursday morning, Adelaide time.',
+  'Raid weeks run Wednesday to Tuesday. The weekly reset is Tuesday 15:00 UTC, which is early Wednesday morning in Adelaide (1:30 am in summer, 12:30 am in winter).',
   'availability is each player\'s usual week, not one date. A range past midnight, like 22:00-01:00, belongs to the evening it starts on.',
-  'Some players\' weeks alternate. They have week_a and week_b instead of week. Week A is the raid week starting Thursday 10 December 2026 and every second week after it. cycle says which one this week and next week are.',
+  'Some players\' weeks alternate. They have week_a and week_b instead of week. Week A is the raid week starting Wednesday 9 December 2026 and every second week after it. cycle says which one this week and next week are.',
   'free means they can raid then. if_needed means they can if the team is short.',
   'A character\'s role is its main role. can_play lists every role the player is happy to play on it, main role first. class_can_play lists every role its class can fill. plays on a signup is the role for that raid.',
   'Each player is one person on Discord with up to 4 characters. One person can only be in one raid at a time, whichever character they bring.',
