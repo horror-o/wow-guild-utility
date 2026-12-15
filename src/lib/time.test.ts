@@ -9,6 +9,7 @@ import {
   landingWeek,
   localParts,
   localTimeToDate,
+  localToday,
   parseDayKey,
   weekStart,
   zoneName,
@@ -54,21 +55,30 @@ describe('time zones', () => {
 describe('raid weeks', () => {
   it('open on the next raid when it is within two weeks', () => {
     const now = new Date('2026-12-04T01:30:00Z') // Friday 4 December in Adelaide
-    expect(landingWeek(new Date('2026-12-10T06:30:00Z'), now, ADL)).toEqual({ y: 2026, m: 12, d: 10 })
-    expect(landingWeek(new Date('2026-12-17T09:30:00Z'), now, ADL)).toEqual({ y: 2026, m: 12, d: 17 })
+    expect(landingWeek(new Date('2026-12-10T06:30:00Z'), now, ADL)).toEqual({ y: 2026, m: 12, d: 9 })
+    expect(landingWeek(new Date('2026-12-17T09:30:00Z'), now, ADL)).toEqual({ y: 2026, m: 12, d: 16 })
   })
 
   it('stay on this week when the next raid is further off or there is none', () => {
     const now = new Date('2026-12-04T01:30:00Z')
-    expect(landingWeek(new Date('2026-12-20T09:30:00Z'), now, ADL)).toEqual({ y: 2026, m: 12, d: 3 })
-    expect(landingWeek(null, now, ADL)).toEqual({ y: 2026, m: 12, d: 3 })
+    expect(landingWeek(new Date('2026-12-20T09:30:00Z'), now, ADL)).toEqual({ y: 2026, m: 12, d: 2 })
+    expect(landingWeek(null, now, ADL)).toEqual({ y: 2026, m: 12, d: 2 })
   })
 
-  it('start on Thursday', () => {
-    expect(weekStart({ y: 2026, m: 12, d: 9 })).toEqual({ y: 2026, m: 12, d: 3 })
-    expect(weekStart({ y: 2026, m: 12, d: 10 })).toEqual({ y: 2026, m: 12, d: 10 })
-    expect(weekStart({ y: 2026, m: 12, d: 16 })).toEqual({ y: 2026, m: 12, d: 10 })
-    expect(weekStart({ y: 2026, m: 12, d: 17 })).toEqual({ y: 2026, m: 12, d: 17 })
+  it('start on Wednesday, the day of the reset in Adelaide', () => {
+    expect(weekStart({ y: 2026, m: 12, d: 8 })).toEqual({ y: 2026, m: 12, d: 2 })
+    expect(weekStart({ y: 2026, m: 12, d: 9 })).toEqual({ y: 2026, m: 12, d: 9 })
+    expect(weekStart({ y: 2026, m: 12, d: 15 })).toEqual({ y: 2026, m: 12, d: 9 })
+    expect(weekStart({ y: 2026, m: 12, d: 16 })).toEqual({ y: 2026, m: 12, d: 16 })
+  })
+
+  it('put a Wednesday raid after the reset and a Tuesday raid before it, here and in Los Angeles', () => {
+    const tuesday = new Date('2026-12-15T09:30:00Z') // Tuesday 8 pm in Adelaide
+    const wednesday = new Date('2026-12-16T09:30:00Z') // Wednesday 8 pm in Adelaide
+    for (const zone of [ADL, 'America/Los_Angeles']) {
+      expect(weekStart(localToday(tuesday, zone))).toEqual({ y: 2026, m: 12, d: 9 })
+      expect(weekStart(localToday(wednesday, zone))).toEqual({ y: 2026, m: 12, d: 16 })
+    }
   })
 
   it('cross months and years', () => {

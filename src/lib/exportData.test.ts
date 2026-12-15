@@ -64,22 +64,22 @@ describe('weekRanges', () => {
     ]
     const days = weekRanges(rows, 4)
     expect(days.map((d) => d.day)).toEqual([
+      'Wednesday',
       'Thursday',
       'Friday',
       'Saturday',
       'Sunday',
       'Monday',
       'Tuesday',
-      'Wednesday',
     ])
-    expect(days[0]).toEqual({ day: 'Thursday', free: ['20:00-01:00'], if_needed: ['01:00-01:30'] })
-    expect(days[1]).toEqual({ day: 'Friday', free: [], if_needed: [] })
+    expect(days[1]).toEqual({ day: 'Thursday', free: ['20:00-01:00'], if_needed: ['01:00-01:30'] })
+    expect(days[2]).toEqual({ day: 'Friday', free: [], if_needed: [] })
   })
 
   it('reads slots saved after midnight on the next day as the evening before', () => {
     // Friday 0:30 to 1:30, as the grid would save a Thursday late night in the morning's day.
     const rows = evening('p', 5, 1, 3)
-    expect(weekRanges(rows, 4)[0].free).toEqual(['00:30-01:30'])
+    expect(weekRanges(rows, 4)[1].free).toEqual(['00:30-01:30'])
   })
 })
 
@@ -91,7 +91,7 @@ describe('adelaideTime', () => {
 
 describe('exportFrom and exportFileName', () => {
   it('starts four raid weeks before this one', () => {
-    expect(exportFrom(NOW)).toEqual({ y: 2026, m: 11, d: 12 })
+    expect(exportFrom(NOW)).toEqual({ y: 2026, m: 11, d: 11 })
   })
   it('names the file by the Adelaide date', () => {
     expect(exportFileName(new Date('2026-12-04T14:00:00Z'))).toBe('tree-fiddy-data-2026-12-05.json')
@@ -123,7 +123,7 @@ describe('buildExport', () => {
     const alex = data.players[0]
     expect(alex.availability.filled_in).toBe(true)
     expect(alex.availability.entered_in).toBe('Australia/Perth')
-    expect(alex.availability.week?.[0].free).toEqual(['20:30-23:30'])
+    expect(alex.availability.week?.[1].free).toEqual(['20:30-23:30'])
     expect(data.no_availability_yet).toEqual(['Sam'])
   })
 
@@ -142,13 +142,13 @@ describe('buildExport', () => {
     const [alex, sam] = data.players
     expect(alex.availability.alternates).toBe(true)
     expect(alex.availability.week).toBeUndefined()
-    expect(alex.availability.week_a?.[0].free).toEqual(['20:00-23:00'])
-    expect(alex.availability.week_b?.[1].free).toEqual(['20:00-23:00'])
+    expect(alex.availability.week_a?.[1].free).toEqual(['20:00-23:00'])
+    expect(alex.availability.week_b?.[2].free).toEqual(['20:00-23:00'])
     expect(sam.availability.alternates).toBe(false)
-    expect(sam.availability.week?.[0].free).toEqual(['20:00-23:00'])
+    expect(sam.availability.week?.[1].free).toEqual(['20:00-23:00'])
     expect(data.cycle).toEqual({
-      this_week: { starts: '2026-12-10', is: 'A' },
-      next_week: { starts: '2026-12-17', is: 'B' },
+      this_week: { starts: '2026-12-09', is: 'A' },
+      next_week: { starts: '2026-12-16', is: 'B' },
     })
     // Alex is only free on Thursdays in Week A, so every week it's Sam alone.
     expect(data.best_starts['10'][0].free).toEqual(['Sam'])
@@ -188,7 +188,7 @@ describe('buildExport', () => {
     const data = buildExport(input({ raids: [raid], signups }))
     const out = data.raids[0]
     expect(out.starts).toBe('Thursday 10 December 2026, 20:00')
-    expect(out.week_of).toBe('2026-12-10')
+    expect(out.week_of).toBe('2026-12-09')
     expect(out.finished).toBe(true)
     expect(out.mix).toEqual({ tank: 1, healer: 3, damage: 6 })
     expect(out.mix_changed).toBe(true)

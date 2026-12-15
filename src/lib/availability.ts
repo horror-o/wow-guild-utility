@@ -63,8 +63,8 @@ export function gridHours(zone: string, week: Day): GridHours {
 
 // Two week schedules ----------------------------------------------------------------
 
-/** Week A is the raid week from Thursday 10 December 2026, and every second week after. */
-export const WEEK_A: Day = { y: 2026, m: 12, d: 10 }
+/** Week A is the raid week from Wednesday 9 December 2026, and every second week after. */
+export const WEEK_A: Day = { y: 2026, m: 12, d: 9 }
 
 /** 1 if the raid week holding `day` is a Week A, 2 if it is a Week B. */
 export function cycleWeekOf(day: Day): 1 | 2 {
@@ -98,8 +98,8 @@ export function rowsForWeek<T extends SlotIn & { player_id: string; time_zone?: 
   return rowsIn(rowsForCycle(rows, cycleWeekOf(start)), zone, start)
 }
 
-/** Raid weeks run Thursday to Wednesday. 0 is Sunday. */
-export const WEEK_ORDER = [4, 5, 6, 0, 1, 2, 3]
+/** Raid weeks run Wednesday to Tuesday. 0 is Sunday. */
+export const WEEK_ORDER = [3, 4, 5, 6, 0, 1, 2]
 export const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const DAY_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 

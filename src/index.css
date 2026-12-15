@@ -2632,7 +2632,7 @@ button.ledger-name:hover {
   max-width: 640px;
 }
 
-/* Week grid: Thursday to Wednesday, 9 am to 2 am in half hours */
+/* Week grid: Wednesday to Tuesday, 9 am to 2 am in half hours */
 
 .week-grid {
   --row: 19px;

@@ -28,8 +28,8 @@ import {
 import type { Character, RaidRole } from './types'
 
 const ADL = 'Australia/Adelaide'
-/** The raid week of 10 December 2026, when Adelaide is on summer time and Los Angeles is not. */
-const WEEK = { y: 2026, m: 12, d: 10 }
+/** The raid week of 9 December 2026, when Adelaide is on summer time and Los Angeles is not. */
+const WEEK = { y: 2026, m: 12, d: 9 }
 
 function person(id: string, ...roles: RaidRole[]): Person {
   return { id, name: id, main: null, roles: new Set(roles) }
@@ -287,18 +287,19 @@ describe('two week schedules', () => {
     time_zone: ADL,
   })
 
-  it('counts Week A from the raid week of 10 December 2026', () => {
+  it('counts Week A from the raid week of 9 December 2026', () => {
     expect(cycleWeekOf(WEEK)).toBe(1)
-    expect(cycleWeekOf({ y: 2026, m: 12, d: 16 })).toBe(1)
-    expect(cycleWeekOf({ y: 2026, m: 12, d: 17 })).toBe(2)
-    expect(cycleWeekOf({ y: 2026, m: 12, d: 24 })).toBe(1)
-    expect(cycleWeekOf({ y: 2027, m: 4, d: 1 })).toBe(1)
-    expect(cycleWeekOf({ y: 2026, m: 12, d: 9 })).toBe(2)
+    expect(cycleWeekOf({ y: 2026, m: 12, d: 9 })).toBe(1)
+    expect(cycleWeekOf({ y: 2026, m: 12, d: 15 })).toBe(1)
+    expect(cycleWeekOf({ y: 2026, m: 12, d: 16 })).toBe(2)
+    expect(cycleWeekOf({ y: 2026, m: 12, d: 23 })).toBe(1)
+    expect(cycleWeekOf({ y: 2027, m: 3, d: 31 })).toBe(1)
+    expect(cycleWeekOf({ y: 2026, m: 12, d: 8 })).toBe(2)
   })
 
   it('dates each week from the one it is now', () => {
-    expect(cycleStarts(WEEK)).toEqual({ 1: WEEK, 2: { y: 2026, m: 12, d: 17 } })
-    expect(cycleStarts({ y: 2026, m: 12, d: 17 })).toEqual({ 1: { y: 2026, m: 12, d: 24 }, 2: { y: 2026, m: 12, d: 17 } })
+    expect(cycleStarts(WEEK)).toEqual({ 1: WEEK, 2: { y: 2026, m: 12, d: 16 } })
+    expect(cycleStarts({ y: 2026, m: 12, d: 16 })).toEqual({ 1: { y: 2026, m: 12, d: 23 }, 2: { y: 2026, m: 12, d: 16 } })
   })
 
   it('uses each player\'s matching week, and every week rows in both', () => {
@@ -306,7 +307,7 @@ describe('two week schedules', () => {
     expect(alternates(rows)).toBe(true)
     expect(alternates([row('weekly', 0, 40)])).toBe(false)
     const a = rowsForWeek(rows, ADL, WEEK)
-    const b = rowsForWeek(rows, ADL, { y: 2026, m: 12, d: 17 })
+    const b = rowsForWeek(rows, ADL, { y: 2026, m: 12, d: 16 })
     expect(a.map((r) => `${r.player_id} ${r.slot}`)).toEqual(['weekly 40', 'alt 40'])
     expect(b.map((r) => `${r.player_id} ${r.slot}`)).toEqual(['weekly 40', 'alt 44'])
   })

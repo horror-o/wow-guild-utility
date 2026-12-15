@@ -140,9 +140,12 @@ export function weekdayOf(day: Day): number {
   return new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay()
 }
 
-/** Raid weeks start on Thursday, the day of the reset. */
+/**
+ * Raid weeks start on Wednesday. The weekly reset on US realms is Tuesday 15:00
+ * UTC, which is early Wednesday morning in Adelaide.
+ */
 export function weekStart(day: Day): Day {
-  return addDays(day, -((weekdayOf(day) - 4 + 7) % 7))
+  return addDays(day, -((weekdayOf(day) - 3 + 7) % 7))
 }
 
 /** How far ahead the raids page looks for the next raid when it opens. */
@@ -194,7 +197,7 @@ export function formatShortTime(date: Date, zone = TIME_ZONE): string {
   return mi === 0 ? `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}` : formatClock(h, mi)
 }
 
-/** "10 to 16 December" or "29 December to 4 January". */
+/** "9 to 15 December" or "30 December to 5 January". */
 export function formatWeek(start: Day): string {
   const end = addDays(start, 6)
   return start.m === end.m

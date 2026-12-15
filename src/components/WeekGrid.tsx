@@ -17,14 +17,14 @@ interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   /** A raid window drawn over the grid. */
   window?: { weekday: number; slot: number; length: number } | null
   today?: number
-  /** The Thursday this grid is for, to put dates on the days. Leave out for a usual week. */
+  /** The Wednesday this grid is for, to put dates on the days. Leave out for a usual week. */
   start?: Day
   /** The half hours down the side, 9 am to 2 am unless told otherwise. */
   slots?: number[]
   gridRef?: Ref<HTMLDivElement>
 }
 
-/** Thursday to Wednesday across, half hours down, in the viewer's time. */
+/** Wednesday to Tuesday across, half hours down, in the viewer's time. */
 export function WeekGrid({ look, onCell, window, today, start, slots = SLOTS, gridRef, className, style, ...rest }: Props) {
   const row = (slot: number) => slot - slots[0] + 2
   return (
