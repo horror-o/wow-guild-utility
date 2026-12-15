@@ -4,9 +4,11 @@ import {
   classRoles,
   describeSaveError,
   firstName,
+  joinSpecs,
   normaliseName,
   rolesFor,
   rolesOf,
+  specList,
   specsFor,
   tidyRoles,
   sortCharacters,
@@ -129,6 +131,32 @@ describe('officers changing roles', () => {
       role: 'damage',
       roles: ['healer', 'damage'],
     })
+  })
+})
+
+describe('several specs', () => {
+  it('saves picked specs in the usual order', () => {
+    expect(joinSpecs('Paladin', ['Retribution', 'Holy'])).toBe('Holy/Retribution')
+    expect(specList('Holy/Retribution')).toEqual(['Holy', 'Retribution'])
+    expect(specList(null)).toEqual([])
+  })
+  it('treats every spec as any spec', () => {
+    expect(joinSpecs('Shaman', ['Restoration', 'Elemental', 'Enhancement'])).toBe('')
+    expect(joinSpecs('Shaman', [])).toBe('')
+  })
+  it('keeps a spec the class does not list', () => {
+    expect(joinSpecs('Mage', ['Frostfire', 'Frost'])).toBe('Frost/Frostfire')
+  })
+  it('lets any picked spec fill a role', () => {
+    expect(rolesFor('Paladin', 'Holy/Retribution')).toEqual(['healer', 'damage'])
+    expect(validateCharacter({ ...valid, class: 'Paladin', spec: 'Holy/Retribution', role: 'tank', roles: ['tank'] }, []).role).toBe(
+      "Those specs can't fill this role.",
+    )
+  })
+  it('moves officers off picked specs that cannot fill the new main role', () => {
+    const paladin = { class: 'Paladin', spec: 'Holy/Retribution', role: 'healer' as const, roles: ['healer' as const] }
+    expect(withMainRole(paladin, 'damage').spec).toBe('Holy/Retribution')
+    expect(withMainRole(paladin, 'tank').spec).toBe('Protection')
   })
 })
 

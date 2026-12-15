@@ -36,11 +36,35 @@ export function specsFor(className: string): Spec[] {
   return SPECS[className] ?? []
 }
 
-/** The roles a class can fill, narrowed to the spec once one is picked. */
+/** A character can play more than one spec. They're saved together as "Holy/Protection". */
+const SPEC_JOIN = '/'
+
+/** The specs saved on a character. None means any spec. */
+export function specList(spec: string | null): string[] {
+  return (spec ?? '')
+    .split(SPEC_JOIN)
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
+/**
+ * Saves picked specs in the class's usual order, ones the class doesn't list
+ * last. Picking every spec the class has is the same as any spec.
+ */
+export function joinSpecs(className: string, names: string[]): string {
+  const known = specsFor(className).map((s) => s.name)
+  const picked = [...known.filter((n) => names.includes(n)), ...names.filter((n) => !known.includes(n))]
+  const unique = [...new Set(picked)]
+  if (known.length > 0 && unique.length === known.length && known.every((n) => unique.includes(n))) return ''
+  return unique.join(SPEC_JOIN)
+}
+
+/** The roles a class can fill, narrowed to the picked specs. */
 export function rolesFor(className: string, specName: string): RaidRole[] {
   const specs = specsFor(className)
-  const chosen = specs.find((s) => s.name === specName)
-  const possible = new Set((chosen ? [chosen] : specs).flatMap((s) => s.roles))
+  const names = specList(specName)
+  const chosen = specs.filter((s) => names.includes(s.name))
+  const possible = new Set((chosen.length > 0 ? chosen : specs).flatMap((s) => s.roles))
   return RAID_ROLES.map((r) => r.value).filter((role) => specs.length === 0 || possible.has(role))
 }
 
@@ -82,7 +106,7 @@ export type RoleSetup = Pick<Character, 'class' | 'spec' | 'role' | 'roles'>
 export function withMainRole(c: RoleSetup, role: RaidRole): RoleSetup {
   if (!classRoles(c.class).includes(role)) return c
   const spec = c.spec ?? ''
-  const fits = rolesFor(c.class, spec).includes(role) || !specsFor(c.class).some((s) => s.name === spec)
+  const fits = rolesFor(c.class, spec).includes(role) || !specsFor(c.class).some((s) => specList(spec).includes(s.name))
   const nextSpec = fits ? c.spec : (specsFor(c.class).find((s) => s.roles.includes(role))?.name ?? c.spec)
   return { ...c, spec: nextSpec, role, roles: tidyRoles(c.class, role, [...rolesOf(c), role]) }
 }
@@ -142,7 +166,7 @@ export function validateCharacter(
 
   if (!input.class) errors.class = 'Pick a class.'
   if (!input.role) errors.role = 'Pick a role.'
-  else if (!rolesFor(input.class, input.spec).includes(input.role)) errors.role = "That spec can't fill this role."
+  else if (!rolesFor(input.class, input.spec).includes(input.role)) errors.role = specList(input.spec).length > 1 ? "Those specs can't fill this role." : "That spec can't fill this role."
   else if (input.roles.some((r) => !classRoles(input.class).includes(r))) errors.roles = "That class can't fill every role picked."
   if (input.spec.trim().length > 32) errors.spec = 'Keep the spec to 32 characters or fewer.'
 

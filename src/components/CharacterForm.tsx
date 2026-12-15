@@ -3,8 +3,10 @@ import {
   RAID_ROLES,
   classRoles,
   normaliseName,
+  joinSpecs,
   rolesFor,
   rolesOf,
+  specList,
   specsFor,
   tidyRoles,
   validateCharacter,
@@ -45,9 +47,10 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel, su
     setValues((v) => ({ ...v, [key]: value }))
 
   const specs = specsFor(values.class)
+  const picked = specList(values.spec)
   // Keep a spec typed in before the list existed, so editing doesn't lose it.
   const specNames = specs.map((s) => s.name)
-  if (values.spec && specs.length > 0 && !specNames.includes(values.spec)) specNames.push(values.spec)
+  if (specs.length > 0) specNames.push(...picked.filter((n) => !specNames.includes(n)))
 
   const allowedRoles = rolesFor(values.class, values.spec)
   const otherRoles = values.class ? RAID_ROLES.filter((r) => r.value !== values.role && classRoles(values.class).includes(r.value)) : []
@@ -69,11 +72,17 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel, su
   }
 
   function chooseClass(name: string) {
-    setValues((v) => fitRole({ ...v, class: name, spec: specsFor(name).some((s) => s.name === v.spec) ? v.spec : '' }))
+    setValues((v) => {
+      const kept = specList(v.spec).filter((n) => specsFor(name).some((s) => s.name === n))
+      return fitRole({ ...v, class: name, spec: joinSpecs(name, kept) })
+    })
   }
 
-  function chooseSpec(name: string) {
-    setValues((v) => fitRole({ ...v, spec: name }))
+  function toggleSpec(name: string, on: boolean) {
+    setValues((v) => {
+      const current = specList(v.spec)
+      return fitRole({ ...v, spec: joinSpecs(v.class, on ? [...current, name] : current.filter((n) => n !== name)) })
+    })
   }
 
   async function submit(event: FormEvent) {
@@ -120,22 +129,35 @@ export function CharacterForm({ classes, existing, initial, onSave, onCancel, su
         </select>
         {errors.class && <span className="error">{errors.class}</span>}
       </label>
-      <label>
-        Spec
-        {values.class && specs.length === 0 ? (
+      {values.class && specs.length === 0 ? (
+        <label>
+          Spec
           <input value={values.spec} onChange={(e) => set('spec', e.target.value)} />
-        ) : (
-          <select value={values.spec} onChange={(e) => chooseSpec(e.target.value)} disabled={!values.class}>
-            <option value="">Choose a spec</option>
+          {errors.spec && <span className="error">{errors.spec}</span>}
+        </label>
+      ) : (
+        <fieldset disabled={!values.class}>
+          <legend>Specs</legend>
+          <div className="segmented spec-picker">
+            <label>
+              <input type="checkbox" checked={picked.length === 0} onChange={() => set('spec', '')} />
+              Any spec
+            </label>
             {specNames.map((name) => (
-              <option key={name} value={name}>
+              <label key={name}>
+                <input
+                  type="checkbox"
+                  value={name}
+                  checked={picked.includes(name)}
+                  onChange={(e) => toggleSpec(name, e.target.checked)}
+                />
                 {name}
-              </option>
+              </label>
             ))}
-          </select>
-        )}
-        {errors.spec && <span className="error">{errors.spec}</span>}
-      </label>
+          </div>
+          {errors.spec && <span className="error">{errors.spec}</span>}
+        </fieldset>
+      )}
       <fieldset>
         <legend>Main role</legend>
         <div className="segmented">
