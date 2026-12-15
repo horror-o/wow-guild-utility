@@ -15,6 +15,7 @@ import { supabase } from '../lib/supabase'
 import { PLAYER_COLUMNS, type AppRole, type Character, type Player, type PlayerNote, type WaitingPlayer } from '../lib/types'
 import { useClasses } from '../lib/useClasses'
 import { useConfirm } from '../lib/useConfirm'
+import { count, withArticle } from '../lib/words'
 
 export function RosterPage() {
   usePageTitle('Roster')
@@ -88,7 +89,7 @@ export function RosterPage() {
 
   async function changeRole(target: Player, role: AppRole) {
     const { error } = await supabase.rpc('set_player_role', { target: target.id, new_role: role })
-    report(error, `${target.display_name} is now ${ROLE_LABELS[role].toLowerCase()}.`)
+    report(error, `${target.display_name} is now ${RANK_PHRASE[role]}.`)
     await load()
     if (target.id === me?.id) await refreshPlayer()
   }
@@ -100,7 +101,7 @@ export function RosterPage() {
       .update({ spec: next.spec || null, role: next.role, roles: next.roles })
       .eq('id', c.id)
     const noun = { tank: 'tank', healer: 'healer', damage: 'damage dealer' }[next.role]
-    report(error, `${c.name} is now a ${next.spec ? `${next.spec} ` : ''}${noun}.`)
+    report(error, `${c.name} is now ${withArticle(`${next.spec ? `${next.spec} ` : ''}${noun}`)}.`)
     await load()
     setSavingRole(null)
   }
@@ -198,7 +199,7 @@ export function RosterPage() {
       </div>
       {loaded ? (
         <p className="hint">
-          {listed.length} players, {characters.length - hidden.size} characters
+          {count(listed.length, 'player')}, {count(characters.length - hidden.size, 'character')}
           {waitingCount > 0 ? `, ${waitingCount} not signed in yet` : ''}.
         </p>
       ) : (
@@ -356,6 +357,14 @@ export function RosterPage() {
 }
 
 const RANK_ORDER: AppRole[] = ['gm', 'officer', 'raid_leader', 'raider', 'member']
+/** A rank after "is now", as in "Sam is now an officer". */
+const RANK_PHRASE: Record<AppRole, string> = {
+  gm: 'GM',
+  officer: 'an officer',
+  raid_leader: 'a raid leader',
+  raider: 'a raider',
+  member: 'a member',
+}
 const RANK_HEADINGS: Record<AppRole, string> = {
   gm: 'Guild master',
   officer: 'Officers',
