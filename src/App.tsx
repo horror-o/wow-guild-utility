@@ -1,15 +1,28 @@
+import { lazy, Suspense, type ComponentType } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { Layout } from './components/Layout'
+import { PageLoading } from './components/Loading'
 import { isConfigured } from './lib/supabase'
-import { AvailabilityPage } from './pages/AvailabilityPage'
-import { BestTimesPage } from './pages/BestTimesPage'
-import { MyCharactersPage } from './pages/MyCharactersPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { PingsPage } from './pages/PingsPage'
-import { PlansPage } from './pages/PlansPage'
 import { RaidsPage } from './pages/RaidsPage'
-import { RosterPage } from './pages/RosterPage'
+
+/** A page whose code loads the first time it's opened, showing its title and the loading line until then. */
+function later(title: string, load: () => Promise<ComponentType>) {
+  const Page = lazy(async () => ({ default: await load() }))
+  return (
+    <Suspense fallback={<PageLoading title={title} />}>
+      <Page />
+    </Suspense>
+  )
+}
+
+const myCharacters = later('My characters', () => import('./pages/MyCharactersPage').then((m) => m.MyCharactersPage))
+const availability = later('Availability', () => import('./pages/AvailabilityPage').then((m) => m.AvailabilityPage))
+const roster = later('Roster', () => import('./pages/RosterPage').then((m) => m.RosterPage))
+const bestTimes = later('Best times', () => import('./pages/BestTimesPage').then((m) => m.BestTimesPage))
+const plans = later('Raid plans', () => import('./pages/PlansPage').then((m) => m.PlansPage))
+const pings = later('Pings', () => import('./pages/PingsPage').then((m) => m.PingsPage))
 
 export default function App() {
   if (!isConfigured) return <NotConfigured />
@@ -19,12 +32,12 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<RaidsPage />} />
-            <Route path="me" element={<MyCharactersPage />} />
-            <Route path="availability" element={<AvailabilityPage />} />
-            <Route path="roster" element={<RosterPage />} />
-            <Route path="best-times" element={<BestTimesPage />} />
-            <Route path="plans" element={<PlansPage />} />
-            <Route path="pings" element={<PingsPage />} />
+            <Route path="me" element={myCharacters} />
+            <Route path="availability" element={availability} />
+            <Route path="roster" element={roster} />
+            <Route path="best-times" element={bestTimes} />
+            <Route path="plans" element={plans} />
+            <Route path="pings" element={pings} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
