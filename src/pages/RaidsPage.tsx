@@ -345,8 +345,6 @@ export function RaidsPage() {
   function scenes(): Scene[] {
     const verb = window.matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'
     const character = myCharacters.find((c) => c.id === pickedCharacter) ?? myCharacters[0]
-    // With room in the team, the practice signup can be shown being brought onto the map.
-    const room = summary !== null && summary.placed < summary.size
     const change = (next: Partial<SignupWithCharacter>) =>
       setPractice((p) => (p?.signup ? { signup: { ...p.signup, ...next } } : p))
     const say = (value: SignupAnswer) => (t: Tour) =>
@@ -389,25 +387,22 @@ export function RaidsPage() {
         await toReserves(t, '.roll-pos')
       },
     })
-    if (room) {
-      list.push({
+    list.push(
+      {
+        // Shown even with a full team, where the practice signup stands in as one more.
         line: 'When a leader picks the team, they move you onto the map.',
         act: async (t) => {
           change({ placement: 'team' })
           await t.wait(700)
           await t.move(find(`.table-spot[data-key="${PRACTICE_ID}"] .pin`))
         },
-      })
-    }
-    list.push(
+      },
       {
         line: 'Not sure yet? Say Maybe. You can change your answer any time.',
         act: say('maybe'),
       },
       {
-        line: room
-          ? "Can't make it takes you off the map, and you keep your place in the reserves."
-          : "Can't make it tells the leaders, and you keep your place in the reserves.",
+        line: "Can't make it takes you off the map, and you keep your place in the reserves.",
         act: async (t) => {
           await say('absent')(t)
           await toReserves(t, '.roll-status')
