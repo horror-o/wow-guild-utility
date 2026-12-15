@@ -1,5 +1,6 @@
 -- Characters drop off the roster after 6 weeks without a raid (16 for raiders
--- and up) and are deleted 6 months after that.
+-- and up) and are deleted 6 months after that. A member saving their week
+-- counts as activity.
 \set ON_ERROR_STOP on
 \o /dev/null
 
@@ -29,6 +30,19 @@ update public.raids set starts_at = now() - interval '3 weeks' where id = '00000
 update public.raid_signups set created_at = now() - interval '3 weeks 1 day'
   where raid_id = '00000000-0000-0000-0000-0000000008a1';
 
+-- A member who saves their week stays on the roster. A raider's saved week
+-- doesn't count, as raiders keep their place by raiding.
+insert into auth.users (id, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000084', '{"provider_id":"1084","full_name":"Levelling Member"}'),
+  ('00000000-0000-0000-0000-000000000085', '{"provider_id":"1085","full_name":"Planning Raider"}');
+update public.players set role = 'raider' where discord_id = '1085';
+insert into public.characters (id, owner_id, name, class, role, is_main, created_at) values
+  ('00000000-0000-0000-0000-0000000008c8', '00000000-0000-0000-0000-000000000084', 'Low Level', 'Hunter', 'damage', true, now() - interval '10 weeks'),
+  ('00000000-0000-0000-0000-0000000008c9', '00000000-0000-0000-0000-000000000085', 'Raid Planner', 'Hunter', 'damage', true, now() - interval '20 weeks');
+insert into public.availability (player_id, weekday, slot, level, updated_at) values
+  ('00000000-0000-0000-0000-000000000084', 4, 40, 'free', now() - interval '1 week'),
+  ('00000000-0000-0000-0000-000000000085', 4, 40, 'free', now() - interval '1 week');
+
 create function pg_temp.hidden(id text) returns boolean language sql as $$
   select hidden_from <= now() from public.character_activity() where character_id = id::uuid
 $$;
@@ -40,6 +54,8 @@ do $$ begin
   assert not pg_temp.hidden('00000000-0000-0000-0000-0000000008c4'), 'a pug has 6 weeks';
   assert pg_temp.hidden('00000000-0000-0000-0000-0000000008c5'), 'a pug past 6 weeks is hidden';
   assert not pg_temp.hidden('00000000-0000-0000-0000-0000000008c7'), 'a recent raid counts';
+  assert not pg_temp.hidden('00000000-0000-0000-0000-0000000008c8'), 'a member saving their week counts';
+  assert pg_temp.hidden('00000000-0000-0000-0000-0000000008c9'), 'a raider saving their week does not';
   assert (select delete_from = hidden_from + interval '6 months' from public.character_activity()
     where character_id = '00000000-0000-0000-0000-0000000008c3'), 'deleted 6 months after hiding';
 end $$;

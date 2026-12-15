@@ -1,7 +1,7 @@
 /**
  * When characters last raided. A character drops off the roster 6 weeks
  * after its last raid signup, or 16 weeks for raiders and up, and is deleted
- * 6 months after that. The database works out the dates.
+ * 6 months after that. For members, saving their availability counts too. The database works out the dates.
  */
 export interface Activity {
   lastActive: Date

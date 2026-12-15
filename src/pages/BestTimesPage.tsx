@@ -99,20 +99,20 @@ export function BestTimesPage() {
       supabase.from('characters').select('*'),
       supabase.from('availability').select('*'),
     ]).then(([p, c, a]) => {
-      setPlayers((p.data ?? []) as Pick<Player, 'id' | 'display_name' | 'role' | 'has_login'>[])
+      // Only raiders and up count here. Members' weeks are in the data download.
+      const raiders = ((p.data ?? []) as Pick<Player, 'id' | 'display_name' | 'role' | 'has_login'>[]).filter(
+        (x) => isRaider(x.role) && x.has_login,
+      )
+      const ids = new Set(raiders.map((x) => x.id))
+      setPlayers(raiders)
       setCharacters((c.data ?? []) as Character[])
-      setRows((a.data ?? []) as AvailabilityRow[])
+      setRows(((a.data ?? []) as AvailabilityRow[]).filter((r) => ids.has(r.player_id)))
       setError(p.error?.message ?? c.error?.message ?? a.error?.message ?? null)
       setLoaded(true)
     })
   }, [allowed])
 
-  // Raiders who have signed in, and anyone else who filled in a week before raiders were a thing.
-  const people = useMemo(() => {
-    const filled = new Set(rows.map((r) => r.player_id))
-    const counted = players.filter((p) => (isRaider(p.role) && p.has_login) || filled.has(p.id))
-    return buildPeople(counted, characters)
-  }, [players, characters, rows])
+  const people = useMemo(() => buildPeople(players, characters), [players, characters])
   // Everyone entered their week in their own zone. Show it all in this device's.
   const weekKey = dayKey(weekStart(localToday(now)))
   const thisWeek = useMemo(() => parseDayKey(weekKey) ?? weekStart(localToday()), [weekKey])

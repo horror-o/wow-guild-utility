@@ -194,6 +194,8 @@ const evenings: [string, number, string][] = [
   ['ivo', 0, 'fffff--'],
   ['jory', 0, '--ffmff'],
   ['kesh', 0, 'f-fffmf'],
+  // A member. Best times leaves this out.
+  ['lio', 0, 'fffffff'],
 ]
 
 const availability = evenings.flatMap(([player_id, cycle_week, days]) =>

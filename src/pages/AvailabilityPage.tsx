@@ -24,7 +24,6 @@ import {
 } from '../lib/availability'
 import { describeSaveError } from '../lib/characters'
 import { useNow, usePageTitle } from '../lib/hooks'
-import { canFillAvailability } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { TIME_ZONE, formatWeek, localToday, sameDay, weekStart, weekdayOf } from '../lib/time'
 import { useConfirm } from '../lib/useConfirm'
@@ -123,7 +122,7 @@ function cellAt(x: number, y: number): { weekday: number; slot: number } | null 
 
 export function AvailabilityPage() {
   usePageTitle('Availability')
-  const { session, player, loading } = useAuth()
+  const { session, loading } = useAuth()
   const now = useNow(60_000)
   const [confirmElement, confirm] = useConfirm()
   const me = session?.user.id
@@ -142,7 +141,6 @@ export function AvailabilityPage() {
   const queue = useRef<Promise<void>>(Promise.resolve())
   const [demo, setDemo] = useState<Demo | null>(null)
   const demoNow = useRef<Demo | null>(null)
-  const canFill = canFillAvailability(player?.role)
 
   useEffect(() => {
     if (!me) return
@@ -194,7 +192,7 @@ export function AvailabilityPage() {
 
   // The walkthrough plays by itself the first time a player opens the page on this device.
   useEffect(() => {
-    if (!loaded || !me || !canFill || seenWalkthrough('availability', me)) return
+    if (!loaded || !me || seenWalkthrough('availability', me)) return
     let timer = 0
     const begin = () => {
       if (document.hidden) return
@@ -210,7 +208,7 @@ export function AvailabilityPage() {
       document.removeEventListener('visibilitychange', begin)
       window.clearTimeout(timer)
     }
-  }, [loaded, me, canFill, showDemo])
+  }, [loaded, me, showDemo])
 
   const endStroke = useCallback(() => {
     if (!stroke.current) return
@@ -230,14 +228,6 @@ export function AvailabilityPage() {
 
   if (loading) return <PageLoading title="Availability" />
   if (!session) return <Navigate to="/" replace />
-  if (!canFill) {
-    return (
-      <section className="stack">
-        <h1>Availability</h1>
-        <p className="hint">Only raiders fill in availability.</p>
-      </section>
-    )
-  }
 
   const cycle: Cycle = schedule.split ? tab : 1
   const week = weekOf(schedule, cycle)
