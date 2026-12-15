@@ -32,7 +32,8 @@ export function RoleEditor({
           disabled={busy}
           onChange={(e) => onChange(withSpec(c, e.target.value))}
         >
-          {!specs.some((s) => s.name === c.spec) && <option value={c.spec ?? ''}>{c.spec || 'No spec'}</option>}
+          <option value="">Any spec</option>
+          {c.spec && !specs.some((s) => s.name === c.spec) && <option value={c.spec}>{c.spec}</option>}
           {specs.map((s) => (
             <option key={s.name} value={s.name}>
               {s.name}
