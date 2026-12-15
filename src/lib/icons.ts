@@ -20,7 +20,7 @@ const UNKNOWN_CLASS_ICON = 'M12 4l8 8-8 8-8-8z'
 export const ROLE_ICONS = {
   tank: 'M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z',
   healer: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
-  damage: 'M14.5 3.5L20 3l-.5 5.5L9 19l-4-4zM5 15l-2 2 4 4 2-2M7 17l-3 3',
+  damage: 'M8.9 13.7l9.3-9.3L21 3l-1.4 2.8-9.3 9.3M6.1 11.7l6.2 6.2M9.2 14.8l-3.5 3.5M3.1 19.4a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
 } as const
 
 export const OPEN_PLACE_ICON = 'M12 7v10M7 12h10'
