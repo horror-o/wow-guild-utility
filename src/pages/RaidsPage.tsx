@@ -324,9 +324,10 @@ export function RaidsPage() {
                     onWithdraw={() => void run(() => supabase.from('raid_signups').delete().eq('id', mine!.id))}
                   />
                 )}
+                {/* The two boxes sit side by side, so their keys must differ even when both are empty. */}
                 {leads && (
                   <NoteBox
-                    key={`${raid.id}:${raid.notes}`}
+                    key={`everyone:${raid.id}:${raid.notes}`}
                     label="Notes for everyone"
                     note={raid.notes}
                     maxLength={500}
@@ -335,7 +336,7 @@ export function RaidsPage() {
                 )}
                 {raidNotes && (
                   <NoteBox
-                    key={`${raid.id}:${raidNotes[raid.id] ?? ''}`}
+                    key={`leaders:${raid.id}:${raidNotes[raid.id] ?? ''}`}
                     label="Leader notes"
                     note={raidNotes[raid.id] ?? ''}
                     maxLength={200}
