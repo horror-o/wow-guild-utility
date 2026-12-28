@@ -5,6 +5,7 @@ const NOW = new Date('2026-12-17T01:30:00Z')
 
 // Players in fake-supabase.ts.
 const RAIDER = 'dela'
+const LEADER = 'corvin'
 const OFFICER = 'brenn'
 const MEMBER = 'lio'
 
@@ -38,6 +39,14 @@ visit('roster-change', '/roster', OFFICER, async (page) => {
 })
 visit('best-times', '/best-times', OFFICER)
 visit('best-times-healers', '/best-times', OFFICER, (page) => page.getByRole('button', { name: 'Healers' }).click())
+visit('best-times-person', '/best-times', OFFICER, async (page) => {
+  await page.getByRole('button', { name: 'Dela Swiftmane' }).click()
+  await expect(page.getByRole('dialog').getByText(/free/).first()).toBeVisible()
+})
+visit('best-times-leader', '/best-times', LEADER, async (page) => {
+  await expect(page.getByText('Ashka Stonehide')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ashka Stonehide' })).toHaveCount(0)
+})
 visit('plans', '/plans', OFFICER)
 visit('plan-change', '/plans', OFFICER, async (page) => {
   await page.getByText('Hyjal draft').click()

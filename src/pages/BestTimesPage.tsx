@@ -26,9 +26,10 @@ import {
 import { RAID_ROLES, ROLE_WORDS } from '../lib/characters'
 import { useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
-import { canViewRoster, isRaider } from '../lib/permissions'
+import { canViewRoster, isOfficer, isRaider } from '../lib/permissions'
 import { composition } from '../lib/raids'
 import { supabase } from '../lib/supabase'
+import { usePlayerWeek } from '../lib/usePlayerWeek'
 import { TIME_ZONE, addDays, dayKey, formatWeek, localToday, parseDayKey, weekStart, weekdayOf } from '../lib/time'
 import type { Character, Player, RaidRole } from '../lib/types'
 
@@ -91,6 +92,7 @@ export function BestTimesPage() {
   const [picked, setPicked] = useState<Spot | null>(null)
   const [hovered, setHovered] = useState<Spot | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [weekDialog, showWeek] = usePlayerWeek()
 
   useEffect(() => {
     if (!allowed) return
@@ -165,6 +167,19 @@ export function BestTimesPage() {
   const focusLength = focus ? Math.min(length, range.last - focus.slot + 1) : length
   const focusCrowd = focus ? crowd(index, people, focus.weekday, focus.slot, focusLength) : null
 
+  // Raid leaders see who is free, but only officers and the GM open someone's own week.
+  const seeWeek = !isOfficer(me?.role) ? undefined : (p: Person) =>
+    showWeek({
+      who: { id: p.id, character: p.main ?? undefined, name: p.main?.name ?? p.name },
+      window: focus && { ...focus, length: focusLength, week: shown === 'every' ? undefined : week },
+    })
+
+  // Everyone else who filled in their week, so officers can open anyone's.
+  const busy =
+    seeWeek && focusCrowd
+      ? people.filter((p) => responded.has(p.id) && !focusCrowd.free.includes(p) && !focusCrowd.maybe.includes(p))
+      : []
+
   const look = (weekday: number, slot: number) => {
     const cell = cells.map.get(`${weekday}:${slot}`)
     if (!cell) return {}
@@ -190,6 +205,7 @@ export function BestTimesPage() {
 
   return (
     <div className="best">
+      {weekDialog}
       <header className="best-head">
         <h1>Best times</h1>
         {loaded ? (
@@ -297,9 +313,10 @@ export function BestTimesPage() {
           <section className="focus-window" aria-live="polite">
             <h2>{windowLabel(focus.weekday, focus.slot, focusLength)}</h2>
             <RoleNeeds free={focusCrowd.free} maybe={focusCrowd.maybe} size={size} />
-            <PeopleList title="Free the whole time" people={focusCrowd.free} />
-            {focusCrowd.maybe.length > 0 && <PeopleList title="If needed" people={focusCrowd.maybe} maybe />}
+            <PeopleList title="Free the whole time" people={focusCrowd.free} onPick={seeWeek} />
+            {focusCrowd.maybe.length > 0 && <PeopleList title="If needed" people={focusCrowd.maybe} onPick={seeWeek} maybe />}
             {focusCrowd.free.length === 0 && focusCrowd.maybe.length === 0 && <p className="hint">Nobody is free then.</p>}
+            <PeopleList title="Not free" people={busy} onPick={seeWeek} />
           </section>
         )}
 
@@ -363,7 +380,18 @@ function RoleNeeds({ free, maybe, size }: { free: Person[]; maybe: Person[]; siz
   )
 }
 
-function PeopleList({ title, people, maybe }: { title: string; people: Person[]; maybe?: boolean }) {
+function PeopleList({
+  title,
+  people,
+  onPick,
+  maybe,
+}: {
+  title: string
+  people: Person[]
+  /** Opens someone's own week, for those who may see it. */
+  onPick?: (person: Person) => void
+  maybe?: boolean
+}) {
   if (people.length === 0) return null
   return (
     <div>
@@ -372,10 +400,20 @@ function PeopleList({ title, people, maybe }: { title: string; people: Person[];
         {[...people].sort(byRole).map((p) => (
           <li key={p.id} data-class={p.main ? classKey(p.main.class) : undefined}>
             <Token className={p.main?.class} size="small" />
-            <span className="who">
-              <strong className="class-colour">{p.main?.name ?? p.name}</strong>
-              {p.main && <span className="meta"> {p.name}</span>}
-            </span>
+            {onPick ? (
+              <button
+                type="button"
+                className="who name-button"
+                title={`${p.main?.name ?? p.name}'s availability`}
+                onClick={() => onPick(p)}
+              >
+                <PersonName person={p} />
+              </button>
+            ) : (
+              <span className="who">
+                <PersonName person={p} />
+              </span>
+            )}
             <span className="roles" aria-label={[...p.roles].join(', ')}>
               {RAID_ROLES.filter((r) => p.roles.has(r)).map((r) => (
                 <RoleIcon key={r} role={r} size={13} />
@@ -385,5 +423,15 @@ function PeopleList({ title, people, maybe }: { title: string; people: Person[];
         ))}
       </ul>
     </div>
+  )
+}
+
+/** Their main in the class colour, then who plays it. */
+function PersonName({ person }: { person: Person }) {
+  return (
+    <>
+      <strong className="class-colour">{person.main?.name ?? person.name}</strong>
+      {person.main && <span className="meta"> {person.name}</span>}
+    </>
   )
 }

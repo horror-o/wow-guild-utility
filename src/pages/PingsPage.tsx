@@ -2,11 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { LoadingRule, PageLoading } from '../components/Loading'
+import { PlayerWeek } from '../components/PlayerWeek'
 import { Token } from '../components/Token'
-import { WeekGrid } from '../components/WeekGrid'
-import { WeekTabs } from '../components/WeekTabs'
-import { markLook, weekSlots } from '../components/weekMarks'
-import { CYCLE_NAME, alternates, cycleStarts, cycleWeekOf, rowsIn, weekFromRows, type AvailabilityRow } from '../lib/availability'
 import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isOfficer } from '../lib/permissions'
@@ -14,7 +11,6 @@ import { firstCharacter, isNew, lastSeen, markSeen, pingSummary, pingsByDay, typ
 import { ANSWER_LABEL, raidPath, teamName } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import {
-  TIME_ZONE,
   addDays,
   formatClock,
   formatRaidTime,
@@ -22,13 +18,10 @@ import {
   localToday,
   monthName,
   sameDay,
-  weekStart,
   weekdayName,
-  weekdayOf,
   type Day,
 } from '../lib/time'
 import type { Character, Player, Raid, Signup } from '../lib/types'
-import { count } from '../lib/words'
 
 /** How many pings the page loads, newest first. */
 const LIMIT = 200
@@ -107,7 +100,7 @@ function PingLog({ me }: { me: string }) {
         claimed={open.character_id ? characterById.get(open.character_id) : undefined}
       />
     ) : (
-      <PlayerWeek key={open.player_id} playerId={open.player_id} who={who(open.player_id)} now={now} />
+      <PlayerWeek key={open.player_id} who={{ id: open.player_id, ...who(open.player_id) }} now={now} />
     ))
 
   return (
@@ -245,72 +238,6 @@ function ClaimPing({ who, claimed }: { who: Person; claimed: Character | undefin
       <Link className="button small quiet" to="/roster">
         Roster
       </Link>
-    </section>
-  )
-}
-
-function PlayerWeek({ playerId, who, now }: { playerId: string; who: Person; now: Date }) {
-  const [rows, setRows] = useState<AvailabilityRow[] | null>(null)
-  const thisWeek = weekStart(localToday(now))
-  const [tab, setTab] = useState<1 | 2>(() => cycleWeekOf(thisWeek))
-
-  useEffect(() => {
-    let stale = false
-    void supabase
-      .from('availability')
-      .select('player_id, cycle_week, weekday, slot, level, time_zone, updated_at')
-      .eq('player_id', playerId)
-      .then(({ data }) => {
-        if (stale) return
-        setRows((data ?? []) as AvailabilityRow[])
-      })
-    return () => {
-      stale = true
-    }
-  }, [playerId])
-
-  const split = alternates(rows ?? [])
-  const starts = cycleStarts(thisWeek)
-  const week =
-    rows === null
-      ? null
-      : split
-        ? weekFromRows(rowsIn(rows.filter((r) => r.cycle_week === tab), TIME_ZONE, starts[tab]))
-        : weekFromRows(rowsIn(rows, TIME_ZONE, thisWeek))
-  const shown = week ?? new Map()
-  const slots = weekSlots(shown, now)
-  const free = [...shown.values()].filter((l) => l === 'free').length / 2
-  const maybe = shown.size / 2 - free
-  const isThisWeek = (c: 1 | 2) => sameDay(starts[c], thisWeek)
-
-  return (
-    <section className="ping-player">
-      <header>
-        <h2 className="class-colour" data-class={who.character ? classKey(who.character.class) : undefined}>
-          {who.name}
-        </h2>
-        <p className="meta">
-          {week === null ? (
-            'Loading'
-          ) : shown.size === 0 ? (
-            'Nothing marked'
-          ) : (
-            <>
-              <span className="free-key" aria-hidden="true" /> {count(free, 'hour')} free
-              <span className="maybe-key" aria-hidden="true" /> {count(maybe, 'hour')} if needed
-            </>
-          )}
-        </p>
-      </header>
-      {split && <WeekTabs starts={starts} thisWeek={thisWeek} tab={tab} onTab={setTab} across />}
-      <WeekGrid
-        className={`viewing${week === null ? ' waiting' : ''}`}
-        look={markLook(shown, slots)}
-        slots={slots}
-        today={!split || isThisWeek(tab) ? weekdayOf(localToday(now)) : undefined}
-        start={split ? starts[tab] : undefined}
-        aria-label={split ? `${who.name}'s ${CYCLE_NAME[tab]}` : `${who.name}'s usual raid week`}
-      />
     </section>
   )
 }
