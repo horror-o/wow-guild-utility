@@ -9,14 +9,16 @@ import type { CharacterName, PlayerName } from '../lib/useRaidWeek'
 interface Props {
   /** The raid to edit, or null for a new one. */
   raid: Raid | null
+  /** The leaders' note on it, or empty. */
+  note: string
   instances: RaidInstance[]
   /** Every character on the site. Any of them can lead. */
   characters: CharacterName[]
   players: PlayerName[]
   defaultDay: Day
   onClose: () => void
-  /** The saved raid and its day, or null when it was cancelled. */
-  onSaved: (saved: { id: string; day: Day } | null) => void
+  /** The saved raid, its day and the note to keep with it, or null when it was cancelled. */
+  onSaved: (saved: { id: string; day: Day; note: string } | null) => void
 }
 
 interface Values {
@@ -25,11 +27,12 @@ interface Values {
   date: string
   time: string
   leader: string
+  note: string
 }
 
-function initialValues(raid: Raid | null, instances: RaidInstance[], day: Day): Values {
+function initialValues(raid: Raid | null, note: string, instances: RaidInstance[], day: Day): Values {
   if (!raid) {
-    return { instance: instances[0]?.name ?? '', team: 'Team A', date: dayKey(day), time: '20:00', leader: '' }
+    return { instance: instances[0]?.name ?? '', team: 'Team A', date: dayKey(day), time: '20:00', leader: '', note }
   }
   const p = localParts(new Date(raid.starts_at))
   return {
@@ -38,6 +41,7 @@ function initialValues(raid: Raid | null, instances: RaidInstance[], day: Day): 
     date: dayKey(p),
     time: `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`,
     leader: raid.leader_character_id ?? '',
+    note,
   }
 }
 
@@ -49,10 +53,10 @@ function zoneShown(date: string, time: string): string {
 }
 
 /** New raid and edit raid, in a dialog. Times are entered in the viewer's time. */
-export function RaidEditor({ raid, instances, characters, players, defaultDay, onClose, onSaved }: Props) {
+export function RaidEditor({ raid, note, instances, characters, players, defaultDay, onClose, onSaved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [confirmElement, confirm] = useConfirm()
-  const [values, setValues] = useState(() => initialValues(raid, instances, defaultDay))
+  const [values, setValues] = useState(() => initialValues(raid, note, instances, defaultDay))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -87,7 +91,7 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
     setSaving(false)
     if (result.error) return setError(result.error.message)
     const id = (result.data as { id: string } | null)?.id
-    onSaved(id ? { id, day } : null)
+    onSaved(id ? { id, day, note: values.note.trim() } : null)
   }
 
   async function remove() {
@@ -146,6 +150,10 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
               </optgroup>
             ))}
           </select>
+        </label>
+        <label>
+          Leader notes
+          <input value={values.note} onChange={set('note')} placeholder="Optional" maxLength={200} />
         </label>
         {error && <p className="error">{error}</p>}
         <div className="actions">

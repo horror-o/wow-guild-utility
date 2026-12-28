@@ -10,6 +10,7 @@ export function WeekRoute({
   today,
   raids,
   current,
+  notes,
   onWeek,
   onRaid,
   children,
@@ -18,6 +19,8 @@ export function WeekRoute({
   today: Day
   raids: Raid[]
   current: Raid | undefined
+  /** Leaders' notes by raid id, for those who can see them. */
+  notes: Record<string, string> | null
   onWeek: (week: Day) => void
   onRaid: (id: string) => void
   /** Officer buttons, after This week. */
@@ -99,6 +102,12 @@ export function WeekRoute({
                         <span className="week-raid-comma">, </span>
                         {formatShortTime(new Date(r.starts_at))}
                       </span>
+                      {notes?.[r.id] && (
+                        <span className="week-raid-note">
+                          <span className="week-raid-comma">, </span>
+                          {notes[r.id]}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </span>

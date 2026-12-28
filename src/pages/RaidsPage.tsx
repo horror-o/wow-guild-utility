@@ -6,6 +6,7 @@ import { ARROW_LEFT, Icon } from '../components/Icons'
 import { MusterRoll } from '../components/MusterRoll'
 import { HeldPlace, OpenPlace, SignupCard } from '../components/RaidPlaces'
 import { RaidEditor } from '../components/RaidEditor'
+import { RaidNoteBox } from '../components/RaidNoteBox'
 import { RoleMix } from '../components/RoleMix'
 import { SandTable } from '../components/SandTable'
 import { SignupBox } from '../components/SignupBox'
@@ -54,6 +55,7 @@ import {
 import type { Character, Raid, RaidRole, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
 import { useNextRaidStart } from '../lib/useNextRaid'
 import { useClasses } from '../lib/useClasses'
+import { useRaidNotes } from '../lib/useRaidNotes'
 import { useRaidWeek } from '../lib/useRaidWeek'
 import { markWalkthroughSeen, seenWalkthrough, withPractice } from '../lib/walkthrough'
 
@@ -98,6 +100,7 @@ export function RaidsPage() {
   const me = session?.user.id
   const leads = canManageTeams(player?.role)
   const officer = canManageRaids(player?.role)
+  const { notes: leaderNotes, save: saveLeaderNote } = useRaidNotes(raids, leads)
 
   useEffect(() => {
     if (!me) return
@@ -210,6 +213,10 @@ export function RaidsPage() {
     main || s.id === mainTank
       ? run(() => supabase.rpc('set_main_tank', { raid: raid!.id, signup_id: main ? s.id : null }))
       : Promise.resolve()
+  const keepLeaderNote = async (raidId: string, text: string) => {
+    const { error: failed } = await saveLeaderNote(raidId, text)
+    setNote({ raid: raidId, text: failed ? describeSaveError(failed) : null })
+  }
   const setMix = (mix: { tanks: number; healers: number } | null) =>
     run(() =>
       supabase.rpc('set_raid_roles', { raid: raid!.id, new_tanks: mix?.tanks ?? null, new_healers: mix?.healers ?? null }),
@@ -308,6 +315,13 @@ export function RaidsPage() {
                       void run(() => supabase.from('raid_signups').update({ character_id: characterId }).eq('id', mine!.id))
                     }
                     onWithdraw={() => void run(() => supabase.from('raid_signups').delete().eq('id', mine!.id))}
+                  />
+                )}
+                {leaderNotes && (
+                  <RaidNoteBox
+                    key={`${raid.id}:${leaderNotes[raid.id] ?? ''}`}
+                    note={leaderNotes[raid.id] ?? ''}
+                    onSave={(text) => void keepLeaderNote(raid.id, text)}
                   />
                 )}
               </>
@@ -414,6 +428,7 @@ export function RaidsPage() {
         today={today}
         raids={raids}
         current={raid}
+        notes={leaderNotes}
         onWeek={(w) => go({ week: dayKey(w) })}
         onRaid={(id) => go({ raid: id })}
       >
@@ -442,13 +457,15 @@ export function RaidsPage() {
       {editing && (
         <RaidEditor
           raid={editing === 'new' ? null : editing}
+          note={editing === 'new' ? '' : (leaderNotes?.[editing.id] ?? '')}
           instances={instances}
           characters={characters}
           players={players}
           defaultDay={raid ? localParts(new Date(raid.starts_at)) : today}
           onClose={() => setEditing(null)}
-          onSaved={(saved) => {
+          onSaved={async (saved) => {
             setEditing(null)
+            if (saved && saved.note !== (leaderNotes?.[saved.id] ?? '')) await keepLeaderNote(saved.id, saved.note)
             // Show the raid's week, or stay on this one after a cancel.
             const target = saved ? weekStart(saved.day) : week
             const p = new URLSearchParams(params)

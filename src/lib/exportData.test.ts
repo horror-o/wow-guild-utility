@@ -40,6 +40,7 @@ function input(extra: Partial<ExportInput> = {}): ExportInput {
     availability: [],
     raids: [],
     signups: [],
+    raidNotes: [],
     instances: [
       { name: 'Hyjal Summit', size: 20, sort_order: 2 },
       { name: 'Barrow Deeps', size: 10, sort_order: 1 },
@@ -198,8 +199,9 @@ describe('buildExport', () => {
       signup('s2', 'c1', 'p1', { placement: 'team' }),
       signup('s3', 'c2', 'p1', { reserve_order: 1, role: 'damage' }),
     ]
-    const data = buildExport(input({ raids: [raid], signups }))
+    const data = buildExport(input({ raids: [raid], signups, raidNotes: [{ raid_id: 'r1', note: 'Tentative' }] }))
     const out = data.raids[0]
+    expect(out.leader_note).toBe('Tentative')
     expect(out.starts).toBe('Thursday 10 December 2026, 20:00')
     expect(out.week_of).toBe('2026-12-09')
     expect(out.finished).toBe(true)
