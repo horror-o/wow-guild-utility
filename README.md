@@ -25,6 +25,7 @@ A small website for the &lt;Tree Fiddy&gt; WoW Forever guild: roster, availabili
 - Anyone can see the raids and teams without signing in.
 - A short walkthrough shows how signing up and marking availability work, the first time a player opens those pages on a device. The ? button plays it again.
 - Pings, for the GM and officers: a list of raiders who changed their availability (at most once every 48 hours), raiders who can't make a raid or can again, and players linked by character name.
+- Your pings, for everyone signed in: the bell at the top counts new raids, changes a leader made to your place or answer in a raid, and raids you signed up for that were cancelled. Nobody is pinged about their own changes, and changes made before you look are rolled into one ping per raid.
 - Dark and light themes.
 
 Still to come: importing a team draft back into the site.
@@ -109,6 +110,7 @@ The row level security policies in `supabase/migrations/` decide who can see and
 | Officer notes | No | No | No | Read and write |
 | Class list, raid list | Read | Read | Read | Edit |
 | Raids | Read | Read | Read, change the mix of roles | Add, edit, cancel |
+| A player's own pings | No | Own only | Own only | Own only |
 | Signups | Read | Sign up own characters, change own answer, withdraw | Also place people in the team, reorder reserves, set the role someone plays and change anyone's answer | Same as raid leader |
 
 Names, pictures and Discord usernames come from each person's Discord login record (`auth.identities`), which only Supabase writes when they sign in with Discord. The login's profile (`raw_user_meta_data`) is never trusted, because people can change it from the browser.

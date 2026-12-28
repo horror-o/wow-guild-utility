@@ -232,6 +232,36 @@ const pings = [
   answer,
 }))
 
+// Dela has three new pings and two they have seen.
+const yourPings: [string, string, string | null, string | null, string | null, boolean][] = [
+  ['signup', '2026-12-17T00:40:00.000Z', 'team-a', 'coming reserve', 'coming team', false],
+  ['cancelled', '2026-12-16T23:05:00.000Z', null, null, null, false],
+  ['raid', '2026-12-16T10:00:00.000Z', 'onyxia', null, null, false],
+  ['signup', '2026-12-15T09:20:00.000Z', 'hyjal', 'coming team', null, true],
+  ['signup', '2026-12-15T09:00:00.000Z', 'onyxia', 'coming team', 'coming reserve', true],
+]
+
+const playerPings = yourPings.map(([kind, changed_at, raid_id, was, now, seen], i) => {
+  const [was_answer = null, was_placement = null] = was?.split(' ') ?? []
+  const [answer = null, placement = null] = now?.split(' ') ?? []
+  const gone = kind === 'cancelled'
+  return {
+    id: `your-ping-${i + 1}`,
+    player_id: 'dela',
+    kind,
+    raid_id,
+    changed_at,
+    seen_at: seen ? '2026-12-15T12:00:00.000Z' : null,
+    was_answer,
+    was_placement,
+    answer,
+    placement,
+    instance: gone ? 'Barrow Deeps' : null,
+    title: gone ? 'Team B' : null,
+    starts_at: gone ? '2026-12-19T08:00:00.000Z' : null,
+  }
+})
+
 const tables: Record<string, Row[]> = {
   players,
   characters,
@@ -262,6 +292,7 @@ const tables: Record<string, Row[]> = {
   })),
   availability,
   availability_pings: pings,
+  player_pings: playerPings,
   player_notes: [
     { player_id: 'lio', note: 'Pug from trade chat. Good on pulls.', updated_by: 'brenn', updated_at: MADE },
     { player_id: 'gorm', note: 'Happy to tank if we are short.', updated_by: 'ashka', updated_at: MADE },
@@ -321,6 +352,10 @@ class Query implements PromiseLike<Result> {
     return this.where((row) => row[column] === value)
   }
 
+  is(column: string, value: null) {
+    return this.eq(column, value)
+  }
+
   in(column: string, values: unknown[]) {
     return this.where((row) => values.includes(row[column]))
   }
@@ -335,6 +370,10 @@ class Query implements PromiseLike<Result> {
 
   lt(column: string, value: string) {
     return this.where((row) => String(row[column]) < value)
+  }
+
+  lte(column: string, value: string) {
+    return this.where((row) => String(row[column]) <= value)
   }
 
   order(column: string, options?: { ascending?: boolean }) {
