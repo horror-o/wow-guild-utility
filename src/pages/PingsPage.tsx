@@ -7,20 +7,10 @@ import { Token } from '../components/Token'
 import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isOfficer } from '../lib/permissions'
-import { firstCharacter, isNew, lastSeen, markSeen, pingSummary, pingsByDay, type AvailabilityPing } from '../lib/pings'
+import { dayHeading, firstCharacter, isNew, lastSeen, markSeen, pingSummary, pingsByDay, type AvailabilityPing } from '../lib/pings'
 import { ANSWER_LABEL, raidPath, teamName } from '../lib/raids'
 import { supabase } from '../lib/supabase'
-import {
-  addDays,
-  formatClock,
-  formatRaidTime,
-  localParts,
-  localToday,
-  monthName,
-  sameDay,
-  weekdayName,
-  type Day,
-} from '../lib/time'
+import { formatClock, formatRaidTime, localParts, localToday } from '../lib/time'
 import type { Character, Player, Raid, Signup } from '../lib/types'
 
 /** How many pings the page loads, newest first. */
@@ -34,12 +24,6 @@ export function PingsPage() {
   if (loading) return <PageLoading title="Pings" />
   if (!player || !isOfficer(player.role)) return <Navigate to="/" replace />
   return <PingLog me={player.id} />
-}
-
-function dayHeading(day: Day, today: Day): string {
-  if (sameDay(day, today)) return 'Today'
-  if (sameDay(day, addDays(today, -1))) return 'Yesterday'
-  return `${weekdayName(day)} ${day.d} ${monthName(day.m)}`
 }
 
 function PingLog({ me }: { me: string }) {

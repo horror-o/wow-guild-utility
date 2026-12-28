@@ -23,6 +23,7 @@ const roster = later('Roster', () => import('./pages/RosterPage').then((m) => m.
 const bestTimes = later('Best times', () => import('./pages/BestTimesPage').then((m) => m.BestTimesPage))
 const plans = later('Raid plans', () => import('./pages/PlansPage').then((m) => m.PlansPage))
 const pings = later('Pings', () => import('./pages/PingsPage').then((m) => m.PingsPage))
+const yourPings = later('Your pings', () => import('./pages/YourPingsPage').then((m) => m.YourPingsPage))
 
 export default function App() {
   if (!isConfigured) return <NotConfigured />
@@ -38,6 +39,7 @@ export default function App() {
             <Route path="best-times" element={bestTimes} />
             <Route path="plans" element={plans} />
             <Route path="pings" element={pings} />
+            <Route path="your-pings" element={yourPings} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

@@ -4655,6 +4655,77 @@ ul.ledger-chars {
   }
 }
 
+/* A player's own pings, behind the bell in the header */
+.bell {
+  position: relative;
+  flex: none;
+}
+.bell.active {
+  color: var(--gold-text);
+  border-color: var(--gold);
+}
+.bell .nav-count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  margin: 0;
+}
+.your-pings {
+  max-width: 720px;
+}
+.your-pings > h1 {
+  margin-bottom: 22px;
+}
+.raid-line {
+  display: grid;
+  grid-template-columns: 10px 4.6rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 10px 9px 6px;
+  border-bottom: 1px dotted var(--line-strong);
+  color: var(--text);
+}
+a.raid-line:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+.raid-line-what {
+  display: flex;
+  flex-direction: column;
+}
+.raid-line-what strong {
+  color: var(--text-strong);
+}
+.ledger-entry .raid-line-what .meta {
+  white-space: normal;
+}
+.raid-line-news {
+  font-style: italic;
+  color: var(--muted);
+}
+.raid-line-news[data-tone='new'] {
+  color: var(--gold-text);
+}
+.raid-line-news[data-tone='in'] {
+  color: var(--good);
+}
+.raid-line-news[data-tone='out'] {
+  color: var(--blood);
+}
+@media (max-width: 480px) {
+  /* Room for the bell next to the brand. */
+  .account .who {
+    display: none;
+  }
+  .raid-line {
+    grid-template-columns: 8px 4.2rem minmax(0, 1fr);
+    gap: 2px 8px;
+  }
+  .raid-line-news {
+    grid-column: 3;
+  }
+}
+
 /* Not found: Nessie alone on the water */
 .lost {
   display: flex;

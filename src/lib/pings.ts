@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { raidName } from './raids'
-import { TIME_ZONE, dayKey, localToday, weekdayName, type Day } from './time'
+import { TIME_ZONE, addDays, dayKey, localToday, monthName, sameDay, weekdayName, type Day } from './time'
 import type { Character, Raid, SignupAnswer } from './types'
 
 // Pings tell the GM and officers that a player changed their availability,
@@ -67,6 +67,13 @@ export function pingsByDay<T extends Pick<AvailabilityPing, 'changed_at'>>(
     days.set(key, group)
   }
   return [...days.entries()].sort(([a], [b]) => (a < b ? 1 : -1)).map(([, group]) => group)
+}
+
+/** "Today", "Yesterday" or "Thursday 17 December", over a day's pings. */
+export function dayHeading(day: Day, today: Day): string {
+  if (sameDay(day, today)) return 'Today'
+  if (sameDay(day, addDays(today, -1))) return 'Yesterday'
+  return `${weekdayName(day)} ${day.d} ${monthName(day.m)}`
 }
 
 const SEEN_KEY = 'tf-pings-seen'

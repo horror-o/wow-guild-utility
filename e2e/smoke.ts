@@ -59,6 +59,8 @@ visit('pings-week-a', '/pings', OFFICER, async (page) => {
   await page.getByRole('button', { name: /changed availability/ }).click()
   await page.getByRole('tab', { name: /Week A/ }).click()
 })
+visit('your-pings', '/your-pings', RAIDER)
+visit('your-pings-none', '/your-pings', MEMBER)
 visit('not-found', '/nowhere')
 
 /**

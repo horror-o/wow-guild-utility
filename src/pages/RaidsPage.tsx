@@ -19,6 +19,7 @@ import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
 import { isPlaceholder, raidPlaceholderEntries, swapCandidates } from '../lib/placeholders'
 import { classesFor } from '../lib/plans'
 import { canManageRaids, canManageTeams } from '../lib/permissions'
+import { recountPings } from '../lib/playerPings'
 import {
   composition,
   firstReserveFor,
@@ -173,6 +174,8 @@ export function RaidsPage() {
     const { error: failed } = await work()
     setMessage(failed ? describeSaveError(failed) : null)
     await reload()
+    // Signing up or changing your answer marks that raid's pings as seen.
+    recountPings()
     setBusy(false)
   }
 
