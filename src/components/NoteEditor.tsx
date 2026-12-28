@@ -1,15 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-/** An officer's private note on a player. */
+/** A box to type a note in. Nothing is saved until Save note is pressed. */
 export function NoteEditor({
-  name,
+  label,
   initial,
+  maxLength,
+  placeholder,
   onSave,
   onClose,
 }: {
-  name: string
+  label: ReactNode
   initial: string
-  onSave: (note: string) => Promise<void>
+  maxLength: number
+  placeholder?: string
+  onSave: (note: string) => void
   onClose: () => void
 }) {
   const [note, setNote] = useState(initial)
@@ -27,16 +31,16 @@ export function NoteEditor({
       className="note"
       onSubmit={(e) => {
         e.preventDefault()
-        void onSave(note)
+        onSave(note)
       }}
     >
       <label>
-        <span className="visually-hidden">Officer note for {name}</span>
+        {label}
         <textarea
           rows={2}
-          maxLength={2000}
+          maxLength={maxLength}
           value={note}
-          placeholder="Officer note"
+          placeholder={placeholder}
           ref={box}
           onChange={(e) => setNote(e.target.value)}
           onKeyDown={(e) => {

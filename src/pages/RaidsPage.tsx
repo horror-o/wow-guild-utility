@@ -168,6 +168,8 @@ export function RaidsPage() {
   const leaderName =
     characters.find((c) => c.id === raid?.leader_character_id)?.name ??
     players.find((p) => p.id === raid?.leader_id)?.display_name
+  const teamTitle = raid ? teamName(raid) : ''
+  const subtitle = leaderName ? `${teamTitle ? `${teamTitle}, led` : 'Led'} by ${leaderName}` : teamTitle
 
   async function run(work: () => PromiseLike<{ error: { code?: string; message: string } | null }>) {
     setBusy(true)
@@ -272,10 +274,7 @@ export function RaidsPage() {
             {raid && summary ? (
               <>
                 <div className="raid-head">
-                  <h1 className="raid-title">
-                    {raid.instance}
-                    {teamName(raid) && <span className="subtitle">{teamName(raid)}</span>}
-                  </h1>
+                  <h1 className="raid-title">{raid.instance}</h1>
                   {signingUp && (
                     <button
                       type="button"
@@ -288,15 +287,36 @@ export function RaidsPage() {
                       <span aria-hidden="true">?</span>
                     </button>
                   )}
+                  {subtitle && <p className="subtitle">{subtitle}</p>}
                 </div>
                 <p className="raid-when">
                   {formatRaidTime(new Date(raid.starts_at))}
-                  <span className="meta">
-                    Your local time, {zoneLabel(new Date(raid.starts_at))}
-                    {leaderName ? `, led by ${leaderName}` : ''}
-                  </span>
+                  <span className="meta">Your local time, {zoneLabel(new Date(raid.starts_at))}</span>
                 </p>
-                {raid.notes && <p className="raid-notes">{raid.notes}</p>}
+                {leads ? (
+                  // The two sit side by side, so their keys must differ even when both are empty.
+                  <div className="note-lines">
+                    <NoteBox
+                      key={`everyone:${raid.id}:${raid.notes}`}
+                      label="Notes for everyone"
+                      note={raid.notes}
+                      maxLength={500}
+                      onSave={(text) => void run(() => supabase.rpc('set_raid_notes', { raid: raid.id, new_notes: text }))}
+                    />
+                    {raidNotes && (
+                      <NoteBox
+                        key={`leaders:${raid.id}:${raidNotes[raid.id] ?? ''}`}
+                        label="Leader notes"
+                        prefix="Leaders: "
+                        note={raidNotes[raid.id] ?? ''}
+                        maxLength={200}
+                        onSave={(text) => void keepNote(raid.id, saveRaidNote(raid.id, text))}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  raid.notes && <p className="raid-notes">{raid.notes}</p>
+                )}
                 <TeamCount placed={team.length} size={summary.size} placeholders={held.length} issues={summary.issues} />
                 {leads && (
                   <RoleMix
@@ -322,25 +342,6 @@ export function RaidsPage() {
                       void run(() => supabase.from('raid_signups').update({ character_id: characterId }).eq('id', mine!.id))
                     }
                     onWithdraw={() => void run(() => supabase.from('raid_signups').delete().eq('id', mine!.id))}
-                  />
-                )}
-                {/* The two boxes sit side by side, so their keys must differ even when both are empty. */}
-                {leads && (
-                  <NoteBox
-                    key={`everyone:${raid.id}:${raid.notes}`}
-                    label="Notes for everyone"
-                    note={raid.notes}
-                    maxLength={500}
-                    onSave={(text) => void run(() => supabase.rpc('set_raid_notes', { raid: raid.id, new_notes: text }))}
-                  />
-                )}
-                {raidNotes && (
-                  <NoteBox
-                    key={`leaders:${raid.id}:${raidNotes[raid.id] ?? ''}`}
-                    label="Leader notes"
-                    note={raidNotes[raid.id] ?? ''}
-                    maxLength={200}
-                    onSave={(text) => void keepNote(raid.id, saveRaidNote(raid.id, text))}
                   />
                 )}
               </>
@@ -424,6 +425,7 @@ export function RaidsPage() {
                   <NoteBox
                     key={`${chosenSignup.id}:${signupNotes[chosenSignup.id] ?? ''}`}
                     label="Leader notes"
+                    prefix="Leaders: "
                     note={signupNotes[chosenSignup.id] ?? ''}
                     maxLength={200}
                     onSave={(text) => void keepNote(raid.id, saveSignupNote(chosenSignup.id, text))}

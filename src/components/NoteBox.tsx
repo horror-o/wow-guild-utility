@@ -1,28 +1,53 @@
 import { useState } from 'react'
+import { Icon, QUILL } from './Icons'
+import { NoteEditor } from './NoteEditor'
 
-/** Notes on a raid or a player in it, saved when the box loses focus. */
+/** A leader's notes on a raid or a player in it. One line until pressed, then a box to type in. */
 export function NoteBox({
   label,
+  prefix = '',
   note,
   maxLength,
   onSave,
 }: {
   label: string
+  /** Says who can read the note, in front of its text. */
+  prefix?: string
   note: string
   maxLength: number
   onSave: (note: string) => void
 }) {
-  const [value, setValue] = useState(note)
-  return (
-    <label>
-      {label}
-      <textarea
-        rows={2}
+  const [open, setOpen] = useState(false)
+  if (open) {
+    return (
+      <NoteEditor
+        label={label}
+        initial={note}
         maxLength={maxLength}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={() => value.trim() !== note && onSave(value.trim())}
+        onSave={(text) => (text.trim() === note ? setOpen(false) : onSave(text.trim()))}
+        onClose={() => setOpen(false)}
       />
-    </label>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className={`note-line${prefix ? ' leaders' : ''}${note ? '' : ' empty'}`}
+      title={note}
+      onClick={() => setOpen(true)}
+    >
+      <span>
+        <Icon path={QUILL} size={14} />
+        {note ? (
+          <>
+            <span className="visually-hidden">Edit {label.toLowerCase()}: </span>
+            {prefix}
+            {note}
+          </>
+        ) : (
+          label
+        )}
+      </span>
+    </button>
   )
 }

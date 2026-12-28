@@ -67,7 +67,7 @@ describe('teamSummary', () => {
     const team = [signup('tank'), signup('tank'), signup('healer'), signup('healer'), signup('damage'), signup('damage')]
     const summary = teamSummary(10, team, false)
     expect(summary.open).toEqual({ tank: 0, healer: 1, damage: 3 })
-    expect(summary.issues).toEqual(['No raid leader yet', 'Needs a healer', 'Needs 3 damage dealers'])
+    expect(summary.issues).toEqual(['No raid leader yet', 'Needs a healer and 3 damage dealers'])
   })
 
   it('never shows more open places than are left', () => {
