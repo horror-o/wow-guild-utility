@@ -102,10 +102,16 @@ export function WeekRoute({
                         <span className="week-raid-comma">, </span>
                         {formatShortTime(new Date(r.starts_at))}
                       </span>
-                      {notes?.[r.id] && (
+                      {r.notes && (
                         <span className="week-raid-note">
                           <span className="week-raid-comma">, </span>
-                          {notes[r.id]}
+                          {r.notes}
+                        </span>
+                      )}
+                      {notes?.[r.id] && (
+                        <span className="week-raid-note leaders">
+                          <span className="week-raid-comma">, </span>
+                          Leaders: {notes[r.id]}
                         </span>
                       )}
                     </button>

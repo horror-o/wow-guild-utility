@@ -4,9 +4,9 @@ import { useAuth } from '../auth/context'
 import { Countdown } from '../components/Countdown'
 import { ARROW_LEFT, Icon } from '../components/Icons'
 import { MusterRoll } from '../components/MusterRoll'
+import { NoteBox } from '../components/NoteBox'
 import { HeldPlace, OpenPlace, SignupCard } from '../components/RaidPlaces'
 import { RaidEditor } from '../components/RaidEditor'
-import { RaidNoteBox } from '../components/RaidNoteBox'
 import { RoleMix } from '../components/RoleMix'
 import { SandTable } from '../components/SandTable'
 import { SignupBox } from '../components/SignupBox'
@@ -53,9 +53,9 @@ import {
   zoneLabel,
 } from '../lib/time'
 import type { Character, Raid, RaidRole, SignupAnswer, SignupPlacement, SignupWithCharacter } from '../lib/types'
+import { useLeaderNotes } from '../lib/useLeaderNotes'
 import { useNextRaidStart } from '../lib/useNextRaid'
 import { useClasses } from '../lib/useClasses'
-import { useRaidNotes } from '../lib/useRaidNotes'
 import { useRaidWeek } from '../lib/useRaidWeek'
 import { markWalkthroughSeen, seenWalkthrough, withPractice } from '../lib/walkthrough'
 
@@ -100,7 +100,8 @@ export function RaidsPage() {
   const me = session?.user.id
   const leads = canManageTeams(player?.role)
   const officer = canManageRaids(player?.role)
-  const { notes: leaderNotes, save: saveLeaderNote } = useRaidNotes(raids, leads)
+  const { notes: raidNotes, save: saveRaidNote } = useLeaderNotes('raid_notes', raids, leads)
+  const { notes: signupNotes, save: saveSignupNote } = useLeaderNotes('raid_signup_notes', signups, leads)
 
   useEffect(() => {
     if (!me) return
@@ -159,6 +160,8 @@ export function RaidsPage() {
   const chosen = table.pins.find((p) => pinKey(p) === selected)
   // Anyone off the team can be picked from the reserves list.
   const chosenReserve = chosen ? undefined : roll.find((s) => s.id === selected)
+  const chosenSignup =
+    chosenReserve ?? (chosen?.kind === 'player' && !isPlaceholder(chosen.signup) ? chosen.signup : undefined)
   const mine = raidSignups.find((s) => s.player_id === me)
   // The leading character's name. The person's name is only for raids saved before leaders were characters.
   const leaderName =
@@ -213,8 +216,8 @@ export function RaidsPage() {
     main || s.id === mainTank
       ? run(() => supabase.rpc('set_main_tank', { raid: raid!.id, signup_id: main ? s.id : null }))
       : Promise.resolve()
-  const keepLeaderNote = async (raidId: string, text: string) => {
-    const { error: failed } = await saveLeaderNote(raidId, text)
+  const keepNote = async (raidId: string, saving: ReturnType<typeof saveRaidNote>) => {
+    const { error: failed } = await saving
     setNote({ raid: raidId, text: failed ? describeSaveError(failed) : null })
   }
   const setMix = (mix: { tanks: number; healers: number } | null) =>
@@ -290,6 +293,7 @@ export function RaidsPage() {
                     {leaderName ? `, led by ${leaderName}` : ''}
                   </span>
                 </p>
+                {raid.notes && <p className="raid-notes">{raid.notes}</p>}
                 <TeamCount placed={team.length} size={summary.size} placeholders={held.length} issues={summary.issues} />
                 {leads && (
                   <RoleMix
@@ -317,11 +321,22 @@ export function RaidsPage() {
                     onWithdraw={() => void run(() => supabase.from('raid_signups').delete().eq('id', mine!.id))}
                   />
                 )}
-                {leaderNotes && (
-                  <RaidNoteBox
-                    key={`${raid.id}:${leaderNotes[raid.id] ?? ''}`}
-                    note={leaderNotes[raid.id] ?? ''}
-                    onSave={(text) => void keepLeaderNote(raid.id, text)}
+                {leads && (
+                  <NoteBox
+                    key={`${raid.id}:${raid.notes}`}
+                    label="Notes for everyone"
+                    note={raid.notes}
+                    maxLength={500}
+                    onSave={(text) => void run(() => supabase.rpc('set_raid_notes', { raid: raid.id, new_notes: text }))}
+                  />
+                )}
+                {raidNotes && (
+                  <NoteBox
+                    key={`${raid.id}:${raidNotes[raid.id] ?? ''}`}
+                    label="Leader notes"
+                    note={raidNotes[raid.id] ?? ''}
+                    maxLength={200}
+                    onSave={(text) => void keepNote(raid.id, saveRaidNote(raid.id, text))}
                   />
                 )}
               </>
@@ -401,6 +416,15 @@ export function RaidsPage() {
                     onHold={(name) => void addHeld(name, chosen.role).then(() => setSelected(null))}
                   />
                 ) : null}
+                {chosenSignup && signupNotes && (
+                  <NoteBox
+                    key={`${chosenSignup.id}:${signupNotes[chosenSignup.id] ?? ''}`}
+                    label="Leader notes"
+                    note={signupNotes[chosenSignup.id] ?? ''}
+                    maxLength={200}
+                    onSave={(text) => void keepNote(raid.id, saveSignupNote(chosenSignup.id, text))}
+                  />
+                )}
               </section>
               </>
             ) : (
@@ -410,6 +434,7 @@ export function RaidsPage() {
                 reserves={roll}
                 leaderCharacterId={raid.leader_character_id}
                 mainTank={mainTank}
+                notes={signupNotes}
                 selected={selected}
                 onSelect={(key) => setSelected(selected === key ? null : key)}
                 leads={leads}
@@ -428,7 +453,7 @@ export function RaidsPage() {
         today={today}
         raids={raids}
         current={raid}
-        notes={leaderNotes}
+        notes={raidNotes}
         onWeek={(w) => go({ week: dayKey(w) })}
         onRaid={(id) => go({ raid: id })}
       >
@@ -457,7 +482,7 @@ export function RaidsPage() {
       {editing && (
         <RaidEditor
           raid={editing === 'new' ? null : editing}
-          note={editing === 'new' ? '' : (leaderNotes?.[editing.id] ?? '')}
+          note={editing === 'new' ? '' : (raidNotes?.[editing.id] ?? '')}
           instances={instances}
           characters={characters}
           players={players}
@@ -465,7 +490,9 @@ export function RaidsPage() {
           onClose={() => setEditing(null)}
           onSaved={async (saved) => {
             setEditing(null)
-            if (saved && saved.note !== (leaderNotes?.[saved.id] ?? '')) await keepLeaderNote(saved.id, saved.note)
+            if (saved && saved.note !== (raidNotes?.[saved.id] ?? '')) {
+              await keepNote(saved.id, saveRaidNote(saved.id, saved.note))
+            }
             // Show the raid's week, or stay on this one after a cancel.
             const target = saved ? weekStart(saved.day) : week
             const p = new URLSearchParams(params)

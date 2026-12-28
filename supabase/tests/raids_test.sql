@@ -324,4 +324,74 @@ do $$ begin
   assert (select count(*) from public.raid_notes) = 0, 'a cancelled raid takes its note with it';
 end $$;
 
+-- Raid leaders write the raid's public notes, and everyone reads them.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000012', false);
+select public.set_raid_notes('00000000-0000-0000-0000-0000000000a2', 'Bring potions');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
+do $$ begin
+  begin
+    perform public.set_raid_notes('00000000-0000-0000-0000-0000000000a2', 'Hello');
+    raise exception 'FAIL: a raider changed the raid notes';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+end $$;
+reset role;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  assert (select notes from public.raids where id = '00000000-0000-0000-0000-0000000000a2') = 'Bring potions', 'anon reads raid notes';
+  begin
+    perform public.set_raid_notes('00000000-0000-0000-0000-0000000000a2', 'Hello');
+    raise exception 'FAIL: anon changed the raid notes';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- Notes on a signup are for the same people as the leaders' notes on a raid. The player they are about can't read them.
+insert into public.raids (id, instance, title, starts_at, size) values
+  ('00000000-0000-0000-0000-0000000000a4', 'Barrow Deeps', 'Notes', '2027-01-20 09:00+00', 10);
+insert into public.raid_signups (id, raid_id, character_id, player_id) values
+  ('00000000-0000-0000-0000-0000000000e4', '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000013');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000012', false);
+insert into public.raid_signup_notes (signup_id, note) values ('00000000-0000-0000-0000-0000000000e4', 'Late')
+  on conflict (signup_id) do update set note = excluded.note;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000011', false);
+do $$ begin
+  assert (select note from public.raid_signup_notes) = 'Late', 'officer reads the raid leader''s signup note';
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
+update public.raid_signup_notes set note = 'Changed';
+delete from public.raid_signup_notes;
+do $$ begin
+  assert (select count(*) from public.raid_signup_notes) = 0, 'a player sees no note on their signup';
+  begin
+    insert into public.raid_signup_notes (signup_id, note) values ('00000000-0000-0000-0000-0000000000e4', 'Hello')
+      on conflict (signup_id) do update set note = excluded.note;
+    raise exception 'FAIL: a player wrote a signup note';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+do $$ begin
+  assert (select note from public.raid_signup_notes) = 'Late', 'a player cannot change or delete a signup note';
+end $$;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  begin
+    perform count(*) from public.raid_signup_notes;
+    raise exception 'FAIL: anon read signup notes';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+delete from public.raid_signups where id = '00000000-0000-0000-0000-0000000000e4';
+do $$ begin
+  assert (select count(*) from public.raid_signup_notes) = 0, 'withdrawing takes the note with it';
+end $$;
+
 \echo 'All raid tests passed'

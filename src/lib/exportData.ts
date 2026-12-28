@@ -19,7 +19,7 @@ import { composition, playedRole, raidComposition, reserveList, teamSummary } fr
 import { classRoles, rolesOf, sortCharacters } from './characters'
 import { isRaider } from './permissions'
 import { GUILD_TIME_ZONE, RAID_LENGTH_MS, addDays, dayKey, localParts, localToday, monthName, weekStart, weekdayName, type Day } from './time'
-import type { AppRole, Character, Player, PlayerNote, Raid, RaidInstance, RaidNote, RaidRole, Signup, SignupAnswer } from './types'
+import type { AppRole, Character, Player, PlayerNote, Raid, RaidInstance, RaidNote, RaidRole, Signup, SignupAnswer, SignupNote } from './types'
 
 // The officer data download: one JSON file with everything needed to plan
 // teams. It is written to be read by people and by Claude, so it uses names
@@ -46,7 +46,7 @@ const ABOUT = [
   'usual_mix is the default number of tanks, healers and damage for each raid size. A raid leader can change it for one raid.',
   'best_starts lists the best 3 hour windows in the usual week for a 10 and a 20 player raid. Players whose weeks alternate only count where they are free in both weeks. full_team means the free players can fill every role.',
   'Members (site_role member) are guildies still levelling and pugs. Their availability has supplemental: true. Use it as extra information only: best_starts and no_availability_yet count raiders and up, and raid times should be picked from raiders\' weeks.',
-  'leader_note on a raid is private to raid leaders, officers and the GM, such as "Tentative".',
+  'notes on a raid are public. leader_note is private to raid leaders, officers and the GM: on a raid, such as "Tentative", and on a signup, about that player in that raid.',
   'officer_note is private to the GM and officers. Keep this file among the officers.',
 ]
 
@@ -60,6 +60,7 @@ export interface ExportInput {
   raids: Raid[]
   signups: Signup[]
   raidNotes: RaidNote[]
+  signupNotes: SignupNote[]
   instances: RaidInstance[]
 }
 
@@ -114,6 +115,7 @@ export interface ExportSignup {
   placement: 'team' | 'reserve'
   plays: RaidRole
   reserve_position: number | null
+  leader_note: string | null
   signed_up_utc: string
 }
 
@@ -121,6 +123,7 @@ export interface ExportRaid {
   id: string
   instance: string
   title: string
+  notes: string
   leader_note: string | null
   week_of: string
   starts: string
@@ -210,7 +213,7 @@ export function exportFileName(now: Date): string {
 }
 
 export function buildExport(input: ExportInput): GuildExport {
-  const { now, players, characters, notes, availability, raids, signups, raidNotes, instances } = input
+  const { now, players, characters, notes, availability, raids, signups, raidNotes, signupNotes, instances } = input
   const week = weekStart(localToday(now, GUILD_TIME_ZONE))
   const nextWeek = addDays(week, 7)
   const { dayStart } = gridHours(GUILD_TIME_ZONE, week)
@@ -228,6 +231,7 @@ export function buildExport(input: ExportInput): GuildExport {
   const characterById = new Map(characters.map((c) => [c.id, c]))
   const noteFor = new Map(notes.map((n) => [n.player_id, n.note]))
   const raidNoteFor = new Map(raidNotes.map((n) => [n.raid_id, n.note]))
+  const signupNoteFor = new Map(signupNotes.map((n) => [n.signup_id, n.note]))
   const byName = [...players].sort((a, b) => a.display_name.localeCompare(b.display_name))
 
   const exportPlayers: ExportPlayer[] = byName.map((p) => {
@@ -311,6 +315,7 @@ export function buildExport(input: ExportInput): GuildExport {
         id: raid.id,
         instance: raid.instance,
         title: raid.title,
+        notes: raid.notes,
         leader_note: raidNoteFor.get(raid.id) || null,
         week_of: dayKey(weekStart(localToday(starts, GUILD_TIME_ZONE))),
         starts: adelaideTime(starts),
@@ -334,6 +339,7 @@ export function buildExport(input: ExportInput): GuildExport {
           placement: s.placement,
           plays: playedRole(s),
           reserve_position: reserves.includes(s) ? reserves.indexOf(s) + 1 : null,
+          leader_note: signupNoteFor.get(s.id) || null,
           signed_up_utc: s.created_at,
         })),
       }
