@@ -2488,6 +2488,73 @@ dialog.confirm .actions {
   margin-top: 18px;
 }
 
+/* One player's availability, opened from their name */
+dialog.week-dialog {
+  width: min(840px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--gold);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--card-shadow);
+}
+dialog.week-dialog::backdrop {
+  background: color-mix(in srgb, #000 60%, transparent);
+}
+dialog.week-dialog[open] {
+  animation: confirm-in 0.18s ease-out;
+}
+.week-dialog-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 22px;
+}
+.week-dialog-body > .icon-button {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+}
+.week-dialog header {
+  padding-right: 40px;
+}
+.week-dialog .zone-note {
+  margin: 0;
+}
+/* The whole day fits the window where it can. */
+.week-dialog .week-grid {
+  --row: clamp(13px, calc((100dvh - 200px) / 34), 19px);
+}
+.week-dialog .cycle-tabs + .week-grid {
+  --row: clamp(13px, calc((100dvh - 270px) / 34), 19px);
+}
+@media (max-width: 480px) {
+  dialog.week-dialog {
+    width: calc(100vw - 16px);
+  }
+  .week-dialog-body {
+    padding: 14px 12px;
+  }
+  .week-dialog .week-grid,
+  .week-dialog .cycle-tabs + .week-grid {
+    --row: clamp(13px, calc((100dvh - 310px) / 34), 19px);
+  }
+}
+.name-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.name-button:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
 /* My characters and roster */
 
 .character-list {
@@ -4486,6 +4553,10 @@ ul.ledger-chars {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 16px;
+}
+/* Under the name, where the Availability page puts them first on phones. */
+.ping-player .cycle-tabs {
+  order: 0;
 }
 .ping-player h2 {
   font-size: var(--text-xl);
