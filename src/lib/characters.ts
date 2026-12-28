@@ -12,6 +12,15 @@ export const ROLE_WORDS: Record<RaidRole, { label: string; noun: string; plural:
   damage: { label: 'Damage', noun: 'damage dealer', plural: 'damage dealers' },
 }
 
+/** The choices for showing one role at a time. */
+export type RoleView = 'all' | RaidRole
+export const ROLE_VIEWS: { value: RoleView; label: string }[] = [
+  { value: 'all', label: 'Everyone' },
+  { value: 'tank', label: 'Tanks' },
+  { value: 'healer', label: 'Healers' },
+  { value: 'damage', label: 'Damage' },
+]
+
 export interface Spec {
   name: string
   /** The raid roles the spec can fill. */

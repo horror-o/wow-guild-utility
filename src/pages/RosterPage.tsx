@@ -1,13 +1,23 @@
 import { useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import { CharacterBadge } from '../components/CharacterBadge'
 import { DOWNLOAD, Icon, QUILL } from '../components/Icons'
 import { LoadingRule, PageLoading } from '../components/Loading'
 import { NoteEditor } from '../components/NoteEditor'
 import { RoleEditor } from '../components/RoleEditor'
+import { RosterCharacter, RosterHeadings } from '../components/RosterCharacter'
+import { Segmented } from '../components/Segmented'
 import { WaitingActions, WaitingForm, WaitingLine } from '../components/WaitingPlayer'
-import { ROLE_WORDS, describeSaveError, sortCharacters, type CharacterInput, type RoleSetup } from '../lib/characters'
+import {
+  ROLE_VIEWS,
+  ROLE_WORDS,
+  describeSaveError,
+  rolesOf,
+  sortCharacters,
+  type CharacterInput,
+  type RoleSetup,
+  type RoleView,
+} from '../lib/characters'
 import { downloadGuildData } from '../lib/downloadExport'
 import { usePageTitle } from '../lib/hooks'
 import { ROLE_LABELS, assignableRoles, canViewNotes, canViewRoster, isOfficer } from '../lib/permissions'
@@ -28,6 +38,7 @@ export function RosterPage() {
   const [downloading, setDownloading] = useState(false)
   const [adding, setAdding] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
+  const [view, setView] = useState<RoleView>('all')
   const [savingRole, setSavingRole] = useState<string | null>(null)
   const [confirmElement, confirm] = useConfirm()
   const showNotes = canViewNotes(me?.role)
@@ -44,9 +55,25 @@ export function RosterPage() {
     [players, byOwner, characters],
   )
 
+  // With one role picked, only the characters that play it show. An open player
+  // stays put, so taking the role off them doesn't close what's being edited.
+  const shown = useMemo(() => {
+    const map = new Map<string, Character[]>()
+    for (const p of listed) {
+      const owned = sortCharacters(byOwner.get(p.id) ?? [])
+      const plays = view === 'all' ? owned : owned.filter((c) => rolesOf(c).includes(view))
+      if (view === 'all' || plays.length > 0) map.set(p.id, plays)
+      else if (p.id === open) map.set(p.id, owned)
+    }
+    return map
+  }, [listed, byOwner, view, open])
+
   const ranks = useMemo(
-    () => RANK_ORDER.map((rank) => ({ rank, players: listed.filter((p) => p.role === rank) })).filter((g) => g.players.length > 0),
-    [listed],
+    () =>
+      RANK_ORDER.map((rank) => ({ rank, players: listed.filter((p) => p.role === rank && shown.has(p.id)) })).filter(
+        (g) => g.players.length > 0,
+      ),
+    [listed, shown],
   )
 
   if (loading) return <PageLoading title="Roster" />
@@ -146,6 +173,18 @@ export function RosterPage() {
   }
 
   const waitingCount = players.filter((p) => !p.has_login).length
+
+  function summary(): string {
+    if (view === 'all') {
+      const waiting = waitingCount > 0 ? `, ${waitingCount} not signed in yet` : ''
+      return `${count(listed.length, 'player')}, ${count(characters.length - hidden.size, 'character')}${waiting}.`
+    }
+    const { noun, plural } = ROLE_WORDS[view]
+    const playing = characters.filter((c) => !hidden.has(c.id) && rolesOf(c).includes(view))
+    const second = playing.filter((c) => c.role !== view).length
+    return `${count(playing.length, noun, plural)}${second > 0 ? `, ${second} as a second role` : ''}.`
+  }
+
   const roles = assignableRoles(me?.role)
 
   return (
@@ -168,10 +207,21 @@ export function RosterPage() {
         </div>
       </div>
       {loaded ? (
-        <p className="hint">
-          {count(listed.length, 'player')}, {count(characters.length - hidden.size, 'character')}
-          {waitingCount > 0 ? `, ${waitingCount} not signed in yet` : ''}.
-        </p>
+        <div className="roster-filter">
+          <Segmented
+            className="small"
+            label="Show role"
+            options={ROLE_VIEWS}
+            value={view}
+            onChange={(next) => {
+              setView(next)
+              setOpen(null)
+            }}
+          />
+          <p className="hint" role="status">
+            {summary()}
+          </p>
+        </div>
       ) : (
         <LoadingRule />
       )}
@@ -196,6 +246,7 @@ export function RosterPage() {
       )}
 
       <div className={`ledger${showNotes ? ' with-notes' : ''}${roles.length > 0 ? ' with-rank' : ''}`}>
+        {ranks.length > 0 && <RosterHeadings notes={showNotes} rank={roles.length > 0} />}
         {ranks.map(({ rank, players: group }) => (
           <section key={rank} className="ledger-group" aria-labelledby={`rank-${rank}`}>
             <h2 id={`rank-${rank}`} className="ledger-head">
@@ -205,6 +256,7 @@ export function RosterPage() {
             <ul className="plain ledger-rows">
               {group.map((p) => {
                 const owned = sortCharacters(byOwner.get(p.id) ?? [])
+                const rows = shown.get(p.id) ?? []
                 const opens = showNotes || (officer && !p.has_login)
                 const isOpen = opens && open === p.id
                 const note = notes[p.id] ?? ''
@@ -237,10 +289,8 @@ export function RosterPage() {
                         <p className="hint ledger-chars">No characters yet.</p>
                       ) : (
                         <ul className="plain ledger-chars">
-                          {owned.map((c) => (
-                            <li key={c.id}>
-                              <CharacterBadge character={c} />
-                            </li>
+                          {rows.map((c) => (
+                            <RosterCharacter key={c.id} character={c} />
                           ))}
                         </ul>
                       )}
