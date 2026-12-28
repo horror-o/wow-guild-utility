@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { raidName } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import { RAID_LENGTH_MS, formatShortTime, localToday, monthName, weekdayName } from '../lib/time'
 import type { Raid, RaidPlan } from '../lib/types'
 
-/** A raid in a short list: "Sat 12 Dec, Team B, 8 pm". */
-function raidOption(raid: Pick<Raid, 'title' | 'starts_at'>): string {
+/** A raid in a short list: "Sat 12 Dec, Barrow Deeps (Team B), 8 pm". */
+function raidOption(raid: Pick<Raid, 'instance' | 'title' | 'starts_at'>): string {
   const start = new Date(raid.starts_at)
   const day = localToday(start)
-  return `${weekdayName(day).slice(0, 3)} ${day.d} ${monthName(day.m).slice(0, 3)}, ${raid.title}, ${formatShortTime(start)}`
+  return `${weekdayName(day).slice(0, 3)} ${day.d} ${monthName(day.m).slice(0, 3)}, ${raidName(raid)}, ${formatShortTime(start)}`
 }
 
 /** Pick an upcoming raid of the plan's size and make its team match the plan. */

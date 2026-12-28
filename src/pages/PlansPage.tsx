@@ -234,7 +234,7 @@ function Planner() {
               ) : (
                 <h1 className="raid-title">
                   {plan.name}
-                  <span className="instance">Raid plan{leader ? `, led by ${leader.character.name}` : ''}</span>
+                  <span className="subtitle">Raid plan{leader ? `, led by ${leader.character.name}` : ''}</span>
                 </h1>
               )}
               <Segmented

@@ -995,7 +995,7 @@ legend {
 .raid-head .help-button {
   margin-top: 2px;
 }
-.raid-title .instance {
+.raid-title .subtitle {
   display: block;
   margin-top: 4px;
   font-family: Spectral, Georgia, serif;
@@ -1452,12 +1452,16 @@ button.roll-line[aria-pressed='true'] {
   line-height: 1.25;
   text-align: center;
 }
-/* On the wide route each day is narrow, so the name and time take a line each. */
-.route-day .week-raid-title {
+/* On the wide route each day is narrow, so the raid, team and time take a line each, and long ones wrap. */
+.route-day .week-raid-title,
+.route-day .week-raid-team {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.route-day .week-raid-team {
+  color: var(--muted);
+  font-style: italic;
 }
 .route-day .week-raid-time {
   color: var(--faint);
@@ -4023,9 +4027,15 @@ button.ledger-name:hover {
     padding: 4px 0;
   }
   .route-day .dow {
+    flex: none;
     width: 34px;
   }
+  .route-day .peg {
+    flex: none;
+  }
   .route-day .week-raids {
+    flex: 1;
+    min-width: 0;
     align-items: flex-start;
     min-height: 0;
     margin-left: 4px;
@@ -4033,12 +4043,8 @@ button.ledger-name:hover {
   .route-day .week-raid {
     display: block;
     margin-left: -6px;
-    white-space: nowrap;
     text-align: left;
-  }
-  .route-day .week-raid-title {
-    max-width: none;
-    overflow: visible;
+    text-wrap: wrap;
   }
   .route-day .week-raid-time {
     color: inherit;
@@ -4322,7 +4328,7 @@ button.ledger-name:hover {
 .ping-raid h3 {
   font-size: var(--text-xl);
 }
-.ping-raid h3 .instance {
+.ping-raid h3 .subtitle {
   display: block;
   font-family: Spectral, Georgia, serif;
   font-style: italic;

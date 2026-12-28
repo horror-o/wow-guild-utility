@@ -53,19 +53,19 @@ describe('isNew', () => {
 
 describe('pingSummary', () => {
   // Thursday 17 December 2026, 8 pm in Adelaide.
-  const raid = { title: 'Team A', starts_at: '2026-12-17T09:30:00Z' }
+  const raid = { instance: 'Barrow Deeps', title: 'Team A', starts_at: '2026-12-17T09:30:00Z' }
   const zone = 'Australia/Adelaide'
   it('names the raid and day for signups', () => {
-    expect(pingSummary({ kind: 'signup', answer: 'absent' }, raid, zone)).toBe("can't make Team A, Thu 17")
-    expect(pingSummary({ kind: 'signup', answer: 'coming' }, raid, zone)).toBe('back in for Team A, Thu 17')
-    expect(pingSummary({ kind: 'signup', answer: 'maybe' }, raid, zone)).toBe('maybe for Team A, Thu 17')
+    expect(pingSummary({ kind: 'signup', answer: 'absent' }, raid, zone)).toBe("can't make Barrow Deeps (Team A), Thu 17")
+    expect(pingSummary({ kind: 'signup', answer: 'coming' }, raid, zone)).toBe('back in for Barrow Deeps (Team A), Thu 17')
+    expect(pingSummary({ kind: 'signup', answer: 'maybe' }, raid, zone)).toBe('maybe for Barrow Deeps (Team A), Thu 17')
   })
   it('uses the viewer time zone for the day', () => {
     expect(pingSummary({ kind: 'signup', answer: 'absent' }, raid, 'America/Los_Angeles')).toBe(
-      "can't make Team A, Thu 17",
+      "can't make Barrow Deeps (Team A), Thu 17",
     )
     expect(pingSummary({ kind: 'signup', answer: 'absent' }, { ...raid, starts_at: '2026-12-17T14:00:00Z' }, 'Asia/Tokyo')).toBe(
-      "can't make Team A, Thu 17",
+      "can't make Barrow Deeps (Team A), Thu 17",
     )
   })
   it('covers availability and claims', () => {
