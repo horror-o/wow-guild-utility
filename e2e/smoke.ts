@@ -37,6 +37,7 @@ visit('roster-change', '/roster', OFFICER, async (page) => {
   await page.getByText('Gorm', { exact: true }).click()
   await page.getByRole('button', { name: 'Tank', exact: true }).first().click()
 })
+visit('roster-healers', '/roster', OFFICER, (page) => page.getByRole('button', { name: 'Healers' }).click())
 visit('best-times', '/best-times', OFFICER)
 visit('best-times-healers', '/best-times', OFFICER, (page) => page.getByRole('button', { name: 'Healers' }).click())
 visit('best-times-person', '/best-times', OFFICER, async (page) => {

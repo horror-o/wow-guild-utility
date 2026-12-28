@@ -23,7 +23,7 @@ import {
   type AvailabilityRow,
   type Person,
 } from '../lib/availability'
-import { RAID_ROLES, ROLE_WORDS } from '../lib/characters'
+import { RAID_ROLES, ROLE_VIEWS, ROLE_WORDS, type RoleView } from '../lib/characters'
 import { useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { canViewRoster, isOfficer, isRaider } from '../lib/permissions'
@@ -31,19 +31,12 @@ import { composition } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import { usePlayerWeek } from '../lib/usePlayerWeek'
 import { TIME_ZONE, addDays, dayKey, formatWeek, localToday, parseDayKey, weekStart, weekdayOf } from '../lib/time'
-import type { Character, Player, RaidRole } from '../lib/types'
+import type { Character, Player } from '../lib/types'
 
-type View = 'all' | RaidRole
 type Which = 'every' | 'this' | 'next'
 
 const SIZES = [10, 20]
 const LENGTHS = [4, 6, 8]
-const VIEWS: { value: View; label: string }[] = [
-  { value: 'all', label: 'Everyone' },
-  { value: 'tank', label: 'Tanks' },
-  { value: 'healer', label: 'Healers' },
-  { value: 'damage', label: 'Damage' },
-]
 const WHICH: { value: Which; label: string }[] = [
   { value: 'every', label: 'Every week' },
   { value: 'this', label: 'This week' },
@@ -87,7 +80,7 @@ export function BestTimesPage() {
   const [error, setError] = useState<string | null>(null)
   const [size, setSize] = useState(10)
   const [length, setLength] = useState(6)
-  const [view, setView] = useState<View>('all')
+  const [view, setView] = useState<RoleView>('all')
   const [which, setWhich] = useState<Which>('every')
   const [picked, setPicked] = useState<Spot | null>(null)
   const [hovered, setHovered] = useState<Spot | null>(null)
@@ -231,7 +224,7 @@ export function BestTimesPage() {
           value={length}
           onChange={setLength}
         />
-        <Tool label="Show" options={VIEWS} value={view} onChange={setView} />
+        <Tool label="Show" options={ROLE_VIEWS} value={view} onChange={setView} />
       </div>
 
       <div className="best-grid">

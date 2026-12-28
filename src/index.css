@@ -895,12 +895,12 @@ legend {
   color: var(--cls);
   font-weight: 600;
 }
-.character-badge .roles {
+.meta.roles {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
-.character-badge .roles .also {
+.meta.roles .also {
   display: inline-flex;
   opacity: 0.55;
 }
@@ -2608,22 +2608,60 @@ dialog.week-dialog[open] {
     border-bottom: 1px solid var(--line-strong);
   }
 }
-/* Roster ledger: players grouped by rank, one ruled line each */
+/* Roster ledger: players grouped by rank, one ruled line each. Every line sets
+   the same columns, so none of them can size to what's in it. */
 
 .ledger {
-  --ledger-cols: minmax(9rem, 12rem) minmax(0, 1fr);
+  /* Character, class, spec, role, main, raid ready */
+  --character-cols: minmax(0, 13.5fr) minmax(0, 6fr) minmax(0, 9.5fr) minmax(0, 8.5fr) 3rem 5.5rem;
+  --ledger-cols: minmax(0, 9.5fr) var(--character-cols);
   display: flex;
   flex-direction: column;
   gap: 30px;
 }
 .ledger.with-notes {
-  --ledger-cols: minmax(9rem, 12rem) minmax(0, 1fr) minmax(0, 16rem);
+  --ledger-cols: minmax(0, 9.5fr) var(--character-cols) minmax(0, 14fr);
 }
 .ledger.with-rank {
-  --ledger-cols: minmax(9rem, 12rem) minmax(0, 1fr) 9rem;
+  --ledger-cols: minmax(0, 9.5fr) var(--character-cols) 8.5rem;
 }
 .ledger.with-notes.with-rank {
-  --ledger-cols: minmax(9rem, 12rem) minmax(0, 1fr) minmax(0, 16rem) 9rem;
+  --ledger-cols: minmax(0, 9.5fr) var(--character-cols) minmax(0, 14fr) 8.5rem;
+}
+.roster-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+.roster-headings {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: var(--ledger-cols);
+  align-items: end;
+  gap: 0 18px;
+  margin-bottom: -18px;
+  padding: 8px 10px;
+  background: var(--bg);
+  font-size: var(--text-sm);
+  line-height: 1.15;
+  color: var(--muted);
+}
+/* Rows fade out as they scroll up under the headings. */
+.roster-headings::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: linear-gradient(var(--bg), transparent);
+  pointer-events: none;
+}
+.roster-headings .col-rank {
+  padding-left: 13px;
 }
 .ledger-head {
   display: flex;
@@ -2649,8 +2687,13 @@ dialog.week-dialog[open] {
   display: grid;
   grid-template-columns: var(--ledger-cols);
   align-items: center;
-  gap: 8px 22px;
+  gap: 8px 18px;
   padding: 10px;
+}
+.ledger-line button,
+.ledger-line select {
+  /* Tabbing back up the page stops short of the headings. */
+  scroll-margin-top: 3.5rem;
 }
 .ledger-line.opens {
   cursor: pointer;
@@ -2693,10 +2736,63 @@ button.ledger-name:hover {
   color: var(--muted);
 }
 .ledger-chars {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  grid-column: span 6;
   min-width: 0;
+}
+ul.ledger-chars {
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: 8px;
+}
+.roster-character {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 32px;
+}
+.roster-character-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.roster-character-name .token {
+  margin-left: 5px;
+}
+.roster-character-name strong {
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  color: var(--cls);
+}
+.roster-character-kind {
+  display: contents;
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  color: var(--muted);
+}
+.roster-character .roles > svg {
+  flex: none;
+}
+.roster-character .roles {
+  line-height: 1.25;
+  color: var(--muted);
+}
+.col-tick {
+  text-align: center;
+  color: var(--gold-text);
+}
+.col-tick.good {
+  color: var(--good);
+}
+.col-tick > svg {
+  display: block;
+  margin: 0 auto;
+}
+.roster-headings .col-tick {
+  color: inherit;
 }
 .ledger-note {
   min-width: 0;
@@ -2713,6 +2809,9 @@ button.ledger-name:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ledger-note > svg {
+  display: block;
 }
 .ledger-note:hover {
   color: var(--text);
@@ -2741,13 +2840,13 @@ button.ledger-name:hover {
   color: var(--text);
 }
 .ledger-rank .tag {
-  padding-left: 9px;
+  padding-left: 13px;
   color: var(--faint);
 }
 .ledger-drawer {
   display: grid;
   grid-template-columns: var(--ledger-cols);
-  column-gap: 22px;
+  column-gap: 18px;
   row-gap: 12px;
   padding: 2px 10px 16px;
 }
@@ -3940,7 +4039,67 @@ button.ledger-name:hover {
   }
 }
 
+/* No room for notes beside the columns, so they go under them. */
+@media (max-width: 1180px) {
+  .ledger.with-notes.with-rank {
+    --ledger-cols: minmax(0, 9.5fr) var(--character-cols) 8.5rem;
+  }
+  .roster-headings .col-note,
+  .ledger-note.empty {
+    display: none;
+  }
+  .ledger-note {
+    grid-row: 2;
+    grid-column: 2 / -1;
+    padding: 0;
+  }
+}
+
+@media (max-width: 1000px) {
+  .ledger {
+    --character-cols: minmax(0, 13fr) minmax(0, 5.5fr) minmax(0, 9fr) minmax(0, 9.5fr) 2.4rem 2.6rem;
+  }
+  .ledger.with-notes.with-rank {
+    --ledger-cols: minmax(0, 9.5fr) var(--character-cols) 7.5rem;
+  }
+  .roster-headings,
+  .ledger-line,
+  .ledger-drawer {
+    column-gap: 12px;
+  }
+}
+
 @media (max-width: 860px) {
+  .ledger {
+    --character-cols: minmax(0, 1fr) 3.4rem 2.4rem 2.6rem;
+  }
+  .roster-headings {
+    grid-template-columns: var(--character-cols);
+    gap: 0 8px;
+  }
+  .roster-headings .col-player,
+  .roster-headings .col-kind,
+  .roster-headings .col-rank {
+    display: none;
+  }
+  ul.ledger-chars {
+    grid-template-columns: var(--character-cols);
+    column-gap: 8px;
+  }
+  .roster-character > :not(.roster-character-kind) {
+    grid-row: 1;
+  }
+  .roster-character-kind {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-left: 39px;
+  }
+  .roster-character .role-name {
+    display: none;
+  }
   .ledger-line {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -3959,9 +4118,6 @@ button.ledger-name:hover {
   }
   .ledger-note {
     grid-area: note;
-  }
-  .ledger-note.empty {
-    display: none;
   }
   .ledger-drawer {
     grid-template-columns: minmax(0, 1fr);
