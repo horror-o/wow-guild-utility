@@ -11,7 +11,7 @@ import { useMediaQuery, useNow, usePageTitle } from '../lib/hooks'
 import { classKey } from '../lib/icons'
 import { isOfficer } from '../lib/permissions'
 import { firstCharacter, isNew, lastSeen, markSeen, pingSummary, pingsByDay, type AvailabilityPing } from '../lib/pings'
-import { ANSWER_LABEL, raidPath } from '../lib/raids'
+import { ANSWER_LABEL, raidPath, teamName } from '../lib/raids'
 import { supabase } from '../lib/supabase'
 import {
   TIME_ZONE,
@@ -212,8 +212,8 @@ function RaidPing({ ping, raid, who }: { ping: AvailabilityPing; raid: Raid | un
       <PingHeader who={who} />
       <div className="ping-raid">
         <h3>
-          {raid.title}
-          <span className="instance">{raid.instance}</span>
+          {raid.instance}
+          {teamName(raid) && <span className="subtitle">{teamName(raid)}</span>}
         </h3>
         <p>{formatRaidTime(start)}</p>
         {signups && (

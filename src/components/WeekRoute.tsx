@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { raidName, teamName } from '../lib/raids'
 import { addDays, dayKey, formatShortTime, formatWeek, localParts, sameDay, weekStart, weekdayName, type Day } from '../lib/time'
 import type { Raid } from '../lib/types'
 import { ARROW_LEFT, ARROW_RIGHT, Icon } from './Icons'
@@ -66,7 +67,7 @@ export function WeekRoute({
                   <button
                     type="button"
                     className="peg"
-                    aria-label={`${weekdayName(day)} ${day.d}, ${next.title}`}
+                    aria-label={`${weekdayName(day)} ${day.d}, ${raidName(next)}`}
                     onClick={() => next.id !== current?.id && onRaid(next.id)}
                   >
                     <span>{day.d}</span>
@@ -85,7 +86,15 @@ export function WeekRoute({
                       aria-current={r.id === current?.id}
                       onClick={() => onRaid(r.id)}
                     >
-                      <span className="week-raid-title">{r.title}</span>
+                      <span className="week-raid-title">
+                        {r.instance} ({r.size})
+                      </span>
+                      {teamName(r) && (
+                        <span className="week-raid-team">
+                          <span className="week-raid-comma">, </span>
+                          {teamName(r)}
+                        </span>
+                      )}
                       <span className="week-raid-time">
                         <span className="week-raid-comma">, </span>
                         {formatShortTime(new Date(r.starts_at))}

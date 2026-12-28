@@ -6,6 +6,7 @@ import {
   formation,
   leaderChoices,
   mainTankOf,
+  raidName,
   switchRoles,
   raidComposition,
   reserveList,
@@ -13,6 +14,7 @@ import {
   sceneFor,
   stepComposition,
   tankDuty,
+  teamName,
   teamSummary,
 } from './raids'
 import type { Character, RaidRole, SignupWithCharacter } from './types'
@@ -293,5 +295,25 @@ describe('main and off tanks', () => {
   it('drops the pick once they leave the team or stop tanking', () => {
     expect(mainTankOf(main.id, [off, healer])).toBeNull()
     expect(mainTankOf(main.id, [{ ...main, role: 'damage' }, off])).toBeNull()
+  })
+})
+
+describe('teamName and raidName', () => {
+  const raid = (instance: string, title: string) => ({ instance, title })
+  it('shows the team beside the raid', () => {
+    expect(teamName(raid('Barrow Deeps', 'Team A'))).toBe('Team A')
+    expect(raidName(raid('Barrow Deeps', 'Team A'))).toBe('Barrow Deeps (Team A)')
+  })
+  it('leaves out a title that only repeats the raid', () => {
+    expect(teamName(raid('Barrow Deeps', 'barrow deeps'))).toBe('')
+    expect(teamName(raid('Hyjal Summit', 'Hyjal'))).toBe('')
+    expect(teamName(raid("Onyxia's Lair", 'Onyxia'))).toBe('')
+    expect(raidName(raid('Hyjal Summit', 'Hyjal'))).toBe('Hyjal Summit')
+  })
+  it('keeps what was added after the raid name', () => {
+    expect(teamName(raid('Barrow Deeps', 'Barrow Deeps - Tentative'))).toBe('Tentative')
+  })
+  it('only matches whole words', () => {
+    expect(teamName(raid('Hyjal Summit', 'Hy'))).toBe('Hy')
   })
 })

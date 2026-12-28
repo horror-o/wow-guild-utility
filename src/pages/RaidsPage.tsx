@@ -27,11 +27,13 @@ import {
   pinKey,
   playedRole,
   raidComposition,
+  raidName,
   reserveList,
   reserveRoll,
   rowWidth,
   sceneFor,
   tankDuty,
+  teamName,
   teamSummary,
 } from '../lib/raids'
 import { signupScenes, type Practice } from '../lib/signupTour'
@@ -237,7 +239,7 @@ export function RaidsPage() {
           restore={setPractice}
         />
       )}
-      <section className={`loch-hero${raid ? ' with-roll' : ''}`} aria-label={raid ? `${raid.title} line-up` : 'Line-up'}>
+      <section className={`loch-hero${raid ? ' with-roll' : ''}`} aria-label={raid ? `${raidName(raid)} line-up` : 'Line-up'}>
         <SandTable
           board={raid?.id ?? 'empty'}
           formation={table}
@@ -258,8 +260,8 @@ export function RaidsPage() {
               <>
                 <div className="raid-head">
                   <h1 className="raid-title">
-                    {raid.title}
-                    <span className="instance">{raid.instance}</span>
+                    {raid.instance}
+                    {teamName(raid) && <span className="subtitle">{teamName(raid)}</span>}
                   </h1>
                   {signingUp && (
                     <button

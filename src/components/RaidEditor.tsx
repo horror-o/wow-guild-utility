@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { dayKey, localParts, localTimeToDate, parseDayKey, zoneLabel, type Day } from '../lib/time'
-import { leaderChoices } from '../lib/raids'
+import { leaderChoices, raidName, teamName } from '../lib/raids'
 import type { Raid, RaidInstance } from '../lib/types'
 import { useConfirm } from '../lib/useConfirm'
 import type { CharacterName, PlayerName } from '../lib/useRaidWeek'
@@ -21,7 +21,7 @@ interface Props {
 
 interface Values {
   instance: string
-  title: string
+  team: string
   date: string
   time: string
   leader: string
@@ -29,12 +29,12 @@ interface Values {
 
 function initialValues(raid: Raid | null, instances: RaidInstance[], day: Day): Values {
   if (!raid) {
-    return { instance: instances[0]?.name ?? '', title: 'Team A', date: dayKey(day), time: '20:00', leader: '' }
+    return { instance: instances[0]?.name ?? '', team: 'Team A', date: dayKey(day), time: '20:00', leader: '' }
   }
   const p = localParts(new Date(raid.starts_at))
   return {
     instance: raid.instance,
-    title: raid.title,
+    team: teamName(raid),
     date: dayKey(p),
     time: `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`,
     leader: raid.leader_character_id ?? '',
@@ -70,11 +70,11 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
     const instance = instances.find((i) => i.name === values.instance)
     if (!day || !time) return setError('Pick a date and time.')
     if (!instance) return setError('Pick a raid.')
-    if (!values.title.trim()) return setError('Give the raid a name, like Team A.')
     const row = {
       instance: instance.name,
       size: instance.size,
-      title: values.title.trim(),
+      // Every raid needs a title, so one with no team gets the raid's name.
+      title: values.team.trim() || instance.name,
       starts_at: localTimeToDate(day, Number(time[1]), Number(time[2])).toISOString(),
       leader_character_id: values.leader || null,
       // A raid of another size goes back to the usual mix of roles.
@@ -91,7 +91,7 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
   }
 
   async function remove() {
-    if (!raid || !(await confirm(`Cancel ${raid.title} and remove its signups?`, { confirm: 'Cancel raid', keep: 'Keep raid' })))
+    if (!raid || !(await confirm(`Cancel ${raidName(raid)} and remove its signups?`, { confirm: 'Cancel raid', keep: 'Keep raid' })))
       return
     const { error: deleteError } = await supabase.from('raids').delete().eq('id', raid.id)
     if (deleteError) return setError(deleteError.message)
@@ -115,7 +115,7 @@ export function RaidEditor({ raid, instances, characters, players, defaultDay, o
         </label>
         <label>
           Team
-          <input value={values.title} onChange={set('title')} list="team-names" maxLength={40} />
+          <input value={values.team} onChange={set('team')} placeholder="Optional" list="team-names" maxLength={40} />
           <datalist id="team-names">
             <option value="Team A" />
             <option value="Team B" />

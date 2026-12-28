@@ -107,6 +107,28 @@ export const ANSWER_LABEL: Record<SignupAnswer, string> = { coming: 'Coming', ma
 /** The same answers as buttons, in order. */
 export const ANSWERS = (['coming', 'maybe', 'absent'] as const).map((value) => ({ value, label: ANSWER_LABEL[value] }))
 
+/**
+ * The team, shown small under the raid's name. Empty when the raid has no team,
+ * or when its title only says the raid again, such as "Hyjal" for Hyjal Summit.
+ */
+export function teamName(raid: Pick<Raid, 'instance' | 'title'>): string {
+  const title = raid.title.trim()
+  if (startsWithWords(raid.instance, title)) return ''
+  if (startsWithWords(title, raid.instance)) return title.slice(raid.instance.length).replace(/^[\s:,-]+/, '')
+  return title
+}
+
+/** True when `text` starts with `start` and the last word isn't cut short. */
+function startsWithWords(text: string, start: string): boolean {
+  return text.toLowerCase().startsWith(start.toLowerCase()) && !/^[a-z0-9]/i.test(text.slice(start.length))
+}
+
+/** The raid and its team on one line, such as "Barrow Deeps (Team A)". */
+export function raidName(raid: Pick<Raid, 'instance' | 'title'>): string {
+  const team = teamName(raid)
+  return team ? `${raid.instance} (${team})` : raid.instance
+}
+
 /** The raids page address that opens `raid` in its week. */
 export function raidPath(raid: Pick<Raid, 'id' | 'starts_at'>): string {
   return `/?week=${dayKey(weekStart(localToday(new Date(raid.starts_at))))}&raid=${raid.id}`

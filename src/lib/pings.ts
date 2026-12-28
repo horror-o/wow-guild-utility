@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { raidName } from './raids'
 import { TIME_ZONE, dayKey, localToday, weekdayName, type Day } from './time'
 import type { Character, Raid, SignupAnswer } from './types'
 
@@ -24,16 +25,16 @@ export interface AvailabilityPing {
   answer: SignupAnswer | null
 }
 
-/** What happened, in a few words, such as "can't make Team A, Thu 17". */
+/** What happened, in a few words, such as "can't make Barrow Deeps (Team A), Thu 17". */
 export function pingSummary(
   ping: Pick<AvailabilityPing, 'kind' | 'answer'>,
-  raid?: Pick<Raid, 'title' | 'starts_at'>,
+  raid?: Pick<Raid, 'instance' | 'title' | 'starts_at'>,
   zone = TIME_ZONE,
 ): string {
   if (ping.kind === 'claim') return 'linked by character name'
   if (ping.kind === 'availability') return 'changed availability'
   const day = raid ? localToday(new Date(raid.starts_at), zone) : null
-  const which = raid && day ? `${raid.title}, ${weekdayName(day).slice(0, 3)} ${day.d}` : 'a raid that was cancelled'
+  const which = raid && day ? `${raidName(raid)}, ${weekdayName(day).slice(0, 3)} ${day.d}` : 'a raid that was cancelled'
   if (ping.answer === 'absent') return `can't make ${which}`
   if (ping.answer === 'maybe') return `maybe for ${which}`
   return `back in for ${which}`
