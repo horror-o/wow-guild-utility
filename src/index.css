@@ -1010,6 +1010,11 @@ legend {
 .raid-when .meta {
   display: block;
 }
+/* Line breaks typed in the notes are kept. */
+.raid-notes {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
 /* The raid size, big and in the title's colour so it reads at a glance. */
 .raid-count {
   display: block;
@@ -1232,6 +1237,17 @@ button.roll-line[aria-pressed='true'] {
 }
 .roll-status.absent {
   color: var(--warn);
+}
+.roll-note {
+  grid-column: 2 / -1;
+  margin: -4px 0 3px;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--muted);
+}
+.reserve-line .roll-note {
+  grid-column: 3 / -1;
 }
 .reserve-line {
   grid-template-columns: 12px 24px minmax(0, 1fr) 14px auto auto;
@@ -1474,6 +1490,18 @@ button.roll-line[aria-pressed='true'] {
 }
 .route-day .week-raid-note {
   color: var(--text);
+}
+.route-day .week-raid-note.leaders {
+  color: var(--muted);
+}
+/* The raid's card has the whole note, so a long one stops after three lines here. */
+@media (min-width: 641px) {
+  .route-day .week-raid-note {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
 }
 .route-day .week-raid-comma {
   display: none;

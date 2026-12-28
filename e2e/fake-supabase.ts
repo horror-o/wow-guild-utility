@@ -82,6 +82,7 @@ const raids = week.map(([id, instance, title, starts_at, size, tanks, healers, l
   id,
   instance,
   title,
+  notes: id === 'team-a' ? 'Summons from 7:15 at the Barrow Deeps entrance. Bring your own potions.' : '',
   starts_at,
   size,
   tanks,
@@ -266,6 +267,10 @@ const tables: Record<string, Row[]> = {
     { player_id: 'gorm', note: 'Happy to tank if we are short.', updated_by: 'ashka', updated_at: MADE },
   ],
   raid_notes: [{ raid_id: 'hyjal', note: 'Tentative' }],
+  raid_signup_notes: [
+    { signup_id: 'team-a-8', note: 'Late, starts at 8' },
+    { signup_id: 'team-a-10', note: 'Only if we are short' },
+  ],
   waiting_players: [{ player_id: 'nox', discord_username: 'noxhollow', added_by: 'brenn', added_at: MADE }],
 }
 
@@ -370,7 +375,7 @@ class Query implements PromiseLike<Result> {
   upsert(values: Row) {
     this.write = () => {
       calls.push({ table: this.table, upsert: values })
-      const key = 'raid_id' in values ? 'raid_id' : 'player_id'
+      const key = ['raid_id', 'signup_id', 'player_id'].find((id) => id in values)!
       const old = this.rows().find((row) => row[key] === values[key])
       if (old) return [Object.assign(old, values)]
       this.rows().push(values)
@@ -452,6 +457,7 @@ export const supabase = {
   rpc: async (name: string, args?: Row) => {
     if (name === 'character_activity') return { data: activity, error: null }
     calls.push({ rpc: name, args })
+    if (name === 'set_raid_notes') Object.assign(raids.find((r) => r.id === args?.raid) ?? {}, { notes: args?.new_notes })
     return { data: null, error: null }
   },
   auth: {

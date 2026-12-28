@@ -64,6 +64,8 @@ export interface Raid {
   id: string
   instance: string
   title: string
+  /** Shown to everyone. Leaders' own notes are RaidNotes. */
+  notes: string
   starts_at: string
   size: number
   /** Tanks and healers wanted, or null for the usual mix. Damage fills the rest. */
@@ -79,9 +81,15 @@ export interface Raid {
   created_at: string
 }
 
-/** Notes on a raid. Raid leaders, officers and the GM only. */
+/** Leaders' notes on a raid. Raid leaders, officers and the GM only. */
 export interface RaidNote {
   raid_id: string
+  note: string
+}
+
+/** Notes on a player in one raid, for the same people. */
+export interface SignupNote {
+  signup_id: string
   note: string
 }
 

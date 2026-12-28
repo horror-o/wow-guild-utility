@@ -16,6 +16,8 @@ interface Props {
   leaderCharacterId: string | null
   /** The main tank's signup, once a leader has picked one. */
   mainTank?: string | null
+  /** Leaders' notes by signup id, for those who can see them. */
+  notes: Record<string, string> | null
   selected: string | null
   onSelect: (key: string) => void
   /** Raid leaders and up order the reserves and bring them in. */
@@ -27,7 +29,7 @@ interface Props {
 }
 
 /** Everyone in the raid at a glance: the team with who is coming, then the reserves in order. */
-export function MusterRoll({ size, team, reserves, leaderCharacterId, mainTank = null, selected, onSelect, leads, busy, full, onMove, onAdd }: Props) {
+export function MusterRoll({ size, team, reserves, leaderCharacterId, mainTank = null, notes, selected, onSelect, leads, busy, full, onMove, onAdd }: Props) {
   // Reserves are numbered in order, skipping those who can't make it.
   const numbered = reserves.map((s, i) => ({
     s,
@@ -83,6 +85,7 @@ export function MusterRoll({ size, team, reserves, leaderCharacterId, mainTank =
                       <RoleIcon role={playedRole(s)} size={13} />
                     </span>
                     <span className={`roll-status ${status}`}>{STATUS[status]}</span>
+                    {notes?.[s.id] && <span className="roll-note">{notes[s.id]}</span>}
                   </button>
                 </li>
               )
@@ -149,6 +152,7 @@ export function MusterRoll({ size, team, reserves, leaderCharacterId, mainTank =
                     </button>
                   </span>
                 )}
+                {notes?.[s.id] && <span className="roll-note">{notes[s.id]}</span>}
               </li>
             ))}
           </ol>

@@ -27,12 +27,13 @@ interface Values {
   date: string
   time: string
   leader: string
+  notes: string
   note: string
 }
 
 function initialValues(raid: Raid | null, note: string, instances: RaidInstance[], day: Day): Values {
   if (!raid) {
-    return { instance: instances[0]?.name ?? '', team: 'Team A', date: dayKey(day), time: '20:00', leader: '', note }
+    return { instance: instances[0]?.name ?? '', team: 'Team A', date: dayKey(day), time: '20:00', leader: '', notes: '', note }
   }
   const p = localParts(new Date(raid.starts_at))
   return {
@@ -41,6 +42,7 @@ function initialValues(raid: Raid | null, note: string, instances: RaidInstance[
     date: dayKey(p),
     time: `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`,
     leader: raid.leader_character_id ?? '',
+    notes: raid.notes,
     note,
   }
 }
@@ -81,6 +83,7 @@ export function RaidEditor({ raid, note, instances, characters, players, default
       title: values.team.trim() || instance.name,
       starts_at: localTimeToDate(day, Number(time[1]), Number(time[2])).toISOString(),
       leader_character_id: values.leader || null,
+      notes: values.notes.trim(),
       // A raid of another size goes back to the usual mix of roles.
       ...(raid && raid.size !== instance.size ? { tanks: null, healers: null } : {}),
     }
@@ -150,6 +153,10 @@ export function RaidEditor({ raid, note, instances, characters, players, default
               </optgroup>
             ))}
           </select>
+        </label>
+        <label>
+          Notes for everyone
+          <textarea rows={2} value={values.notes} onChange={set('notes')} placeholder="Optional" maxLength={500} />
         </label>
         <label>
           Leader notes
