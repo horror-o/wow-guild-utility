@@ -2,7 +2,7 @@ import { buildExport, exportFileName, exportFrom } from './exportData'
 import type { AvailabilityRow } from './availability'
 import { supabase } from './supabase'
 import { GUILD_TIME_ZONE, localTimeToDate } from './time'
-import { PLAYER_COLUMNS, type Character, type Player, type PlayerNote, type Raid, type RaidInstance, type Signup } from './types'
+import { PLAYER_COLUMNS, type Character, type Player, type PlayerNote, type Raid, type RaidInstance, type RaidNote, type Signup } from './types'
 
 /**
  * Loads everything for the officer data download and saves it as a JSON file.
@@ -25,10 +25,16 @@ export async function downloadGuildData(exportedBy: string): Promise<string> {
 
   const raidIds = ((raids.data ?? []) as Raid[]).map((r) => r.id)
   let signups: Signup[] = []
+  let raidNotes: RaidNote[] = []
   if (raidIds.length > 0) {
-    const s = await supabase.from('raid_signups').select('*').in('raid_id', raidIds)
-    if (s.error) throw new Error(s.error.message)
+    const [s, n] = await Promise.all([
+      supabase.from('raid_signups').select('*').in('raid_id', raidIds),
+      supabase.from('raid_notes').select('*').in('raid_id', raidIds),
+    ])
+    const missing = s.error ?? n.error
+    if (missing) throw new Error(missing.message)
     signups = (s.data ?? []) as Signup[]
+    raidNotes = (n.data ?? []) as RaidNote[]
   }
 
   const data = buildExport({
@@ -40,6 +46,7 @@ export async function downloadGuildData(exportedBy: string): Promise<string> {
     availability: (availability.data ?? []) as AvailabilityRow[],
     raids: (raids.data ?? []) as Raid[],
     signups,
+    raidNotes,
     instances: (instances.data ?? []) as RaidInstance[],
   })
 

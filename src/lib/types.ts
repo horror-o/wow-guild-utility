@@ -79,6 +79,12 @@ export interface Raid {
   created_at: string
 }
 
+/** Notes on a raid. Raid leaders, officers and the GM only. */
+export interface RaidNote {
+  raid_id: string
+  note: string
+}
+
 export interface Signup {
   id: string
   raid_id: string

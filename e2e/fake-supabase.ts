@@ -265,6 +265,7 @@ const tables: Record<string, Row[]> = {
     { player_id: 'lio', note: 'Pug from trade chat. Good on pulls.', updated_by: 'brenn', updated_at: MADE },
     { player_id: 'gorm', note: 'Happy to tank if we are short.', updated_by: 'ashka', updated_at: MADE },
   ],
+  raid_notes: [{ raid_id: 'hyjal', note: 'Tentative' }],
   waiting_players: [{ player_id: 'nox', discord_username: 'noxhollow', added_by: 'brenn', added_at: MADE }],
 }
 
@@ -361,6 +362,19 @@ class Query implements PromiseLike<Result> {
       }))
       this.rows().push(...rows)
       return rows
+    }
+    return this
+  }
+
+  /** Adds a row, or changes the one with the same key. The key is the table's one id column. */
+  upsert(values: Row) {
+    this.write = () => {
+      calls.push({ table: this.table, upsert: values })
+      const key = 'raid_id' in values ? 'raid_id' : 'player_id'
+      const old = this.rows().find((row) => row[key] === values[key])
+      if (old) return [Object.assign(old, values)]
+      this.rows().push(values)
+      return [values]
     }
     return this
   }

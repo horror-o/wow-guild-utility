@@ -278,4 +278,50 @@ do $$ begin
 end $$;
 reset role;
 
+-- Raid notes are for raid leaders and above.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000012', false);
+insert into public.raid_notes (raid_id, note) values ('00000000-0000-0000-0000-0000000000a1', 'Maybe');
+insert into public.raid_notes (raid_id, note) values ('00000000-0000-0000-0000-0000000000a1', 'Tentative')
+  on conflict (raid_id) do update set note = excluded.note;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000011', false);
+do $$ begin
+  assert (select note from public.raid_notes) = 'Tentative', 'officer reads the raid leader''s note';
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000013', false);
+update public.raid_notes set note = 'Changed';
+delete from public.raid_notes;
+do $$ begin
+  assert (select count(*) from public.raid_notes) = 0, 'member sees no raid notes';
+  begin
+    insert into public.raid_notes (raid_id, note) values ('00000000-0000-0000-0000-0000000000a2', 'Hello');
+    raise exception 'FAIL: member wrote a raid note';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+do $$ begin
+  assert (select note from public.raid_notes) = 'Tentative', 'member cannot change or delete a raid note';
+end $$;
+update public.players set role = 'raider' where discord_id = '1013';
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.raid_notes) = 0, 'raider sees no raid notes';
+end $$;
+reset role;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+do $$ begin
+  begin
+    perform count(*) from public.raid_notes;
+    raise exception 'FAIL: anon read raid notes';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+delete from public.raids where id = '00000000-0000-0000-0000-0000000000a1';
+do $$ begin
+  assert (select count(*) from public.raid_notes) = 0, 'a cancelled raid takes its note with it';
+end $$;
+
 \echo 'All raid tests passed'

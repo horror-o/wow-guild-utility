@@ -1454,7 +1454,8 @@ button.roll-line[aria-pressed='true'] {
 }
 /* On the wide route each day is narrow, so the raid, team and time take a line each, and long ones wrap. */
 .route-day .week-raid-title,
-.route-day .week-raid-team {
+.route-day .week-raid-team,
+.route-day .week-raid-note {
   max-width: 100%;
   overflow-wrap: anywhere;
   text-wrap: balance;
@@ -1470,6 +1471,9 @@ button.roll-line[aria-pressed='true'] {
 }
 .route-day .week-raid[aria-current='true'] .week-raid-time {
   color: var(--muted);
+}
+.route-day .week-raid-note {
+  color: var(--text);
 }
 .route-day .week-raid-comma {
   display: none;
