@@ -27,19 +27,27 @@ visit('availability-change', '/availability', RAIDER, async (page) => {
 })
 visit('availability-member', '/availability', MEMBER)
 visit('raids-officer', '/', OFFICER)
-// A raid with no notes yet, so both boxes start out the same.
+// A raid with no notes yet, so both start out folded away.
 visit('raid-notes', '/?raid=onyxia', OFFICER, async (page) => {
-  const everyone = page.getByLabel('Notes for everyone')
-  const leaders = page.getByLabel('Leader notes')
-  await everyone.fill('Tentative over the holidays')
-  await everyone.blur()
-  await expect(page.locator('.raid-notes')).toHaveText('Tentative over the holidays')
-  await leaders.fill('Short on healers')
-  await leaders.blur()
-  await expect(everyone).toHaveCount(1)
-  await expect(leaders).toHaveCount(1)
-  await expect(everyone).toHaveValue('Tentative over the holidays')
-  await expect(leaders).toHaveValue('Short on healers')
+  const notes = page.locator('.note-lines')
+  await expect(notes.getByRole('textbox')).toHaveCount(0)
+  for (const [label, note] of [
+    ['Notes for everyone', 'Tentative over the holidays'],
+    ['Leader notes', 'Short on healers'],
+  ]) {
+    await notes.getByRole('button', { name: label }).click()
+    await notes.getByLabel(label).fill(note)
+    await notes.getByRole('button', { name: 'Save note' }).click()
+    await expect(notes.getByRole('textbox')).toHaveCount(0)
+  }
+  await expect(notes.getByRole('button')).toHaveText([/: Tentative over the holidays$/, /: Leaders: Short on healers$/])
+  // Closing without saving keeps the note as it was.
+  await notes.getByRole('button', { name: 'Edit leader notes' }).click()
+  await notes.getByLabel('Leader notes').fill('Never mind')
+  await notes.getByRole('button', { name: 'Close' }).click()
+  await expect(notes.getByRole('button').last()).toHaveText(/: Leaders: Short on healers$/)
+  // The whole card shows without scrolling.
+  expect(await page.locator('.raid-card-body').evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
 })
 visit('team-change', '/', OFFICER, async (page) => {
   await page.getByRole('button', { name: 'Fenna Thornbark, Feral Druid' }).click()

@@ -357,9 +357,11 @@ export function RosterPage() {
                         {showNotes && (
                           <NoteEditor
                             key={`${p.id}:${note}`}
-                            name={p.display_name}
+                            label={<span className="visually-hidden">Officer note for {p.display_name}</span>}
+                            placeholder="Officer note"
                             initial={note}
-                            onSave={(text) => saveNote(p, text)}
+                            maxLength={2000}
+                            onSave={(text) => void saveNote(p, text)}
                             onClose={() => setOpen(null)}
                           />
                         )}

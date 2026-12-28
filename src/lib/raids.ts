@@ -2,7 +2,7 @@ import { RAID_ROLES, ROLE_WORDS, rolesOf } from './characters'
 import { isOfficer } from './permissions'
 import { dayKey, localToday, weekStart } from './time'
 import type { AppRole, Character, Raid, RaidRole, SignupAnswer, SignupWithCharacter } from './types'
-import { withArticle } from './words'
+import { listed, withArticle } from './words'
 
 /** How many of each role a full team wants, by raid size. */
 export function composition(size: number): Record<RaidRole, number> {
@@ -94,11 +94,10 @@ export function teamSummary(
 
   const issues: string[] = []
   if (!hasLeader) issues.push('No raid leader yet')
-  for (const role of RAID_ROLES) {
-    const n = open[role]
-    if (n === 1) issues.push(`Needs ${withArticle(ROLE_WORDS[role].noun)}`)
-    else if (n > 1) issues.push(`Needs ${n} ${ROLE_WORDS[role].plural}`)
-  }
+  const needs = RAID_ROLES.filter((role) => open[role] > 0).map((role) =>
+    open[role] === 1 ? withArticle(ROLE_WORDS[role].noun) : `${open[role]} ${ROLE_WORDS[role].plural}`,
+  )
+  if (needs.length > 0) issues.push(`Needs ${listed(needs)}`)
   return { placed: team.length, size, have, want, open, issues }
 }
 

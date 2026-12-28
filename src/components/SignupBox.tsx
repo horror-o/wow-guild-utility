@@ -54,7 +54,7 @@ export function SignupBox(props: Props) {
       >
         {characters.map((c) => (
           <option key={c.id} value={c.id}>
-            {c.name}, {c.class}
+            {c.name}
           </option>
         ))}
       </select>
@@ -64,15 +64,17 @@ export function SignupBox(props: Props) {
   if (!mine) {
     return (
       <section className="signup" aria-label="Sign up">
-        {picker}
-        <button
-          type="button"
-          className="button signup-button"
-          disabled={busy}
-          onClick={() => props.onAnswer('coming', characterId)}
-        >
-          Sign up
-        </button>
+        <div className="signup-start">
+          {picker}
+          <button
+            type="button"
+            className="button signup-button"
+            disabled={busy}
+            onClick={() => props.onAnswer('coming', characterId)}
+          >
+            Sign up
+          </button>
+        </div>
         <p className="signup-hint">You start in the reserves until a leader adds you to the team.</p>
       </section>
     )
@@ -90,11 +92,15 @@ export function SignupBox(props: Props) {
       <div className="signup-who" data-class={classKey(mine.character.class)}>
         <Token className={mine.character.class} size="medium" />
         <div>
-          <strong>{mine.character.name}</strong>
-          <div className="signup-status">{status}</div>
+          {picker || <strong>{mine.character.name}</strong>}
+          <div className="signup-status">
+            {status}
+            <button type="button" className="link-button" disabled={busy} onClick={props.onWithdraw}>
+              Withdraw
+            </button>
+          </div>
         </div>
       </div>
-      {picker}
       <Segmented
         className="signup-answers"
         label="Are you coming?"
@@ -103,9 +109,6 @@ export function SignupBox(props: Props) {
         busy={busy}
         onChange={(answer) => props.onAnswer(answer, characterId)}
       />
-      <button type="button" className="link-button signup-withdraw" disabled={busy} onClick={props.onWithdraw}>
-        Withdraw
-      </button>
     </section>
   )
 }

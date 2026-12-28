@@ -213,7 +213,7 @@ describe('buildExport', () => {
     expect(out.mix_changed).toBe(true)
     expect(out.leader).toEqual({ character: 'Grom Hammer', player: 'Sam' })
     expect(out.team_count).toBe(1)
-    expect(out.still_needed).toContain('Needs 3 healers')
+    expect(out.still_needed).toEqual(['Needs 3 healers and 6 damage dealers'])
     expect(out.signups.map((s) => [s.character, s.placement, s.reserve_position, s.plays])).toEqual([
       ['Grom Hammer', 'team', null, 'tank'],
       ['Zug Zug', 'reserve', 1, 'damage'],
