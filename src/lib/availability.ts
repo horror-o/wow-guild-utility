@@ -121,6 +121,15 @@ export function fromKey(key: number, dayStart = (LAST_SLOT + 1) % DAY): { weekda
   return slot < dayStart ? { weekday: (weekday + 6) % 7, slot: slot + DAY } : { weekday, slot }
 }
 
+/** A stretch of a raid week, `length` slots from `slot`. */
+export interface WeekWindow {
+  weekday: number
+  slot: number
+  length: number
+  /** The raid week it falls in. Left out for a time in every week. */
+  week?: Day
+}
+
 /** One player's week: slot key to level. Missing slots are not free. */
 export type Week = Map<number, Level>
 
