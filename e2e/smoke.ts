@@ -27,6 +27,20 @@ visit('availability-change', '/availability', RAIDER, async (page) => {
 })
 visit('availability-member', '/availability', MEMBER)
 visit('raids-officer', '/', OFFICER)
+// A raid with no notes yet, so both boxes start out the same.
+visit('raid-notes', '/?raid=onyxia', OFFICER, async (page) => {
+  const everyone = page.getByLabel('Notes for everyone')
+  const leaders = page.getByLabel('Leader notes')
+  await everyone.fill('Tentative over the holidays')
+  await everyone.blur()
+  await expect(page.locator('.raid-notes')).toHaveText('Tentative over the holidays')
+  await leaders.fill('Short on healers')
+  await leaders.blur()
+  await expect(everyone).toHaveCount(1)
+  await expect(leaders).toHaveCount(1)
+  await expect(everyone).toHaveValue('Tentative over the holidays')
+  await expect(leaders).toHaveValue('Short on healers')
+})
 visit('team-change', '/', OFFICER, async (page) => {
   await page.getByRole('button', { name: 'Fenna Thornbark, Feral Druid' }).click()
   await page.getByRole('button', { name: 'Healer', exact: true }).click()
