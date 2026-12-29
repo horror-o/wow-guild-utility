@@ -11,6 +11,7 @@ import {
   localTimeToDate,
   localToday,
   parseDayKey,
+  shortDay,
   weekStart,
   zoneName,
   zoneTitle,
@@ -86,6 +87,7 @@ describe('raid weeks', () => {
     expect(addDays({ y: 2026, m: 12, d: 31 }, 6)).toEqual({ y: 2027, m: 1, d: 6 })
     expect(formatWeek({ y: 2026, m: 12, d: 31 })).toBe('31 December to 6 January')
     expect(formatWeek({ y: 2026, m: 12, d: 10 })).toBe('10 to 16 December')
+    expect(shortDay({ y: 2027, m: 1, d: 10 })).toBe('Sun 10 Jan')
   })
 
   it('only accept real days from the address bar', () => {

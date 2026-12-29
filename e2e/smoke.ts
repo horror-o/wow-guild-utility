@@ -49,6 +49,16 @@ visit('raid-notes', '/?raid=onyxia', OFFICER, async (page) => {
   // The whole card shows without scrolling.
   expect(await page.locator('.raid-card-body').evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
 })
+// The date reads the same whatever language the browser is in.
+visit('raid-edit', '/', OFFICER, async (page) => {
+  await page.getByRole('button', { name: 'Edit raid' }).click()
+  const editor = page.getByRole('dialog', { name: 'Edit raid' })
+  const date = editor.getByRole('button', { name: 'Date: Thu 17 Dec 2026' })
+  await date.click()
+  await page.keyboard.press('Escape')
+  await editor.locator('input[type="date"]').fill('2027-01-10')
+  await expect(editor.getByRole('button', { name: 'Date: Sun 10 Jan 2027' })).toBeVisible()
+})
 visit('team-change', '/', OFFICER, async (page) => {
   await page.getByRole('button', { name: 'Fenna Thornbark, Feral Druid' }).click()
   await page.getByRole('button', { name: 'Healer', exact: true }).click()

@@ -177,6 +177,11 @@ export function monthName(m: number): string {
   return MONTHS[m - 1]
 }
 
+/** "Sun 10 Jan" */
+export function shortDay(day: Day): string {
+  return `${weekdayName(day).slice(0, 3)} ${day.d} ${monthName(day.m).slice(0, 3)}`
+}
+
 /** "8:00 pm" */
 export function formatClock(h: number, mi: number): string {
   return `${h % 12 || 12}:${String(mi).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`

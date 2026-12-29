@@ -2545,6 +2545,42 @@ dialog.editor::backdrop {
   gap: 12px;
 }
 
+/* Looks like the other boxes. The browser's own date box lies unseen on top so
+   its calendar opens in the right place. */
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.date-pick {
+  position: relative;
+}
+.date-pick button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--text);
+  white-space: nowrap;
+}
+.date-pick button:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+}
+.date-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Asking before something is removed. A wax seal holds the note down. */
 dialog.confirm {
   position: fixed;

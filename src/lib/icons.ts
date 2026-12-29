@@ -25,6 +25,8 @@ export const ROLE_ICONS = {
 
 export const OPEN_PLACE_ICON = 'M12 7v10M7 12h10'
 
+export const CALENDAR_ICON = 'M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8'
+
 /** One stroke of a boss seal. Fine lines set a width; fangs and horns are filled. */
 export interface BossPart {
   d: string
