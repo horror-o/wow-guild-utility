@@ -5,6 +5,7 @@ import { leaderChoices, raidName, teamName } from '../lib/raids'
 import type { Raid, RaidInstance } from '../lib/types'
 import { useConfirm } from '../lib/useConfirm'
 import type { CharacterName, PlayerName } from '../lib/useRaidWeek'
+import { DateField } from './DateField'
 
 interface Props {
   /** The raid to edit, or null for a new one. */
@@ -130,10 +131,7 @@ export function RaidEditor({ raid, note, instances, characters, players, default
           </datalist>
         </label>
         <div className="row">
-          <label>
-            Date
-            <input type="date" value={values.date} onChange={set('date')} required />
-          </label>
+          <DateField label="Date" value={values.date} onChange={(date) => setValues((v) => ({ ...v, date }))} />
           <label>
             Local time, {zoneShown(values.date, values.time)}
             <input type="time" value={values.time} onChange={set('time')} step={900} required />
